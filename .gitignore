@@ -36,13 +36,10 @@ miro_response.json
 # Claude Code local settings
 .claude/
 
-# Screenshots/files acidentais soltos na raiz
-/capra jogo.png
-/capra jogo.png.import
-/capra_jogo.png
-/capra_jogo.png.import
-/hud.tscn
+# Arquivos de trabalho (dev only). _dev/ tem .gdignore: o Godot nao importa nem exporta
+_dev/descartados/
+_dev/referencias/capra jogo.png
 
 # Bug reports / vídeos de repro (dev only)
-bug report/
+_dev/bug-reports/
 .superpowers/
