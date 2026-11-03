@@ -4338,6 +4338,30 @@ func get_upgrade_count(upgrade_id: String) -> int:
 	return 0
 
 
+# Pets (aliados) que ocupam slot. Espelha wave_shop._ALL_ALLY_IDS / _PETS_ROW_IDS.
+const PET_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
+# Slots de pet "fortes" (que podem passar do lv 2). = wave_shop.MAX_DISTINCT_PETS.
+const PET_STRONG_SLOTS: int = 2
+
+
+# Cap de nível efetivo de um pet. Nerf do item "Adote Mais Um": com o item dá pra ter
+# 3 pets, mas só PET_STRONG_SLOTS (2) podem passar do lv 2. Um pet em lv <= 2 só sobe
+# pra lv 3+ se menos de 2 dos OUTROS pets já estão em lv >= 3 — senão fica preso no
+# lv 2. Dinâmico: quem fica fraco depende de quais pets você upa primeiro. Sem o item
+# nunca atua (você só tem 2 pets). Id que não é pet retorna 4 (no-op, pra reuso nos
+# grants de boas-vindas / pós-boss / pet grátis).
+func pet_level_cap(id: String) -> int:
+	if not (id in PET_IDS):
+		return 4
+	if get_upgrade_count(id) >= 3:
+		return 4  # já ocupou um slot forte; pode ir até o 4
+	var strong: int = 0
+	for pid in PET_IDS:
+		if pid != id and get_upgrade_count(pid) >= 3:
+			strong += 1
+	return 4 if strong < PET_STRONG_SLOTS else 2
+
+
 # True se `id` é o upgrade sorteado pelo Diamante de Primeira Classe.
 func is_diamond(id: String) -> bool:
 	return _diamond_upgrade_id != "" and _diamond_upgrade_id == id

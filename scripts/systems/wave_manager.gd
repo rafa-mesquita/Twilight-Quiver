@@ -1234,7 +1234,7 @@ func _cleanup_curse_allies() -> void:
 	if stopped:
 		return
 	# Bônus de boas-vindas: após a wave 1, presenteia um upgrade aleatório
-	# do pool completo (todos os 12 upgrades, todos os 4 pets, todos os 5 status).
+	# do pool completo (todos os upgrades, todos os 7 pets, todos os 5 status).
 	if wave_number == 1:
 		await _grant_free_random_upgrade()
 		if stopped:
@@ -1647,6 +1647,10 @@ const _UPGRADE_MUTEX_GROUPS: Array = [
 func _player_blocks_upgrade(player: Node, id: String) -> bool:
 	if not player.has_method("get_upgrade_count"):
 		return false
+	# No Limite (item): o status de HP some da loja — também não pode vir de graça
+	# (boas-vindas / Amuleto da Descoberta), senão o item se contradiria.
+	if id == "hp" and InventoryItems.disables_shop_hp():
+		return true
 	if int(player.get_upgrade_count(id)) > 0:
 		return true
 	for group in _UPGRADE_MUTEX_GROUPS:
@@ -1835,7 +1839,7 @@ const FREE_REWARD_CARD_PATHS: Dictionary = {
 }
 const FREE_REWARD_STATUS_SHEET: String = "res://assets/Hud/shop/status/HP - atck speed - Move speed - Atck Dmg.png"
 const FREE_REWARD_STATUS_ROWS: Dictionary = {"hp": 0, "attack_speed": 1, "move_speed": 2, "damage": 3}
-const FREE_REWARD_ALIADO_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto"]
+const FREE_REWARD_ALIADO_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
 const FREE_REWARD_STATUS_IDS: Array[String] = ["hp", "damage", "attack_speed", "move_speed", "armor"]
 
 
@@ -1852,7 +1856,8 @@ func _grant_free_owned_upgrade() -> void:
 		var cur: int = int(player.get_upgrade_count(id))
 		if cur <= 0:
 			continue
-		if cur >= 4:
+		# pet_level_cap = 4 pra não-pets; respeita o nerf do slot extra de pet.
+		if cur >= int(player.pet_level_cap(id)):
 			continue
 		# No Limite/itens: nao sobe upgrade que so veio do item (sem investimento do
 		# player alem do baseline). Ex: gold_magnet L2 do No Limite nao vira L3.
@@ -1877,7 +1882,7 @@ func _grant_free_random_pet() -> void:
 	var pets: Array[String] = []
 	if player.has_method("get_upgrade_count"):
 		for pid in FREE_REWARD_ALIADO_IDS:
-			if int(player.get_upgrade_count(pid)) < 4:
+			if int(player.get_upgrade_count(pid)) < int(player.pet_level_cap(pid)):
 				pets.append(pid)
 	else:
 		pets = FREE_REWARD_ALIADO_IDS.duplicate()

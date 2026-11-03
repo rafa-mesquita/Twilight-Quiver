@@ -88,9 +88,12 @@ func apply_display_settings(mode: int, resolution: Vector2i) -> void:
 		_:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			DisplayServer.window_set_size(resolution)
-			# Recentra a janela na tela após resize.
-			var screen_size: Vector2i = DisplayServer.screen_get_size()
-			var window_pos: Vector2i = (screen_size - resolution) / 2
+			# Recentra a janela na tela em que ela está após resize. Posição é global
+			# (multi-monitor): (0,0) é o canto do monitor mais à esquerda, não do
+			# principal — por isso soma a origem da tela, senão a janela pula de monitor.
+			var screen: int = DisplayServer.window_get_current_screen()
+			var screen_size: Vector2i = DisplayServer.screen_get_size(screen)
+			var window_pos: Vector2i = DisplayServer.screen_get_position(screen) + (screen_size - resolution) / 2
 			DisplayServer.window_set_position(window_pos)
 
 

@@ -777,7 +777,7 @@ func _roll_aliado_slots() -> void:
 			aliado_slots.append({"id": "locked", "name": "SHOP_BLOCKED", "desc": lock_desc, "price": 0, "available": false})
 		return
 	var p := _get_player()
-	# Pool dinâmico: 3 cards selecionados de _ALL_ALLY_IDS (= 4 pets disponíveis).
+	# Pool dinâmico: 3 cards selecionados de _ALL_ALLY_IDS (= 7 pets disponíveis).
 	# Owned pets (lvl > 0) sempre aparecem pro player poder upgradar; o resto
 	# é preenchido com unowned random até bater 3 slots.
 	var owned_ids: Array[String] = []
@@ -814,7 +814,12 @@ func _build_ally_slot(ally_id: String, p: Node, distinct_owned: int) -> Dictiona
 	var lvl: int = 0
 	if p != null and p.has_method("get_upgrade_count"):
 		lvl = int(p.get_upgrade_count(ally_id))
+	# Nerf "Adote Mais Um": o slot extra de pet trava no lv 2 (cap dinâmico).
+	var level_cap: int = 4
+	if p != null and p.has_method("pet_level_cap"):
+		level_cap = int(p.pet_level_cap(ally_id))
 	var maxed: bool = lvl >= 4
+	var extra_locked: bool = lvl >= level_cap and lvl < 4  # preso no lv 2 pelo slot extra
 	var pet_capped: bool = lvl == 0 and distinct_owned >= _effective_pet_cap()
 	var price_table: Array = _pet_price_table_for(ally_id)
 	var price: int = 0
@@ -823,6 +828,8 @@ func _build_ally_slot(ally_id: String, p: Node, distinct_owned: int) -> Dictiona
 	var desc: String = ""
 	if maxed:
 		desc = "SHOP_MAX_REACHED"
+	elif extra_locked:
+		desc = "SHOP_PET_EXTRA_LOCKED"
 	elif pet_capped:
 		desc = "SHOP_PET_LIMIT_REACHED"
 	elif ally_id == "claudio_druida":
@@ -849,7 +856,7 @@ func _build_ally_slot(ally_id: String, p: Node, distinct_owned: int) -> Dictiona
 		"name": name_key,
 		"desc": desc,
 		"price": price,
-		"available": not maxed and not pet_capped,
+		"available": not maxed and not pet_capped and not extra_locked,
 		"is_ally": true,
 		"auto_spawn": true,
 	}
@@ -1313,7 +1320,8 @@ func _joker_has_any_target(player: Node) -> bool:
 			return true
 	for pid in _JOKER_PET_IDS:
 		var lvl: int = int(player.get_upgrade_count(pid))
-		if lvl >= 1 and lvl < 4:
+		var cap: int = int(player.pet_level_cap(pid)) if player.has_method("pet_level_cap") else 4
+		if lvl >= 1 and lvl < cap:
 			return true
 	for u in UPGRADE_POOL:
 		var uid: String = String(u["id"])
@@ -3427,7 +3435,8 @@ func _collect_joker_pet_targets(player: Node) -> Array[String]:
 		return out
 	for pid in _JOKER_PET_IDS:
 		var lvl: int = int(player.get_upgrade_count(pid))
-		if lvl >= 1 and lvl < 4:
+		var cap: int = int(player.pet_level_cap(pid)) if player.has_method("pet_level_cap") else 4
+		if lvl >= 1 and lvl < cap:
 			out.append(pid)
 	return out
 

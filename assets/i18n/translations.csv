@@ -117,7 +117,7 @@ ITEM_GOLDEN_BOW_DESC,"Você começa a run com +1 nível de Velocidade de Ataque,
 ITEM_ELEMENTAL_MASTER_NAME,Mestre Elemental,Elemental Master,Maestro Elemental,Maître Élémentaire
 ITEM_ELEMENTAL_MASTER_DESC,"No presente de boas-vindas, em vez de um upgrade aleatório, você escolhe 1 entre 3 elementais.","On the welcome gift, instead of a random upgrade, you choose 1 of 3 elementals.","En el regalo de bienvenida, en vez de una mejora aleatoria, eliges 1 entre 3 elementales.","Dans le cadeau de bienvenue, au lieu d'une amélioration aléatoire, vous choisissez 1 élémentaire parmi 3."
 ITEM_ADOPT_ONE_MORE_NAME,Adote Mais Um,Adopt One More,Adopta Uno Más,Adoptez-en un de Plus
-ITEM_ADOPT_ONE_MORE_DESC,"Enquanto equipado, você ganha +1 espaço de Aliado.","While equipped, you gain +1 Ally slot.","Mientras está equipado, ganas +1 espacio de Aliado.","Une fois équipé, vous gagnez +1 emplacement d'Allié."
+ITEM_ADOPT_ONE_MORE_DESC,"Enquanto equipado, você ganha +1 espaço de Aliado. O pet do slot extra só pode ser upado até o nível 2.","While equipped, you gain +1 Ally slot. The pet in the extra slot can only be leveled up to level 2.","Mientras está equipado, ganas +1 espacio de Aliado. La mascota del espacio extra solo puede subir hasta el nivel 2.","Une fois équipé, vous gagnez +1 emplacement d'Allié. Le familier de l'emplacement bonus ne peut monter que jusqu'au niveau 2."
 ITEM_ARCANE_DIVIDEND_NAME,Dividendo Arcano,Arcane Dividend,Dividendo Arcano,Dividende Arcanique
 ITEM_ARCANE_DIVIDEND_DESC,Ao fim de cada round: 50% de chance de ganhar +1 de gold extra e 2% de chance de ganhar +2.,At the end of every round: 50% chance to gain +1 extra gold and 2% chance to gain +2.,Al final de cada ronda: 50% de probabilidad de ganar +1 de oro extra y 2% de ganar +2.,À la fin de chaque manche : 50% de chance de gagner +1 d'or et 2% de chance d'en gagner +2.
 ITEM_UNLOCK_HOW,Como liberar:,How to unlock:,Cómo desbloquear:,Comment débloquer :
@@ -326,6 +326,7 @@ SHOP_MAX_REACHED,Max (4/4) atingido,Max (4/4) reached,Máx (4/4) alcanzado,Max (
 SHOP_OWNED_UPGRADES_TITLE,Seus Upgrades,Your Upgrades,Tus Mejoras,Vos Améliorations
 SHOP_SEE_ALL_UPGRADES,Ver todos,See all,Ver todos,Tout voir
 SHOP_PET_LIMIT_REACHED,Limite de 2 pets atingido — venda um pra trocar,Pet limit (2) reached — sell one to swap,Límite de 2 pets — vende uno para cambiar,Limite de 2 pets — vendez-en un pour changer
+SHOP_PET_EXTRA_LOCKED,Slot extra: máx. nível 2,Extra slot: max level 2,Espacio extra: nivel máx. 2,Emplacement bonus : niveau max 2
 SHOP_VER_MAIS,+ ver mais,+ see more,+ ver más,+ voir plus
 SHOP_SELL_PET_TITLE,Vender %s?,Sell %s?,¿Vender %s?,Vendre %s ?
 SHOP_SELL_PET_BODY,Você vai receber %d moedas (metade do total pago: %d).,You'll receive %d coins (half of total paid: %d).,Recibirás %d monedas (mitad del total pagado: %d).,Vous recevrez %d pièces (moitié du total payé : %d).
