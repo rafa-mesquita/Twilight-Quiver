@@ -99,8 +99,55 @@ func _ready() -> void:
 	music_slider.value_changed.connect(_on_music_changed)
 	sfx_slider.value_changed.connect(_on_sfx_changed)
 	_populate_dropdowns()
+	_style_checkboxes()
 	_load_current_settings()
 	_update_resolution_enabled()
+
+
+# Checkbox pixel-art: o ícone É a caixa (borda 4px igual aos botões do menu) e o
+# ✓ é desenhado em pixels. Substitui a caixa grande de botão com o ícone padrão
+# minúsculo do Godot dentro. Hover clareia via self_modulate (CheckBox não tem
+# ícone de hover próprio).
+const _CHECK_UNIT: int = 4  # 1 "pixel" da arte = 4px de tela (= espessura das bordas)
+const _CHECK_GRID: int = 11  # caixa 11x11 unidades = 44x44px
+const _CHECK_MARK: Array[Vector2i] = [
+	Vector2i(8, 3),
+	Vector2i(7, 4), Vector2i(8, 4),
+	Vector2i(2, 5), Vector2i(6, 5), Vector2i(7, 5),
+	Vector2i(2, 6), Vector2i(3, 6), Vector2i(5, 6), Vector2i(6, 6),
+	Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7),
+	Vector2i(4, 8),
+]
+
+
+func _style_checkboxes() -> void:
+	var off := _make_check_icon(false)
+	var on := _make_check_icon(true)
+	var empty := StyleBoxEmpty.new()
+	for cb: CheckBox in [vsync_check, ultrawide_check, show_fps_check, hide_timer_check, hide_time_info_check, replay_enabled_check]:
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+			cb.add_theme_stylebox_override(state, empty)
+		cb.add_theme_icon_override("unchecked", off)
+		cb.add_theme_icon_override("checked", on)
+		cb.add_theme_icon_override("unchecked_disabled", off)
+		cb.add_theme_icon_override("checked_disabled", on)
+		cb.custom_minimum_size = Vector2(_CHECK_UNIT * _CHECK_GRID, 56)
+		cb.mouse_entered.connect(func(): cb.self_modulate = Color(1.25, 1.2, 1.3))
+		cb.mouse_exited.connect(func(): cb.self_modulate = Color.WHITE)
+
+
+func _make_check_icon(checked: bool) -> ImageTexture:
+	var border := Color(0.85, 0.6, 1) if checked else Color(0.45, 0.32, 0.6)
+	var fill := Color(0.22, 0.15, 0.32) if checked else Color(0.13, 0.1, 0.18)
+	var mark := Color(1, 0.92, 1)
+	var px := _CHECK_UNIT * _CHECK_GRID
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(border)
+	img.fill_rect(Rect2i(_CHECK_UNIT, _CHECK_UNIT, px - 2 * _CHECK_UNIT, px - 2 * _CHECK_UNIT), fill)
+	if checked:
+		for cell in _CHECK_MARK:
+			img.fill_rect(Rect2i(cell * _CHECK_UNIT, Vector2i(_CHECK_UNIT, _CHECK_UNIT)), mark)
+	return ImageTexture.create_from_image(img)
 
 
 func _populate_dropdowns() -> void:
