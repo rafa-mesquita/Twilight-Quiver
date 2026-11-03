@@ -95,7 +95,10 @@ jobs:
       # da plataforma (lowercase) e, no Windows, o exe interno = TwilightQuiver.exe.
       # Precisa do secret RELEASES_TOKEN (PAT com Contents:write em twilight-quiver-releases).
       # Sem o secret, o passo só avisa e segue (não quebra o deploy do site).
+      # Token expirado/inválido (HTTP 401) também não bloqueia: o site deploya e os
+      # artifacts sobem mesmo assim — dá pra publicar a release à mão a partir deles.
       - name: Publicar release do jogo (twilight-quiver-releases)
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
