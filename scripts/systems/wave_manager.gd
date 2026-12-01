@@ -1361,12 +1361,30 @@ func _on_player_died() -> void:
 # Salva pra renascer entre waves se for destruída. Aceita ref do node atual
 # pra rastrear se ainda tá vivo (estruturas móveis tipo claudio_druida movem do
 # spawn original — não dá pra checar só por proximidade de posição).
-func register_structure(scene_path: String, pos: Vector2, instance: Node2D = null) -> void:
+func register_structure(scene_path: String, pos: Vector2, instance: Node2D = null, level: int = 1) -> void:
 	owned_structures.append({
 		"scene_path": scene_path,
 		"position": pos,
 		"instance": instance,
+		"level": level,
 	})
+
+
+# Sobe o nível de uma estrutura possuída (loja). Com instância no tree aplica na
+# hora (cura cheio / reconstrói escombro); sem instância (ex: stash da wave 14)
+# só a entry muda e o respawn aplica.
+func upgrade_structure(id: String) -> bool:
+	var entry: Dictionary = StructureCatalog.upgrade_entry(owned_structures, id)
+	if entry.is_empty():
+		return false
+	var inst_ref: Variant = entry.get("instance", null)
+	if inst_ref != null and is_instance_valid(inst_ref) and (inst_ref as Node).is_inside_tree() and (inst_ref as Node).has_method("set_level"):
+		inst_ref.set_level(int(entry["level"]))
+	return true
+
+
+func structure_levels() -> Dictionary:
+	return StructureCatalog.levels_by_id(owned_structures)
 
 
 const STRUCTURE_RESPAWN_DELAY: float = 15.0
@@ -1415,6 +1433,8 @@ func _check_structure_respawns(delta: float) -> void:
 			continue
 		var inst: Node2D = scene.instantiate()
 		_apply_claudio_druida_scaling_if_applicable(inst, entry["scene_path"])
+		if "level" in inst:
+			inst.level = int(entry.get("level", 1))
 		world.add_child(inst)
 		inst.global_position = pos
 		entry["instance"] = inst
@@ -1473,6 +1493,8 @@ func _respawn_owned_structures() -> void:
 			continue
 		var inst: Node2D = scene.instantiate()
 		_apply_claudio_druida_scaling_if_applicable(inst, entry["scene_path"])
+		if "level" in inst:
+			inst.level = int(entry.get("level", 1))
 		world.add_child(inst)
 		inst.global_position = pos
 		entry["instance"] = inst

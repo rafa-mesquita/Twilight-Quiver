@@ -38,10 +38,15 @@ var _flash_tween: Tween
 # quebrado) mantendo a colisão, até o wave_manager chamar revive() após o delay.
 var is_dead: bool = false
 var _last_hit_sound_msec: int = -100000
+# Nível 1..MAX_LEVEL. Pode ser setado antes do add_child (o _ready aplica a tabela).
+const MAX_LEVEL: int = 3
+var level: int = 1
 
 
 func _ready() -> void:
 	_join_target_groups()
+	level = clampi(level, 1, MAX_LEVEL)
+	_apply_level_table()
 	hp = max_hp
 	if hp_bar != null:
 		hp_bar.set_ratio(1.0)
@@ -78,6 +83,46 @@ func _on_revived() -> void:
 # Todos saem no escombro e voltam no revive.
 func _extra_target_groups() -> Array[String]:
 	return []
+
+
+# Tabela de stats por nível: Array de Dictionary (índice 0 = nível 1). A chave
+# "max_hp" é aplicada aqui; o resto o gancho _apply_level lê. [] = sem mudança.
+func _level_table() -> Array:
+	return []
+
+
+func _apply_level(_stats: Dictionary) -> void:
+	pass
+
+
+func _apply_level_table() -> void:
+	var table: Array = _level_table()
+	if table.is_empty():
+		return
+	var stats: Dictionary = table[clampi(level, 1, table.size()) - 1]
+	if stats.has("max_hp"):
+		max_hp = float(stats["max_hp"])
+	_apply_level(stats)
+
+
+# Sobe/define o nível: aplica a tabela e cura cheio. No escombro, reconstrói.
+func set_level(n: int) -> void:
+	level = clampi(n, 1, MAX_LEVEL)
+	_apply_level_table()
+	if is_dead:
+		revive()
+		return
+	hp = max_hp
+	if hp_bar != null:
+		hp_bar.set_ratio(1.0)
+
+
+func heal(amount: float) -> void:
+	if is_dead or hp <= 0.0:
+		return
+	hp = minf(hp + amount, max_hp)
+	if hp_bar != null:
+		hp_bar.set_ratio(hp / max_hp)
 
 
 # ---------- Vida / escombro ----------

@@ -779,7 +779,7 @@ func _roll_estrutura_slots() -> void:
 			"id": e["id"],
 			"name": e["name"],
 			"desc": e["desc"],
-			"price": int(e["base_price"]) + surcharge,
+			"price": StructureCatalog.price_for_level(1) + surcharge,
 			"available": true,
 			"scene": e["scene"],
 		})

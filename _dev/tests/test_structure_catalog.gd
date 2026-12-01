@@ -13,7 +13,7 @@ func _initialize() -> void:
 	check(StructureCatalog.ENTRIES.size() == 6, "catalogo tem 6 estruturas")
 	check(StructureCatalog.id_for_scene("res://scenes/world/structures/arrow_tower.tscn") == "arrow_tower", "id_for_scene acha a torre")
 	check(StructureCatalog.id_for_scene("res://scenes/allies/claudio_druida.tscn") == "", "claudio nao e estrutura do catalogo")
-	check(int(StructureCatalog.by_id("thorn_barricade").get("base_price", 0)) == 6, "preco base da barricada = 6")
+	check(StructureCatalog.price_for_level(1) == 7, "preco nivel 1 = 7")
 	var owned: Array = [
 		{"scene_path": "res://scenes/world/structures/arrow_tower.tscn"},
 		{"scene_path": "res://scenes/world/structures/arrow_tower.tscn"},

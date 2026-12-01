@@ -30,7 +30,7 @@ func _ready() -> void:
 		var slots: Array = []
 		for id in pair:
 			var e: Dictionary = StructureCatalog.by_id(id)
-			slots.append({"id": id, "name": e["name"], "desc": e["desc"], "price": e["base_price"], "available": true, "scene": e["scene"]})
+			slots.append({"id": id, "name": e["name"], "desc": e["desc"], "price": StructureCatalog.price_for_level(1), "available": true, "scene": e["scene"]})
 		shop.estrutura_slots = slots
 		shop._build_all_cards()
 		shop._refresh_button_states()
