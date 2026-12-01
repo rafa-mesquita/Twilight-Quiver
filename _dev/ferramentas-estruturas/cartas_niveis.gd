@@ -2,30 +2,36 @@ extends SceneTree
 
 # Transforma cada carta de estrutura em 3 frames (nível 1/2/3) com marquinhas de nível.
 # Copia as camadas do frame 1 (arte do Rafa, intocada) pros 3 frames e adiciona a camada
-# "Nível" por cima, só com as marquinhas (forma/posição iguais às das cartas de status:
-# traços 2x1 em y=12, espaçados de 4px, centrados em x=37; cor = cor do título da carta).
+# "Nível" por cima, só com as marquinhas NOVAS. A marquinha 2x1 que o Rafa já desenhou em
+# (35..36, 12) é a marquinha nº 1 (nível 1 = nada adicionado); as outras seguem o passo de
+# 4px das cartas de status, centradas nela (nível 2 cobre a marquinha dele com a cor do fundo,
+# na camada Nível). Cor = cor da marquinha dele em (35,12).
 # Rodar: "$G" --headless --path . -s "$PWD/_dev/ferramentas-estruturas/cartas_niveis.gd"
-# Idempotente só se o .aseprite ainda tem 1 frame; com 3 frames, aborta pra não duplicar.
+# Aborta pra cartas que já têm 3 frames / camada Nível (restaure do git antes de rerodar).
 
 const Prop = preload("res://_dev/ferramentas-estruturas/propagar_edicao.gd")
 const Writer = preload("res://_dev/ferramentas-estruturas/aseprite_writer.gd")
 const DIR := "res://assets/Hud/shop/estrutura/"
+const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain"]
 const LAYER_NAME := "Nível"
+const MARK_X := 35  # marquinha do Rafa: x35..36
 const PIP_Y := 12
-# x inicial de cada traço (largura 2) por nível.
-const PIP_X := [[36], [34, 38], [32, 36, 40]]
-const COLORS := {
-	"lightning_obelisk": "3a3216",
-	"thorn_barricade": "1e3822",
-	"war_banner": "2a163f",
-	"frost_tower": "173c5e",
-	"healing_fountain": "143d69",
-}
+# x inicial (largura 2) dos traços ADICIONADOS por nível.
+const EXTRA_X := [[], [33, 37], [31, 39]]
+# No nível 2 a marquinha do Rafa (x35..36) é coberta na camada Nível com a cor de fundo.
+const COVER_LEVEL := 1
+# Efeitos de borda por nível: mesmas posições das cartas de status (iguais nas 4 linhas, ou seja
+# independentes do ícone): pixels que diferem entre a coluna 0 e a coluna do nível, fora da janela
+# das marquinhas. Na carta de status o pixel vira o tom escuro (mesma cor das marquinhas); aqui
+# vira a cor da marquinha do Rafa, só onde a carta de estrutura tem a cor de moldura/fundo
+# (pixels de ícone são pulados). Pintado na camada Nível.
+const STATUS := "res://assets/Hud/shop/status/HP - atck speed - Move speed - Atck Dmg.png"
+const PIP_WIN := Rect2i(26, 12, 19, 1)
 
 
 func _initialize() -> void:
 	var reader = Prop.new()
-	for id in COLORS:
+	for id in IDS:
 		var path: String = DIR + id + ".aseprite"
 		var doc: Dictionary = reader.read_ase(path)
 		if doc.is_empty():
@@ -36,7 +42,23 @@ func _initialize() -> void:
 			continue
 		var w: int = doc["width"]
 		var h: int = doc["height"]
-		var color := Color.html(COLORS[id])
+		var base := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for l in doc["frames"][0]:
+			if l != null:
+				base.blend_rect(l, Rect2i(0, 0, w, h), Vector2i.ZERO)
+		var c0 := base.get_pixel(MARK_X, PIP_Y)
+		var c1 := base.get_pixel(MARK_X + 1, PIP_Y)
+		if c0.a < 1.0 or c0 != c1 or base.get_pixel(MARK_X - 1, PIP_Y) == c0 or base.get_pixel(MARK_X + 2, PIP_Y) == c0:
+			print(id, ": SEM marquinha 2x1 em (35..36,12): ", c0.to_html(), " ", c1.to_html())
+			quit(1)
+			return
+		var fill := base.get_pixel(MARK_X - 1, PIP_Y)
+		if fill.a < 1.0 or fill != base.get_pixel(MARK_X + 2, PIP_Y):
+			print(id, ": fundo ao redor da marquinha nao e uniforme: ", fill.to_html(), " ", base.get_pixel(MARK_X + 2, PIP_Y).to_html())
+			quit(1)
+			return
+		print("%s: marquinha do Rafa #%s" % [id, c0.to_html(false)])
+		var borders := _border_pixels(base, c0, id)
 		var layers: Array = doc["layers"].duplicate()
 		layers.append(LAYER_NAME)
 		var frames: Array = []
@@ -49,9 +71,14 @@ func _initialize() -> void:
 				if l != null:
 					flat.blend_rect(l, Rect2i(0, 0, w, h), Vector2i.ZERO)
 			var pips := Image.create(w, h, false, Image.FORMAT_RGBA8)
-			for x0 in PIP_X[f]:
+			if f == COVER_LEVEL:
 				for dx in 2:
-					pips.set_pixel(x0 + dx, PIP_Y, color)
+					pips.set_pixel(MARK_X + dx, PIP_Y, fill)
+			for p in borders[f]:
+				pips.set_pixel(p.x, p.y, c0)
+			for x0 in EXTRA_X[f]:
+				for dx in 2:
+					pips.set_pixel(x0 + dx, PIP_Y, c0)
 			row.append(pips)
 			flat.blend_rect(pips, Rect2i(0, 0, w, h), Vector2i.ZERO)
 			strip.blit_rect(flat, Rect2i(0, 0, w, h), Vector2i(f * w, 0))
@@ -63,3 +90,42 @@ func _initialize() -> void:
 		strip.save_png(ProjectSettings.globalize_path(DIR + id + ".png"))
 		print("%s: %dx%d, %d frames" % [id, strip.get_width(), strip.get_height(), frames.size()])
 	quit()
+
+
+# Pixels de borda a pintar por frame (0 = nível 1: nenhum).
+func _border_pixels(base: Image, dark: Color, id: String) -> Array:
+	var st := Image.load_from_file(STATUS)
+	# Cor de moldura/fundo da carta de estrutura = cor mais comum sob cada cor da coluna 0 do status.
+	var tally := {}
+	for y in 17:
+		for x in 65:
+			var k := st.get_pixel(x, y).to_html()
+			if not tally.has(k):
+				tally[k] = {}
+			var cs: String = base.get_pixel(x, y).to_html()
+			tally[k][cs] = int(tally[k].get(cs, 0)) + 1
+	var role := {}
+	for k in ["45b989ff", "61c19aff"]:
+		var best := ""
+		for cs in tally[k]:
+			if best == "" or tally[k][cs] > tally[k][best]:
+				best = cs
+		role[k] = best
+	var out: Array = [[], [], []]
+	for f in [1, 2]:
+		var skipped := 0
+		for y in 17:
+			for x in 65:
+				if PIP_WIN.has_point(Vector2i(x, y)):
+					continue
+				var a := st.get_pixel(f * 65 + x, y)
+				var b := st.get_pixel(x, y)
+				if a == b:
+					continue
+				var rk := b.to_html()
+				if role.has(rk) and base.get_pixel(x, y).to_html() == role[rk]:
+					out[f].append(Vector2i(x, y))
+				else:
+					skipped += 1
+		print("%s: nível %d: %d pixels de borda (+%d de ícone pulados)" % [id, f + 1, out[f].size(), skipped])
+	return out
