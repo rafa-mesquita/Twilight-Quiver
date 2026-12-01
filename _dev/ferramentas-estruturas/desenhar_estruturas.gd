@@ -124,7 +124,12 @@ func poly(im: Image, pts: Array, key: String) -> void:
 func part() -> Image:
 	return Image.create(W, H, false, Image.FORMAT_RGBA8)
 
-# Contorno de 1px em volta dos pixels opacos da camada.
+# Quanto o contorno escurece a cor vizinha (subtom).
+const OUTLINE_DARKEN := 0.38
+
+# Contorno de 1px em volta dos pixels opacos da camada. Estilo do jogo: nada de
+# traço escuro uniforme — com key "outline" o contorno é um SUBTOM da cor da peça
+# (a cor vizinha escurecida). Outra key = contorno de cor fixa (ex: brilho da lua).
 func outline(im: Image, key := "outline") -> void:
 	var src := im.duplicate() as Image
 	for y in H:
@@ -134,7 +139,12 @@ func outline(im: Image, key := "outline") -> void:
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var q: Vector2i = Vector2i(x, y) + d
 				if q.x >= 0 and q.y >= 0 and q.x < W and q.y < H and src.get_pixel(q.x, q.y).a > 0.0:
-					im.set_pixel(x, y, col(key))
+					if key == "outline":
+						var c := src.get_pixel(q.x, q.y).darkened(OUTLINE_DARKEN)
+						c.a = 1.0
+						im.set_pixel(x, y, c)
+					else:
+						im.set_pixel(x, y, col(key))
 					break
 
 # Contorna (opcional) a peça e aplica na camada.
@@ -252,8 +262,8 @@ func _draw_obelisk(layers: Array, f: int) -> void:
 	put(layers[0], up)
 	if broken:
 		# Rachadura no pedestal.
-		line(layers[0], 38, 60, 36, 63, "outline")
-		line(layers[0], 36, 63, 37, 65, "outline")
+		line(layers[0], 38, 60, 36, 63, "stone_dark")
+		line(layers[0], 36, 63, 37, 65, "stone_dark")
 
 	# Corpo: pilar afunilando + pirâmide no topo.
 	var shaft := part()
@@ -765,10 +775,10 @@ func _draw_fountain(layers: Array, f: int) -> void:
 	if broken:
 		ellipse(basin, 32, 64, 17, 4, "stone_dark")
 		line(basin, 22, 64, 26, 66, "stone_shadow")
-		line(basin, 36, 62, 40, 64, "outline")
-		line(basin, 40, 64, 43, 63, "outline")
-		line(basin, 23, 70, 25, 74, "outline")
-		line(basin, 25, 70, 23, 67, "outline")
+		line(basin, 36, 62, 40, 64, "stone_dark")
+		line(basin, 40, 64, 43, 63, "stone_dark")
+		line(basin, 23, 70, 25, 74, "stone_dark")
+		line(basin, 25, 70, 23, 67, "stone_dark")
 		px(basin, 30, 66, "water_dark")
 		px(basin, 31, 66, "water_dark")
 		px(basin, 32, 67, "water_dark")
