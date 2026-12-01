@@ -199,6 +199,10 @@ func _pick_target() -> Node2D:
 	# Curse ally: inverte alvo — busca enemies em vez de player/structure.
 	if is_curse_ally:
 		return _pick_curse_ally_target()
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Player vivo + perto + visível = alvo prioritário. Se player escondido no
 	# Arbusto Carrara (group bush_hidden), pula direto pro fallback de torre/tank.
 	var p_alive: bool = player != null and is_instance_valid(player) and ((not ("is_dead" in player)) or not bool(player.is_dead))

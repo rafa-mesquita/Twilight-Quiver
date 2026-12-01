@@ -173,6 +173,10 @@ func _pick_target() -> Node2D:
 				nearest = e
 				best = d
 		return nearest
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Rose_monster prioriza PLAYER (Duskrose foca player, minions seguem mesma
 	# lógica). Tank_ally só vira target se player estiver invisível/morto. Isso
 	# difere do insect/mage_enemy padrão que dá prioridade incondicional pro

@@ -431,6 +431,10 @@ func _spawn_damage_number(amount: float) -> void:
 func _pick_target() -> Node2D:
 	if is_curse_ally:
 		return _pick_curse_ally_target()
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Default: player visível, senão tank ally / torre mais próxima. Se o player
 	# está escondido no Arbusto Carrara (group bush_hidden), tank_ally vira primary.
 	var primary: Node2D = null

@@ -458,6 +458,10 @@ func _pick_target() -> Node2D:
 	# Curse ally: inverte alvo — busca enemies em vez de player/structure.
 	if is_curse_ally:
 		return _pick_curse_ally_target()
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Default: player ou tank ally mais próximo (claudio_druida etc.).
 	# Se ambos longe ou inválidos, troca pra torre/estrutura mais próxima.
 	var primary: Node2D = null

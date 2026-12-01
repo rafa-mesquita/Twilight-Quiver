@@ -1,0 +1,45 @@
+extends SceneTree
+
+var failures: int = 0
+
+func check(cond: bool, msg: String) -> void:
+	if cond:
+		print("PASS ", msg)
+	else:
+		failures += 1
+		print("FAIL ", msg)
+
+func make_enemy(world: Node, pos: Vector2) -> Node2D:
+	var s := GDScript.new()
+	s.source_code = "extends Node2D\nvar hp: float = 100.0\nvar taken: float = 0.0\nvar speed: float = 50.0\nfunc take_damage(a: float) -> void:\n\thp -= a\n\ttaken += a\n"
+	s.reload()
+	var e := Node2D.new()
+	e.set_script(s)
+	e.add_to_group("enemy")
+	world.add_child(e)
+	e.global_position = pos
+	return e
+
+func _initialize() -> void:
+	var world := Node2D.new()
+	world.add_to_group("world")
+	root.add_child(world)
+	current_scene = world
+	await process_frame
+	var bar: Node2D = load("res://scenes/world/structures/thorn_barricade.tscn").instantiate()
+	world.add_child(bar)
+	bar.global_position = Vector2.ZERO
+	await process_frame
+	check(is_equal_approx(bar.max_hp, 900.0), "vida 900")
+	check(StructureTaunt.pick(self, Vector2(150, 0)) == bar, "puxa quem esta a 150px")
+	check(StructureTaunt.pick(self, Vector2(200, 0)) == null, "nao puxa a 200px")
+	var touching := make_enemy(world, Vector2(20, 0))
+	var away := make_enemy(world, Vector2(80, 0))
+	bar._structure_process(1.0)
+	check(is_equal_approx(touching.taken, 8.0), "espinho: 8 de dano por segundo (2 ticks de 0,5s)")
+	check(is_equal_approx(away.taken, 0.0), "espinho nao alcanca longe")
+	bar.take_damage(5000.0)
+	check(StructureTaunt.pick(self, Vector2(10, 0)) == null, "escombro nao puxa mais")
+	bar.revive()
+	check(StructureTaunt.pick(self, Vector2(10, 0)) == bar, "revive volta a puxar")
+	quit(1 if failures > 0 else 0)

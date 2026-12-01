@@ -144,6 +144,10 @@ func _pick_target() -> Node2D:
 				nearest = e
 				best = d
 		return nearest
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Tank_ally (claudio_druida, mini_arbusto decoy) tem PRIORIDADE INCONDICIONAL
 	# sobre o player — sem gate de distância. Tank é tank, puxa aggro mesmo se
 	# estiver longe (insect anda até ele). Sem isso, como Claudio segue o player

@@ -470,6 +470,10 @@ func _pick_target() -> Node2D:
 	# Curse ally: inverte alvo — busca enemies em vez de player.
 	if is_curse_ally:
 		return _pick_curse_ally_target()
+	# Barricada de Espinhos: puxa a atenção de quem está no raio dela.
+	var taunt: Node2D = StructureTaunt.pick(get_tree(), global_position)
+	if taunt != null:
+		return taunt
 	# Tank_ally (claudio_druida, mini_arbusto decoy) tem PRIORIDADE INCONDICIONAL
 	# sobre o player — sem gate de distância. Tank é tank, puxa aggro mesmo se
 	# estiver longe (mago anda até ele). Sem isso, como Claudio segue o player
