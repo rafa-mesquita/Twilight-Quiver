@@ -2,13 +2,14 @@ extends Node
 
 # Prévia da loja com as cartas de estrutura: sobe o main em modo dev, abre a loja
 # e troca as 2 vagas de estrutura a cada PAIR_SECONDS, pra gravar com --write-movie.
+# Cada vaga = [id, nível-alvo]; nível > 1 vira vaga de melhoria (título "II"/"III").
 # Rodar: "$G" --path . res://_dev/ferramentas-estruturas/preview_loja.tscn \
 #          --write-movie <saida.png> --fixed-fps 10 --quit-after 70
 
 const PAIRS := [
-	["lightning_obelisk", "thorn_barricade"],
-	["war_banner", "frost_tower"],
-	["healing_fountain", "arrow_tower"],
+	[["lightning_obelisk", 1], ["thorn_barricade", 2]],
+	[["war_banner", 3], ["frost_tower", 1]],
+	[["healing_fountain", 2], ["arrow_tower", 3]],
 ]
 const PAIR_SECONDS := 2.0
 
@@ -28,9 +29,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for pair in PAIRS:
 		var slots: Array = []
-		for id in pair:
+		for offer in pair:
+			var id: String = offer[0]
+			var lvl: int = offer[1]
 			var e: Dictionary = StructureCatalog.by_id(id)
-			slots.append({"id": id, "name": e["name"], "desc": e["desc"], "price": StructureCatalog.price_for_level(1), "available": true, "scene": e["scene"]})
+			slots.append({"id": id, "name": e["name"], "desc": e["desc"], "price": StructureCatalog.price_for_level(lvl), "available": true, "scene": e["scene"], "level": lvl, "upgrade": lvl > 1})
 		shop.estrutura_slots = slots
 		shop._build_all_cards()
 		shop._refresh_button_states()

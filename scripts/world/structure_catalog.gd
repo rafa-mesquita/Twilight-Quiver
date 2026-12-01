@@ -40,15 +40,31 @@ static func owned_ids(owned_structures: Array) -> Array[String]:
 	return out
 
 
-# Estruturas que o player ainda não tem (máximo 1 de cada tipo), embaralhadas.
-static func roll_available(owned_structures: Array) -> Array[Dictionary]:
-	var owned: Array[String] = owned_ids(owned_structures)
-	var pool: Array[Dictionary] = []
+# Até 2 ofertas pra loja, a partir de {id: nível} (levels_by_id). Cada oferta:
+# {"id", "level": nível-alvo, "upgrade": bool}. Novas (não possuídas) entram no
+# nível 1; possuídas abaixo do teto viram melhoria (nível + 1). Enquanto houver
+# estrutura não possuída, no máximo 1 vaga é melhoria. Nunca repete id.
+static func roll_offers(levels: Dictionary) -> Array[Dictionary]:
+	var news: Array[Dictionary] = []
+	var upgrades: Array[Dictionary] = []
 	for e in ENTRIES:
-		if not owned.has(String(e["id"])):
-			pool.append(e)
-	pool.shuffle()
-	return pool
+		var id: String = String(e["id"])
+		if not levels.has(id):
+			news.append({"id": id, "level": 1, "upgrade": false})
+		elif int(levels[id]) < Structure.MAX_LEVEL:
+			upgrades.append({"id": id, "level": int(levels[id]) + 1, "upgrade": true})
+	news.shuffle()
+	upgrades.shuffle()
+	var out: Array[Dictionary] = []
+	if not news.is_empty():
+		out.append(news.pop_back())
+		var rest: Array[Dictionary] = news + upgrades
+		if not rest.is_empty():
+			out.append(rest[randi() % rest.size()])
+	else:
+		for i in mini(2, upgrades.size()):
+			out.append(upgrades[i])
+	return out
 
 
 # Pontos livres: descarta qualquer ponto a menos de `min_dist` de um ponto

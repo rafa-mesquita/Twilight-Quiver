@@ -28,10 +28,10 @@ const TILISKO_PRICE_TABLE: Array[int] = [8, 14, 19, 41]
 # Pool de aliados pra rolagem na shop. 3 cards exibidos por wave; sorteia 3
 # dos N possíveis (priorizando pets já owned pro player poder upgradar).
 const _ALL_ALLY_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
-const STRUCTURE_SURCHARGE_PER_OWNED: int = 3
 # Aliado: primeira loja (wave 3) o pet é DADO de graça aleatório (não vai pra
 # loja). Depois aparece pra venda nas waves 5, 7, 9, 11...
-# Estrutura: a cada 4 waves (4, 8, 12...).
+# Estrutura: 1 loja sorteada por janela (calendário da run no wave_manager,
+# ver StructureSchedule).
 # Quando locked, a categoria mostra "Desbloqueia em X turnos" e nenhum slot é
 # selecionável.
 const ALIADO_FREE_PET_WAVE: int = 3
@@ -43,7 +43,10 @@ const MAX_DISTINCT_PETS: int = 2
 # Slots de pet EXIBIDOS no card (cap de compra continua MAX_DISTINCT_PETS).
 # O slot extra fica reservado vazio pro futuro item que abre vaga de pet.
 const PETS_DISPLAY_SLOTS: int = 3
-const ESTRUT_UNLOCK_INTERVAL: int = 4
+# Sufixo do título da carta de melhoria de estrutura (índice = nível-alvo).
+const ROMAN := ["", "", "II", "III"]
+# Largura do TitleLabel da carta de estrutura: o sufixo só entra se couber.
+const ESTRUT_TITLE_MAX_WIDTH: float = 282.0
 
 # Pool dos cards de status (passive stats — escalonáveis ilimitadamente).
 # `name` é o título do card (descrição breve, já que a card paisagem não tem
@@ -351,6 +354,8 @@ var status_slots: Array = []
 var estrutura_slots: Array = []
 var upg_slots: Array = []
 var aliado_slots: Array = []
+# Dev: libera as vagas de estrutura em qualquer wave (ignora o calendário).
+var dev_force_structures: bool = false
 
 # Selection state
 var _selected_status_idx: int = -1
@@ -744,45 +749,47 @@ func _status_price_for(id: String, current_level: int) -> int:
 
 func _roll_estrutura_slots() -> void:
 	estrutura_slots.clear()
-	# Gate: estruturas só aparecem a partir da wave 8.
-	var wn_struct: int = _current_wave_number()
-	# Wave 14 (Duskrose boss): shop pré-boss não vende estruturas.
-	# Voltam normalmente no shop pós-boss (wn_struct == 14).
-	if wn_struct == 13:
-		for i in 2:
-			estrutura_slots.append({"id": "locked", "name": "SHOP_BOSS_NO_STRUCTURES", "desc": "", "price": 0, "available": false})
+	var wn: int = _current_wave_number()
+	# Loja pré-boss da Duskrose (wave 13) nunca vende estrutura.
+	if wn == 13:
+		_fill_estrutura_locked("SHOP_BOSS_NO_STRUCTURES")
 		return
-	if wn_struct < 8:
-		var turns_to_8: int = max(8 - wn_struct, 1)
-		var msg8: String = _build_lock_title(turns_to_8)
-		for i in 2:
-			estrutura_slots.append({"id": "locked", "name": msg8, "desc": "", "price": 0, "available": false})
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	# Calendário da run: só as lojas sorteadas (1 por janela) vendem estrutura.
+	var on_schedule: bool = wm != null and wm.has_method("is_structure_shop") and wm.is_structure_shop(wn)
+	if not on_schedule and not dev_force_structures:
+		var next: int = wm.next_structure_shop_after(wn) if wm != null and wm.has_method("next_structure_shop_after") else -1
+		_fill_estrutura_locked(_build_lock_title(next - wn) if next > 0 else "SHOP_STRUCTURES_ALL_OWNED")
 		return
-	var lock_remaining: int = _waves_until_unlock(ESTRUT_UNLOCK_INTERVAL)
-	if lock_remaining > 0:
-		var msg: String = _build_lock_title(lock_remaining)
-		for i in 2:
-			estrutura_slots.append({"id": "locked", "name": msg, "desc": "", "price": 0, "available": false})
-		return
-	var surcharge: int = STRUCTURE_SURCHARGE_PER_OWNED * _total_structures_bought()
-	# 2 vagas sorteadas do catálogo, sem repetir e sem os tipos que o player já tem
-	# (máximo 1 de cada estrutura, mesmo virada escombro).
-	var wm_s := get_tree().get_first_node_in_group("wave_manager")
-	var owned: Array = wm_s.owned_structures if wm_s != null and "owned_structures" in wm_s else []
-	var pool: Array[Dictionary] = StructureCatalog.roll_available(owned)
+	# 2 vagas: novas (nível 1, com placement) ou melhorias das possuídas (sem
+	# placement). Sem o que oferecer → card bloqueado "Você já tem todas".
+	var levels: Dictionary = wm.structure_levels() if wm != null and wm.has_method("structure_levels") else {}
+	var offers: Array[Dictionary] = StructureCatalog.roll_offers(levels)
 	for i in 2:
-		if i >= pool.size():
-			estrutura_slots.append({"id": "locked", "name": "SHOP_STRUCTURES_ALL_OWNED", "desc": "", "price": 0, "available": false})
+		if i >= offers.size():
+			estrutura_slots.append(_locked_estrutura_slot("SHOP_STRUCTURES_ALL_OWNED"))
 			continue
-		var e: Dictionary = pool[i]
+		var e: Dictionary = StructureCatalog.by_id(String(offers[i]["id"]))
+		var target: int = int(offers[i]["level"])
 		estrutura_slots.append({
 			"id": e["id"],
 			"name": e["name"],
 			"desc": e["desc"],
-			"price": StructureCatalog.price_for_level(1) + surcharge,
+			"price": StructureCatalog.price_for_level(target),
 			"available": true,
 			"scene": e["scene"],
+			"level": target,
+			"upgrade": bool(offers[i]["upgrade"]),
 		})
+
+
+func _locked_estrutura_slot(title: String) -> Dictionary:
+	return {"id": "locked", "name": title, "desc": "", "price": 0, "available": false}
+
+
+func _fill_estrutura_locked(title: String) -> void:
+	for i in 2:
+		estrutura_slots.append(_locked_estrutura_slot(title))
 
 
 func _roll_aliado_slots() -> void:
@@ -1542,7 +1549,7 @@ const UPGRADE_CATEGORIES: Dictionary = {
 
 func _build_all_cards() -> void:
 	for i in 2:
-		_build_card(estrut_cards[i], estrutura_slots[i], 0, "estrutura")
+		_build_card(estrut_cards[i], estrutura_slots[i], int(estrutura_slots[i].get("level", 1)), "estrutura")
 	for i in 2:
 		var tl: int = int(status_slots[i].get("target_level", 0))
 		_build_card(status_cards[i], status_slots[i], tl, "status")
@@ -1583,6 +1590,8 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 	var title_label: Label = card.get_node_or_null("TitleLabel") as Label
 	if title_label != null:
 		title_label.text = slot.get("name", "—")
+		if category == "estrutura" and bool(slot.get("upgrade", false)):
+			title_label.text = _estrutura_upgrade_title(title_label, String(slot.get("name", "")), int(slot.get("level", 1)))
 		title_label.add_theme_color_override("font_color", text_color)
 		title_label.modulate = Color.WHITE
 	# Cor do desc/price: por padrão = cor do título. Mas alguns ids têm
@@ -1661,6 +1670,20 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 	# acontece num card com tooltip multi-nível, mostra um indicador no rodapé
 	# apontando pro hover (que já lista todos os níveis).
 	_refresh_more_hint(card)
+
+
+# Título da carta de melhoria de estrutura: nome + "II"/"III" se couber na
+# largura do TitleLabel (mede com a fonte/tamanho do próprio label); senão só o nome.
+func _estrutura_upgrade_title(title_label: Label, name_key: String, target_level: int) -> String:
+	var base: String = tr(name_key)
+	if target_level < 0 or target_level >= ROMAN.size() or String(ROMAN[target_level]) == "":
+		return base
+	var full: String = "%s %s" % [base, ROMAN[target_level]]
+	var font: Font = title_label.get_theme_font("font")
+	var size: int = title_label.get_theme_font_size("font_size")
+	if font != null and font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= ESTRUT_TITLE_MAX_WIDTH:
+		return full
+	return base
 
 
 # Retorna a key i18n da linha de buff do Diamante para um upgrade.
@@ -2304,7 +2327,8 @@ func _on_continue_pressed() -> void:
 	_placement_queue.clear()
 	if _selected_estrut_idx >= 0:
 		var sel_e: Dictionary = estrutura_slots[_selected_estrut_idx]
-		if sel_e.get("available", false) and "scene" in sel_e:
+		# Melhoria não passa por placement (commitada em _commit_estrutura_upgrade).
+		if sel_e.get("available", false) and "scene" in sel_e and not bool(sel_e.get("upgrade", false)):
 			_placement_queue.append({"type": "estrutura", "slot": sel_e})
 	if _selected_aliado_idx >= 0:
 		var sel_a: Dictionary = aliado_slots[_selected_aliado_idx]
@@ -2317,6 +2341,7 @@ func _on_continue_pressed() -> void:
 	if _placement_queue.is_empty():
 		_commit_status_only()
 		_commit_aliado_no_placement()
+		_commit_estrutura_upgrade()
 		_commit_upgrades_and_close()
 		return
 	_process_next_placement()
@@ -2331,6 +2356,7 @@ func _process_next_placement() -> void:
 			return
 		_commit_status_only()
 		_commit_aliado_no_placement()
+		_commit_estrutura_upgrade()
 		_commit_upgrades_and_close()
 		return
 	_placement_current = _placement_queue.pop_front()
@@ -2374,6 +2400,22 @@ func _commit_aliado_no_placement() -> void:
 			player.apply_upgrade(slot["id"])
 		SkinLoadout.record_purchase(String(slot.get("id", "")))  # unlock Amuleto (pet = upgrade)
 	_selected_aliado_idx = -1
+
+
+func _commit_estrutura_upgrade() -> void:
+	# Vaga de melhoria: sem placement — sobe o nível da estrutura possuída na hora
+	# (wave_manager aplica na instância, curando/reconstruindo o escombro).
+	if _selected_estrut_idx < 0:
+		return
+	var slot: Dictionary = estrutura_slots[_selected_estrut_idx]
+	if not bool(slot.get("upgrade", false)) or not slot.get("available", false):
+		return
+	var player := _get_player()
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	if player != null and wm != null and wm.has_method("upgrade_structure") \
+			and player.spend_gold(int(slot.get("price", 0))):
+		wm.upgrade_structure(String(slot["id"]))
+	_selected_estrut_idx = -1
 
 
 func _commit_upgrades_and_close() -> void:
@@ -2495,9 +2537,13 @@ func _confirm_placement_at(chosen: Node2D) -> void:
 				chosen.hp = chosen.max_hp
 				if chosen.has_node("HpBar"):
 					chosen.get_node("HpBar").set_ratio(1.0)
+	# Estrutura nova da loja entra no nível da vaga (slots sem "level" = nível 1).
+	var place_level: int = int(slot.get("level", 1))
+	if slot.has("level") and chosen.has_method("set_level"):
+		chosen.set_level(place_level)
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	if wm != null and wm.has_method("register_structure"):
-		wm.register_structure(slot["scene"], chosen.global_position, chosen)
+		wm.register_structure(slot["scene"], chosen.global_position, chosen, place_level)
 	if _placement_current.get("type", "") == "estrutura":
 		_selected_estrut_idx = -1
 	elif _placement_current.get("type", "") == "aliado":
@@ -2559,20 +2605,6 @@ func _get_player() -> Node:
 	return get_tree().get_first_node_in_group("player")
 
 
-func _waves_until_unlock(interval: int) -> int:
-	# Retorna 0 se a categoria está desbloqueada NESTE shop, senão o número de
-	# turnos restantes até o próximo unlock.
-	var wm := get_tree().get_first_node_in_group("wave_manager")
-	if wm == null or not "wave_number" in wm:
-		return interval
-	var w: int = int(wm.wave_number)
-	if w <= 0:
-		return interval
-	if w % interval == 0:
-		return 0
-	return interval - (w % interval)
-
-
 func _current_wave_number() -> int:
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	if wm == null or not "wave_number" in wm:
@@ -2606,13 +2638,6 @@ func _build_lock_desc(turns_left: int) -> String:
 	# Versão pro DescLabel dos retrato cards (aliado).
 	var key: String = "SHOP_LOCK_TITLE_SINGULAR" if turns_left == 1 else "SHOP_LOCK_TITLE_PLURAL"
 	return tr(key) % turns_left
-
-
-func _total_structures_bought() -> int:
-	var wm := get_tree().get_first_node_in_group("wave_manager")
-	if wm == null or not "owned_structures" in wm:
-		return 0
-	return (wm.owned_structures as Array).size()
 
 
 func _play_buy_sound() -> void:

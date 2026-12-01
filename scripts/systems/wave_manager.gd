@@ -146,9 +146,17 @@ const FREE_TOWER_WAVE: int = 8
 const FREE_TOWER_SCENE: String = "res://scenes/world/structures/arrow_tower.tscn"
 var _free_tower_delivered: bool = false
 
+# Calendário da run: waves cuja loja (aberta após a wave N) vende estrutura.
+# 1 wave sorteada por janela (StructureSchedule), rolado uma vez no _ready.
+const STRUCTURE_SCHEDULE_MAX_WAVE: int = 200
+var structure_shop_waves: Array[int] = []
+
 
 func _ready() -> void:
 	add_to_group("wave_manager")
+	var sched_rng := RandomNumberGenerator.new()
+	sched_rng.randomize()
+	structure_shop_waves = StructureSchedule.roll(STRUCTURE_SCHEDULE_MAX_WAVE, sched_rng)
 	# HUD e Cursor são instanciados em runtime (não estão no main.tscn) pra editor
 	# do mapa ficar limpo — sem CanvasLayers cobrindo a view de edição.
 	_instantiate_overlays()
@@ -1385,6 +1393,18 @@ func upgrade_structure(id: String) -> bool:
 
 func structure_levels() -> Dictionary:
 	return StructureCatalog.levels_by_id(owned_structures)
+
+
+func is_structure_shop(wave: int) -> bool:
+	return structure_shop_waves.has(wave)
+
+
+# Próxima wave (> wave) cuja loja vende estrutura; -1 se não houver.
+func next_structure_shop_after(wave: int) -> int:
+	for w in structure_shop_waves:
+		if w > wave:
+			return w
+	return -1
 
 
 const STRUCTURE_RESPAWN_DELAY: float = 15.0
