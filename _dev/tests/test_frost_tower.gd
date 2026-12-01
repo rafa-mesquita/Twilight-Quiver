@@ -57,6 +57,20 @@ func _initialize() -> void:
 		cb._hit()
 	await process_frame
 	check(not has_child_of(boss, FreezeDebuff), "cc_immune nao congela")
+	var e2 := make_enemy(world, Vector2(0, -100))
+	var sd := SlowDebuff.new()
+	sd.duration = 0.2
+	sd.slow_factor = 0.6
+	e2.add_child(sd)
+	await process_frame
+	for i in 3:
+		var c2: Node2D = crystal_scene.instantiate()
+		c2.target = e2
+		c2.slow_duration = 0.1
+		world.add_child(c2)
+		c2._hit()
+	await process_frame
+	check(sd._remaining >= 1.5, "lentidao dura mais que o congelamento")
 	var tower: Node2D = load("res://scenes/world/structures/frost_tower.tscn").instantiate()
 	world.add_child(tower)
 	tower.global_position = Vector2(60, 0)

@@ -12,12 +12,14 @@ extends Node2D
 @export var freeze_hits: int = 3
 @export var freeze_window: float = 4.0
 @export var freeze_duration: float = 1.5
+@export var max_lifetime: float = 3.0
 
 const SOURCE_ID: String = "frost_tower"
 const META_HITS: StringName = &"frost_tower_hits"
 const AIM_OFFSET: Vector2 = Vector2(0, -10)
 
 var target: Node2D = null
+var _life: float = 0.0
 
 
 func _ready() -> void:
@@ -27,6 +29,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_life += delta
+	if _life > max_lifetime:
+		queue_free()
+		return
 	if target == null or not is_instance_valid(target) or ("hp" in target and float(target.hp) <= 0.0):
 		queue_free()
 		return
@@ -86,6 +92,12 @@ func _register_hit(t: Node) -> void:
 func _freeze(t: Node) -> void:
 	if t.is_in_group("cc_immune"):
 		return
+	# O FreezeDebuff guarda a velocidade já lenta como "original". A lentidão
+	# precisa durar mais que o congelamento, senão ela restaura a velocidade base
+	# no meio do freeze e o inimigo fica preso em 0.6x depois.
+	for c in t.get_children():
+		if c is SlowDebuff:
+			(c as SlowDebuff).refresh(freeze_duration + 0.5, slow_factor)
 	for c in t.get_children():
 		if c is FreezeDebuff:
 			(c as FreezeDebuff).refresh(freeze_duration)
