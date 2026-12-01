@@ -29,5 +29,7 @@ func _structure_process(delta: float) -> void:
 	var crystal := crystal_scene.instantiate()
 	crystal.target = target
 	_get_world().add_child(crystal)
-	crystal.global_position = global_position + MUZZLE
+	# Raiz do cristal nasce no chão (y da base da torre); o sprite do cristal
+	# cuida da altura (frost_crystal.START_HEIGHT == MUZZLE.y).
+	crystal.global_position = global_position + Vector2(MUZZLE.x, 0.0)
 	_cd = shot_interval

@@ -16,16 +16,22 @@ extends Node2D
 
 const SOURCE_ID: String = "frost_tower"
 const META_HITS: StringName = &"frost_tower_hits"
-const AIM_OFFSET: Vector2 = Vector2(0, -10)
+# Y-sort: a raiz anda no CHÃO (rumo ao chão do alvo); só o sprite sobe. A altura
+# do visual desce da ponta da torre até o corpo do alvo ao longo do voo.
+const START_HEIGHT: float = -70.0
+const END_HEIGHT: float = -10.0
 
 var target: Node2D = null
 var _life: float = 0.0
+var _initial_dist: float = -1.0
+var _anim: AnimatedSprite2D = null
 
 
 func _ready() -> void:
-	var anim := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-	if anim != null:
-		anim.play(&"default")
+	_anim = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if _anim != null:
+		_anim.position = Vector2(0, START_HEIGHT)
+		_anim.play(&"default")
 
 
 func _physics_process(delta: float) -> void:
@@ -36,12 +42,19 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target) or ("hp" in target and float(target.hp) <= 0.0):
 		queue_free()
 		return
-	var to: Vector2 = target.global_position + AIM_OFFSET - global_position
+	var to: Vector2 = target.global_position - global_position
+	if _initial_dist < 0.0:
+		_initial_dist = maxf(to.length(), 1.0)
 	if to.length() <= speed * delta + 4.0:
 		_hit()
 		return
 	global_position += to.normalized() * speed * delta
-	rotation = to.angle()
+	if _anim != null:
+		var progress: float = clampf(1.0 - to.length() / _initial_dist, 0.0, 1.0)
+		_anim.position = Vector2(0, lerpf(START_HEIGHT, END_HEIGHT, progress))
+		# Gira só o sprite, na direção visual (chão + queda de altura).
+		var visual_to: Vector2 = to + Vector2(0, END_HEIGHT) - _anim.position
+		_anim.rotation = visual_to.angle()
 
 
 func _hit() -> void:
