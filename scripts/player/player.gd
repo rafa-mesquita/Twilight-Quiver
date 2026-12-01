@@ -4699,7 +4699,9 @@ func _check_mini_arbusto_respawns(delta: float) -> void:
 	if not wave_active:
 		return
 	for i in _mini_arbustos.size():
-		var inst: Node2D = _mini_arbustos[i]
+		# Sem tipo: o mini pode ter morrido (instância liberada) — atribuir a uma var
+		# tipada daria erro antes do is_instance_valid.
+		var inst = _mini_arbustos[i]
 		if inst != null and is_instance_valid(inst):
 			_mini_arbusto_respawn_timers[i] = 0.0
 			continue

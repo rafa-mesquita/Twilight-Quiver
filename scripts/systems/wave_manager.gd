@@ -1315,7 +1315,9 @@ func _magnet_remaining_gold() -> void:
 func _magnet_next_heart_sequential(hearts: Array, idx: int, target_callable: Callable) -> void:
 	if idx >= hearts.size():
 		return
-	var h: Node = hearts[idx]
+	# Sem tipo: o coração da fila pode ter sido coletado/expirado enquanto esperava
+	# a vez, e atribuir instância liberada a uma var tipada dá erro (trava o jogo).
+	var h = hearts[idx]
 	if not is_instance_valid(h):
 		_magnet_next_heart_sequential(hearts, idx + 1, target_callable)
 		return
