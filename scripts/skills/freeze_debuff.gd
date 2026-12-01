@@ -170,6 +170,9 @@ func _stop_cracker_audio() -> void:
 
 
 func _apply_tick() -> void:
+	# Congelamento sem DoT (ex: Torre Glacial passa dps = 0): só segura o inimigo.
+	if dps <= 0.0:
+		return
 	var parent: Node = get_parent()
 	if parent == null or not is_instance_valid(parent):
 		return
