@@ -1,0 +1,36 @@
+extends SceneTree
+
+var failures: int = 0
+
+func check(cond: bool, msg: String) -> void:
+	if cond:
+		print("PASS ", msg)
+	else:
+		failures += 1
+		print("FAIL ", msg)
+
+func _initialize() -> void:
+	var world := Node2D.new()
+	world.add_to_group("world")
+	root.add_child(world)
+	current_scene = world
+	await process_frame
+	var tower: Node2D = load("res://scenes/world/structures/arrow_tower.tscn").instantiate()
+	world.add_child(tower)
+	await process_frame
+	check(tower is Structure, "torre herda de Structure")
+	check(tower.is_in_group("structure") and tower.is_in_group("ally"), "torre entra nos grupos")
+	check(is_equal_approx(tower.hp, 300.0), "torre nasce com 300 de vida")
+	tower.take_damage(100.0)
+	check(is_equal_approx(tower.hp, 200.0), "take_damage desconta vida")
+	tower.take_damage(500.0)
+	check(tower.is_dead, "vira escombro a 0 de vida")
+	check(not tower.is_in_group("structure") and not tower.is_in_group("ally"), "escombro sai dos grupos de alvo")
+	check(tower.sprite.animation == &"broken", "escombro troca pro sprite quebrado")
+	check(tower.timer_left.is_stopped() and tower.timer_right.is_stopped(), "escombro para de atirar")
+	tower.revive()
+	check(not tower.is_dead and is_equal_approx(tower.hp, tower.max_hp), "revive volta com vida cheia")
+	check(tower.is_in_group("structure") and tower.is_in_group("ally"), "revive volta pros grupos")
+	check(tower.sprite.animation == &"idle", "revive volta pro idle")
+	check(not tower.timer_left.is_stopped(), "revive volta a atirar")
+	quit(1 if failures > 0 else 0)

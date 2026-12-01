@@ -1,0 +1,234 @@
+class_name Structure
+extends Node2D
+
+# Base das estruturas compráveis (torre, obelisco, barricada, estandarte, glacial,
+# fonte). Cuida do que é igual em todas: vida, flash/número/efeito de dano, barra
+# de vida, aviso de "sob ataque" no HUD, virar escombro e revive(). Cada estrutura
+# implementa só o comportamento, pelos ganchos _structure_process / _on_destroyed /
+# _on_revived / _extra_target_groups.
+
+signal tower_attacked(tower: Node2D)
+signal tower_destroyed(tower: Node2D)
+
+@export var max_hp: float = 300.0
+@export var damage_effect_scene: PackedScene
+@export var damage_number_scene: PackedScene
+@export var kill_effect_scene: PackedScene
+
+const BODY_CENTER_OFFSET: Vector2 = Vector2(0, -38)
+const SPRITE_SCALE: Vector2 = Vector2(1.15, 1.15)
+
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var hp_bar: Node2D = get_node_or_null("HpBar")
+
+var hp: float
+var _flash_tween: Tween
+# Estado "quebrada": ao morrer, a estrutura NÃO some — vira escombro (sprite
+# quebrado) mantendo a colisão, até o wave_manager chamar revive() após o delay.
+var is_dead: bool = false
+
+
+func _ready() -> void:
+	_join_target_groups()
+	hp = max_hp
+	if hp_bar != null:
+		hp_bar.set_ratio(1.0)
+		hp_bar.visible = true
+	# Conecta no HUD pra notificar quando levar hit (indicator off-screen).
+	tower_attacked.connect(_notify_hud_attacked)
+
+
+func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+	_structure_process(delta)
+
+
+# ---------- Ganchos das estruturas ----------
+
+# Comportamento por frame enquanto de pé (não roda no escombro nem no fantasma
+# da colocação, que fica com process_mode DISABLED).
+func _structure_process(_delta: float) -> void:
+	pass
+
+
+func _on_destroyed() -> void:
+	pass
+
+
+func _on_revived() -> void:
+	pass
+
+
+# Grupos de alvo além de "structure"/"ally" (ex: barricada entra em "taunt").
+# Todos saem no escombro e voltam no revive.
+func _extra_target_groups() -> Array[String]:
+	return []
+
+
+# ---------- Vida / escombro ----------
+
+func take_damage(amount: float) -> void:
+	if hp <= 0.0:
+		return
+	hp = maxf(hp - amount, 0.0)
+	if hp_bar != null:
+		hp_bar.set_ratio(hp / max_hp)
+		hp_bar.visible = true
+	_flash_damage()
+	_spawn_damage_effect()
+	_spawn_damage_number(amount)
+	tower_attacked.emit(self)
+	if hp <= 0.0:
+		_destroy()
+
+
+func _destroy() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	tower_destroyed.emit(self)
+	# NÃO some: vira escombro. Mantém a colisão (Body) — continua bloqueando o
+	# espaço. Só para de agir e de ser alvo dos inimigos.
+	if hp_bar != null:
+		hp_bar.visible = false
+	_leave_target_groups()
+	_on_destroyed()
+	# Múltiplas explosões espalhadas pra um efeito mais dramático.
+	if kill_effect_scene != null:
+		for i in 6:
+			var fx := kill_effect_scene.instantiate()
+			_get_world().add_child(fx)
+			var off := Vector2(randf_range(-22.0, 22.0), randf_range(-65.0, -8.0))
+			fx.global_position = global_position + off
+			if fx is Node2D:
+				(fx as Node2D).scale = Vector2.ONE * randf_range(0.7, 1.3)
+	# Troca o sprite pra arte quebrada (mesmo offset/scale → alinha com a base).
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+		sprite.scale = SPRITE_SCALE
+		sprite.play(&"broken")
+
+
+# Reconstrói no lugar (chamado pelo wave_manager após o delay de respawn, ou no
+# início do round). Volta a agir e a ser alvo, HP cheio.
+func revive() -> void:
+	is_dead = false
+	hp = max_hp
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+		sprite.scale = SPRITE_SCALE
+		sprite.play(&"idle")
+	if hp_bar != null:
+		hp_bar.set_ratio(1.0)
+		hp_bar.visible = true
+	_join_target_groups()
+	_on_revived()
+
+
+func _join_target_groups() -> void:
+	for g in _target_groups():
+		if not is_in_group(g):
+			add_to_group(g)
+
+
+func _leave_target_groups() -> void:
+	for g in _target_groups():
+		remove_from_group(g)
+
+
+func _target_groups() -> Array[String]:
+	var groups: Array[String] = ["structure", "ally"]
+	groups.append_array(_extra_target_groups())
+	return groups
+
+
+# ---------- Helpers pras estruturas que atacam ----------
+
+# Inimigo vivo mais próximo de `origin` dentro de `max_range`, ignorando os de
+# `exclude`, aliados (tank/decoy no grupo enemy) e bosses com escudo.
+func _nearest_enemy(origin: Vector2, max_range: float, exclude: Array = []) -> Node2D:
+	var best: Node2D = null
+	var best_dist: float = max_range
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not _is_valid_enemy(e) or exclude.has(e):
+			continue
+		var d: float = (e as Node2D).global_position.distance_to(origin)
+		if d <= best_dist:
+			best = e
+			best_dist = d
+	return best
+
+
+# Todos os inimigos vivos a até `radius` de `origin`.
+func _enemies_within(origin: Vector2, radius: float) -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if _is_valid_enemy(e) and (e as Node2D).global_position.distance_to(origin) <= radius:
+			out.append(e)
+	return out
+
+
+func _is_valid_enemy(e: Node) -> bool:
+	if not is_instance_valid(e) or not (e is Node2D):
+		return false
+	if e.is_queued_for_deletion() or e.is_in_group("ally") or e.is_in_group("boss_shielded"):
+		return false
+	if not e.has_method("take_damage"):
+		return false
+	return not ("hp" in e and float(e.hp) <= 0.0)
+
+
+# Dano direto creditado no painel de dano (TAB) sob `source_id`.
+func _deal_damage(target: Node, amount: float, source_id: String) -> void:
+	var p := get_tree().get_first_node_in_group("player")
+	var was_alive: bool = (not ("hp" in target)) or float(target.hp) > 0.0
+	target.take_damage(amount)
+	if p == null:
+		return
+	if p.has_method("notify_damage_dealt_by_source"):
+		p.notify_damage_dealt_by_source(amount, source_id)
+	if was_alive and ("hp" in target) and float(target.hp) <= 0.0 and p.has_method("notify_kill_by_source"):
+		p.notify_kill_by_source(source_id)
+
+
+# ---------- Feedback de dano ----------
+
+func _notify_hud_attacked(_tower: Node2D) -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("notify_tower_attacked"):
+		hud.notify_tower_attacked(self)
+
+
+func _flash_damage() -> void:
+	if sprite == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	sprite.modulate = Color(1.5, 0.3, 0.3, 1.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.2)
+
+
+func _spawn_damage_effect() -> void:
+	if damage_effect_scene == null:
+		return
+	var fx := damage_effect_scene.instantiate()
+	_get_world().add_child(fx)
+	fx.global_position = global_position + BODY_CENTER_OFFSET
+
+
+func _spawn_damage_number(amount: float) -> void:
+	if damage_number_scene == null:
+		return
+	var num := damage_number_scene.instantiate()
+	num.amount = int(round(amount))
+	num.position = global_position + Vector2(0, -90)
+	get_tree().current_scene.add_child(num)
+
+
+func _get_world() -> Node:
+	var w := get_tree().get_first_node_in_group("world")
+	return w if w != null else get_tree().current_scene
