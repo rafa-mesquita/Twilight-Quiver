@@ -52,16 +52,21 @@ Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 
   Sai a taxa antiga de "+3 por estrutura possuída".
 - **Subir de nível:** aplica os números do novo nível na hora e **cura a estrutura por
   completo**. Escombro também pode ser melhorado (sobe de nível e já volta reconstruído).
-- **Quando aparecem na loja:** a partir da loja da wave **3**, a cada 2 waves (3, 5, 7, 9,
-  11, 15, 17…). A loja antes do boss da wave 14 (wave 13) continua sem estruturas.
+- **Quando aparecem na loja (definido pelo Rafa):** em **1 loja sorteada por janela**:
+  primeira janela waves **3–6**; depois **10–12**, **14–16**, **18–20** e assim por diante
+  (janela de 3 waves a cada 4: 10+4k a 12+4k). O sorteio das waves é feito **no começo da
+  run** (cada run tem um calendário diferente). A loja antes do boss da wave 14 (wave 13)
+  nunca vende estrutura (já fica fora das janelas).
+- **Estrutura grátis na wave 7 (definido pelo Rafa):** na loja depois da wave 7 você ganha
+  **1 estrutura aleatória de graça** (substitui a "torre grátis"). Call minha: sorteada
+  entre as que você **ainda não tem**, entra no **nível 2** (como a torre grátis entrava),
+  com colocação normal; se já tiver todas, uma das suas (abaixo do nível 3) sobe 1 nível.
 - **As 2 vagas:** sorteiam entre estruturas **não possuídas** (entram no nível 1 e você
   escolhe onde colocar, como hoje) e **possuídas abaixo do nível 3** (melhoria, aplicada
   direto, sem colocação). Enquanto houver estrutura não possuída, **no máximo 1** vaga é
   melhoria. Com todas possuídas, as 2 podem ser melhorias. Nada a oferecer → card
   bloqueado "Você já tem todas".
 - **Comprar na loja:** continua 1 estrutura por loja (nova ou melhoria).
-- **Torre grátis da wave 8:** se você não tem a Torre de Flechas, ela entra no **nível 2**
-  (igual a hoje); se já tem, **sobe 1 nível de graça** (se já estiver no 3, nada).
 - **Cartas:** cada carta de estrutura passa a ter **3 versões** (frames) com **1 a 3
   marquinhas** embaixo, igual às cartas de status; a loja mostra o frame do nível que você
   está comprando. As cartas que o Rafa retocou viram a base dos 3 frames (só muda a
@@ -69,9 +74,6 @@ Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 
 
 ### Detalhes decididos na revisão (calls minhas, pra o Rafa conferir)
 
-- **Lojas com estrutura = waves ímpares a partir da 3** (3, 5, 7, 9, 11, 15…). A torre
-  grátis é entregue na loja depois da wave 7 (que já é loja de estrutura), então nessa
-  loja você ganha a torre **e** ainda pode comprar/melhorar uma estrutura.
 - **Marquinhas das cartas:** feitas por script em cima dos PNGs que o Rafa retocou (os 3
   frames de cada carta = a carta dele + 1, 2 ou 3 marquinhas). O `.aseprite` de cada carta
   ganha os 3 frames também, pra ele retocar se quiser. A cor do título continua a mesma.
@@ -91,6 +93,8 @@ Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 
   estrutura não existe, nasce no nível 1 perto do player; se existe, sobe um nível.
 - Botão **"Shop c/ Estruturas"**: abre a loja com as vagas de estrutura liberadas em
   qualquer wave.
+- O painel de dev mostra o **calendário sorteado** da run (em quais waves a loja vai ter
+  estrutura).
 
 ## Como foi decidido / o que fica com o construtor
 
