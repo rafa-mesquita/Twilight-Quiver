@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Reexporta os PNGs das cartas de estrutura a partir dos .aseprite (depois que o
-# Rafa edita no Aseprite): achata as camadas visíveis do frame 1 e salva
+# Rafa edita no Aseprite): achata as camadas de cada frame (lado a lado) e salva
 # assets/Hud/shop/estrutura/<id>.png. Imprime as cores mais usadas de cada carta
 # pra conferir se a cor do título (ESTRUTURA_TITLE_COLORS) ainda combina.
 # Rodar: "$G" --headless --path . -s "$PWD/_dev/ferramentas-estruturas/exportar_cartas.gd"
@@ -20,14 +20,16 @@ func _initialize() -> void:
 			continue
 		var w: int = doc["width"]
 		var h: int = doc["height"]
-		var flat := Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for l in doc["frames"][0]:
-			if l != null:
-				flat.blend_rect(l, Rect2i(0, 0, w, h), Vector2i.ZERO)
+		var n: int = doc["frames"].size()
+		var flat := Image.create(w * n, h, false, Image.FORMAT_RGBA8)
+		for f in n:
+			for l in doc["frames"][f]:
+				if l != null:
+					flat.blend_rect(l, Rect2i(0, 0, w, h), Vector2i(f * w, 0))
 		flat.save_png(ProjectSettings.globalize_path(DIR + id + ".png"))
 		var count := {}
 		for y in h:
-			for x in w:
+			for x in w * n:
 				var c := flat.get_pixel(x, y)
 				if c.a > 0.0:
 					count[c.to_html(false)] = int(count.get(c.to_html(false), 0)) + 1
