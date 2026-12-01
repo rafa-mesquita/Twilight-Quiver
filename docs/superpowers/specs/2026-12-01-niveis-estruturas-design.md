@@ -87,14 +87,15 @@ Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 
   sorteia de novo com as mesmas regras.
 - **Estandarte nível 3 (+15% movimento):** só pro player, como os outros bônus dele.
 
-## Testes no dev mode
+## Testes no dev mode (aprovado pelo Rafa)
 
-- Ao lado de cada "Spawn <estrutura>" no painel de dev: botão **"+1 nível"** — se a
-  estrutura não existe, nasce no nível 1 perto do player; se existe, sobe um nível.
-- Botão **"Shop c/ Estruturas"**: abre a loja com as vagas de estrutura liberadas em
-  qualquer wave.
-- O painel de dev mostra o **calendário sorteado** da run (em quais waves a loja vai ter
-  estrutura).
+Uma **seção própria "Estruturas"** no painel de dev, juntando tudo que é de estrutura:
+- **"Loja c/ Estruturas"**: abre a loja de teste com as vagas de estrutura liberadas em
+  qualquer wave (respeitando o que você já tem: oferece novas e melhorias normalmente).
+- Pra cada estrutura: **"Spawn"** e **"+1 nível"** — se não existe, nasce no nível 1 perto
+  do player; se existe, sobe um nível (mostra o nível atual no botão, ex: "Obelisco Nv 2").
+- **Calendário da run**: texto mostrando em quais waves a loja vai ter estrutura.
+- **"Estrutura grátis (wave 7)"**: dispara a entrega da estrutura aleatória pra testar.
 
 ## Como foi decidido / o que fica com o construtor
 
