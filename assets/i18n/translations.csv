@@ -176,6 +176,9 @@ DMG_PANEL_CHAIN_AUTO,Auto-raio,Auto-bolt,Auto-rayo,Auto-éclair
 DMG_PANEL_CHAIN_SKILL,Skill de Raios,Lightning Skill,Habilidad Eléctrica,Compétence Foudre
 DMG_PANEL_GRAVITON,Gráviton,Graviton,Gravitón,Graviton
 DMG_PANEL_TOWER,Torre de Flechas,Arrow Tower,Torre de Flechas,Tour à Flèches
+DMG_PANEL_LIGHTNING_OBELISK,Obelisco de Raio,Lightning Obelisk,Obelisco de Rayo,Obélisque de Foudre
+DMG_PANEL_FROST_TOWER,Torre Glacial,Frost Tower,Torre Glacial,Tour Glaciale
+DMG_PANEL_THORN_BARRICADE,Barricada de Espinhos,Thorn Barricade,Barricada de Espinas,Barricade d'Épines
 DMG_PANEL_TING,Mecânico Ting,Ting,Ting,Ting
 DMG_PANEL_CLAUDIO_DRUIDA,Claudio o Druida,Claudio the Druid,Claudio el Druida,Claudio le Druide
 DMG_PANEL_LENO,Leno,Leno,Leno,Leno
@@ -348,6 +351,37 @@ próximos. 80% dano.","Shoots nearby
 enemies. 80% dmg.","Dispara a enemigos
 cercanos. 80% daño.","Tire sur les ennemis
 proches. 80% dégâts."
+SHOP_STRUCT_LIGHTNING_OBELISK_NAME,Obelisco de Raio,Lightning Obelisk,Obelisco de Rayo,Obélisque de Foudre
+SHOP_STRUCT_LIGHTNING_OBELISK_DESC,"Raio a cada 4s
+que salta 2 vezes.","Lightning every 4s
+that jumps twice.","Rayo cada 4s
+que salta 2 veces.","Éclair toutes les 4s
+qui rebondit 2 fois."
+SHOP_STRUCT_THORN_BARRICADE_NAME,Barricada de Espinhos,Thorn Barricade,Barricada de Espinas,Barricade d'Épines
+SHOP_STRUCT_THORN_BARRICADE_DESC,"Atrai inimigos.
+Espinhos ferem.","Draws enemies in.
+Thorns hurt.","Atrae enemigos.
+Las espinas hieren.","Attire les ennemis.
+Les épines blessent."
+SHOP_STRUCT_WAR_BANNER_NAME,Estandarte de Guerra,War Banner,Estandarte de Guerra,Étendard de Guerre
+SHOP_STRUCT_WAR_BANNER_DESC,"Na aura: +20% vel.
+ataque, +15% dano.","In aura: +20% atk
+speed, +15% dmg.","En el aura: +20% vel.
+ataque, +15% daño.","Dans l'aura : +20% vit.
+d'attaque, +15% dégâts."
+SHOP_STRUCT_FROST_TOWER_NAME,Torre Glacial,Frost Tower,Torre Glacial,Tour Glaciale
+SHOP_STRUCT_FROST_TOWER_DESC,"Desacelera e
+congela inimigos.","Slows and
+freezes enemies.","Ralentiza y
+congela enemigos.","Ralentit et
+gèle les ennemis."
+SHOP_STRUCT_HEALING_FOUNTAIN_NAME,Fonte de Cura,Healing Fountain,Fuente de Curación,Fontaine de Soin
+SHOP_STRUCT_HEALING_FOUNTAIN_DESC,"Cura 2 de vida/s
+em quem está dentro.","Heals 2 HP/s
+while inside.","Cura 2 de vida/s
+a quien esté dentro.","Soigne 2 PV/s
+à l'intérieur."
+SHOP_STRUCTURES_ALL_OWNED,Você já tem todas,You own them all,Ya las tienes todas,Vous les avez toutes
 SHOP_FIRE_ARROW_NAME,FLECHA DE FOGO,FIRE ARROW,FLECHA DE FUEGO,FLÈCHE DE FEU
 SHOP_HP_TITLE,+ HP MÁXIMO,+ MAX HP,+ HP MÁXIMO,+ PV MAX
 SHOP_HP_PLUS_18,+18 HP,+18 HP,+18 HP,+18 PV
