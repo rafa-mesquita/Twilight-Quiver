@@ -357,18 +357,12 @@ custom_minimum_size = Vector2(0, 40)
 theme_override_colors/font_color = Color(0.7, 1, 0.7, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 28
-text = "[+] Estruturas e pets"
+text = "[+] Pets"
 alignment = 0
 
 [node name="EstruturasContent" type="VBoxContainer" parent="Content/Scroll/VBox/EstruturasSection"]
 visible = false
 theme_override_constants/separation = 4
-
-[node name="SpawnTowerBtn" type="Button" parent="Content/Scroll/VBox/EstruturasSection/EstruturasContent"]
-custom_minimum_size = Vector2(0, 36)
-theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 23
-text = "Spawn Torre"
 
 [node name="SpawnClaudioDruidaBtn" type="Button" parent="Content/Scroll/VBox/EstruturasSection/EstruturasContent"]
 custom_minimum_size = Vector2(0, 36)

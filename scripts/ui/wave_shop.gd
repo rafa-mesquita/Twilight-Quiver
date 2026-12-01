@@ -763,8 +763,9 @@ func _status_price_for(id: String, current_level: int) -> int:
 func _roll_estrutura_slots() -> void:
 	estrutura_slots.clear()
 	var wn: int = _current_wave_number()
-	# Loja pré-boss da Duskrose (wave 13) nunca vende estrutura.
-	if wn == 13:
+	# Loja pré-boss da Duskrose (wave 13) nunca vende estrutura (exceto na loja de
+	# teste do dev panel, que abre as vagas em qualquer wave).
+	if wn == 13 and not dev_force_structures:
 		_fill_estrutura_locked("SHOP_BOSS_NO_STRUCTURES")
 		return
 	var wm := get_tree().get_first_node_in_group("wave_manager")
@@ -2425,9 +2426,13 @@ func _commit_estrutura_upgrade() -> void:
 		return
 	var player := _get_player()
 	var wm := get_tree().get_first_node_in_group("wave_manager")
+	# Só cobra se a melhoria ainda é possível (o nível pode ter mudado com a loja
+	# aberta, ex.: botão "+1" do dev panel).
+	var id: String = String(slot["id"])
 	if player != null and wm != null and wm.has_method("upgrade_structure") \
+			and int(wm.structure_levels().get(id, 0)) < Structure.MAX_LEVEL \
 			and player.spend_gold(int(slot.get("price", 0))):
-		wm.upgrade_structure(String(slot["id"]))
+		wm.upgrade_structure(id)
 	_selected_estrut_idx = -1
 
 

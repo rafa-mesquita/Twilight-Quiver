@@ -71,9 +71,7 @@ func _ready() -> void:
 	$UtilityBar/Row/AddGoldBtn.pressed.connect(_add_test_gold)
 	$UtilityBar/Row/OpenShopBtn.pressed.connect(_open_shop_directly)
 	$UtilityBar/Row/OpenShopJokerBtn.pressed.connect(_open_shop_with_joker)
-	# Estruturas e pets.
-	$Content/Scroll/VBox/EstruturasSection/EstruturasContent/SpawnTowerBtn.pressed.connect(_spawn_tower_at_player)
-	_add_structure_spawn_buttons()
+	# Pets (a seção Estruturas é montada em código, em _build_estruturas_section).
 	$Content/Scroll/VBox/EstruturasSection/EstruturasContent/SpawnClaudioDruidaBtn.pressed.connect(_spawn_claudio_druida_at_player)
 	# Conecta todos os botões de upgrade via UPGRADE_BTNS (find_child recursivo).
 	for entry in UPGRADE_BTNS:
@@ -116,7 +114,8 @@ func _ready() -> void:
 	_setup_section($Content/Scroll/VBox/UpgElementaisSection/UpgElementaisContent/PoderesSubSection/PoderesHeader,
 		$Content/Scroll/VBox/UpgElementaisSection/UpgElementaisContent/PoderesSubSection/PoderesContent, "Poderes (skills ativas)")
 	_setup_section($Content/Scroll/VBox/EstruturasSection/EstruturasHeader,
-		$Content/Scroll/VBox/EstruturasSection/EstruturasContent, "Estruturas e pets")
+		$Content/Scroll/VBox/EstruturasSection/EstruturasContent, "Pets")
+	_build_estruturas_section()
 	# Sub-seções dos Upgrades padrão por ramo (ARCO/VIDA/MOV).
 	_setup_section($Content/Scroll/VBox/UpgPadraoSection/UpgPadraoContent/ArcoSection/ArcoHeader,
 		$Content/Scroll/VBox/UpgPadraoSection/UpgPadraoContent/ArcoSection/ArcoContent, "Arco / Ataque")
@@ -221,8 +220,10 @@ func _finish_current_wave() -> void:
 	wm.dev_finish_wave()
 
 
-func _open_shop_directly() -> void:
+func _open_shop_directly(force_structures: bool = false, free_gift: Dictionary = {}) -> void:
 	# Abre o shop standalone (não bloqueia o jogo). Útil pra testar UI sem terminar wave.
+	# force_structures abre as vagas de estrutura em qualquer wave; free_gift simula
+	# a estrutura grátis da wave 7 (ver pending_free_structure no wave_shop).
 	var shop_scene: PackedScene = load("res://scenes/ui/wave_shop.tscn")
 	if shop_scene == null:
 		return
@@ -232,6 +233,8 @@ func _open_shop_directly() -> void:
 			n.queue_free()
 			return
 	var shop = shop_scene.instantiate()
+	shop.dev_force_structures = force_structures
+	shop.pending_free_structure = free_gift
 	get_tree().current_scene.add_child(shop)
 	# Quando fechar, só remove (não tem wave pra continuar).
 	if shop.has_signal("closed"):
@@ -298,26 +301,104 @@ func _refresh_party_mode_label() -> void:
 		btn.text = "🎉 Festa: ON" if BirthdayEvent.dev_force_active else "🎉 Festa: OFF"
 
 
-func _spawn_tower_at_player() -> void:
-	_spawn_structure_at_player("res://scenes/world/structures/arrow_tower.tscn")
+# ---- Seção "Estruturas" (montada em código, logo depois da seção Pets) ----
+
+var _estrut_buttons: Dictionary = {}  # id -> Button
+var _estrut_calendar_label: Label
 
 
-# Um botão "Spawn <estrutura>" por estrutura nova do catálogo, logo abaixo do
-# "Spawn Torre" (duplica o botão pra herdar fonte/tamanho, sem os sinais).
-func _add_structure_spawn_buttons() -> void:
-	var box: Node = $Content/Scroll/VBox/EstruturasSection/EstruturasContent
-	var template: Button = box.get_node("SpawnTowerBtn")
-	var at: int = template.get_index() + 1
+func _build_estruturas_section() -> void:
+	var vbox: Node = $Content/Scroll/VBox
+	var old_section: Node = vbox.get_node("EstruturasSection")
+	var old_header: Button = old_section.get_node("EstruturasHeader")
+	var template: Button = old_section.get_node("EstruturasContent/SpawnClaudioDruidaBtn")
+	var section := VBoxContainer.new()
+	section.name = "EstruturasNovasSection"
+	section.add_theme_constant_override("separation", 4)
+	var header := old_header.duplicate(0) as Button
+	header.name = "EstruturasNovasHeader"
+	section.add_child(header)
+	var content := VBoxContainer.new()
+	content.name = "EstruturasNovasContent"
+	content.visible = false
+	content.add_theme_constant_override("separation", 4)
+	section.add_child(content)
+	vbox.add_child(section)
+	vbox.move_child(section, old_section.get_index() + 1)
+	_setup_section(header, content, "Estruturas")
+	header.pressed.connect(func() -> void:
+		if content.visible:
+			_refresh_estrutura_section()
+	)
+	# Botões herdam fonte/tamanho do botão de spawn do Claudio (sem os sinais).
+	var shop_btn := _estrut_make_button(template, "Loja c/ Estruturas", content)
+	shop_btn.pressed.connect(func() -> void: _open_shop_directly(true))
+	var gift_btn := _estrut_make_button(template, "Estrutura grátis (wave 7)", content)
+	gift_btn.pressed.connect(_open_free_gift_shop)
+	_estrut_buttons.clear()
 	for e in StructureCatalog.ENTRIES:
-		if String(e["id"]) == "arrow_tower":
+		var b := _estrut_make_button(template, "", content)
+		b.pressed.connect(_on_estrutura_pressed.bind(String(e["id"])))
+		_estrut_buttons[String(e["id"])] = b
+	_estrut_calendar_label = Label.new()
+	_estrut_calendar_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estrut_calendar_label.add_theme_font_size_override("font_size", 18)
+	content.add_child(_estrut_calendar_label)
+	_refresh_estrutura_section()
+
+
+func _estrut_make_button(template: Button, text: String, parent: Node) -> Button:
+	var b := template.duplicate(0) as Button
+	b.name = "Estrut_" + str(parent.get_child_count())
+	b.text = text
+	parent.add_child(b)
+	return b
+
+
+func _open_free_gift_shop() -> void:
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	var levels: Dictionary = wm.structure_levels() if wm != null and wm.has_method("structure_levels") else {}
+	_open_shop_directly(false, StructureCatalog.pick_free_gift(levels))
+
+
+func _on_estrutura_pressed(id: String) -> void:
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	if wm == null:
+		return
+	var level: int = int(wm.structure_levels().get(id, 0))
+	if level <= 0:
+		_spawn_structure_at_player(String(StructureCatalog.by_id(id)["scene"]))
+	elif level < Structure.MAX_LEVEL:
+		wm.upgrade_structure(id)
+	_refresh_estrutura_section()
+
+
+# Atualiza os textos: "Spawn X" (não possuída) / "X Nv N  (+1)" / "X Nv 3 (máx)".
+func _refresh_estrutura_section() -> void:
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	var levels: Dictionary = wm.structure_levels() if wm != null and wm.has_method("structure_levels") else {}
+	for e in StructureCatalog.ENTRIES:
+		var id: String = String(e["id"])
+		var b: Button = _estrut_buttons.get(id)
+		if b == null:
 			continue
-		var b := template.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS) as Button
-		b.name = "Spawn_" + String(e["id"])
-		b.text = "Spawn " + tr(String(e["name"]))
-		b.pressed.connect(_spawn_structure_at_player.bind(String(e["scene"])))
-		box.add_child(b)
-		box.move_child(b, at)
-		at += 1
+		var nm: String = tr(String(e["name"]))
+		var level: int = int(levels.get(id, 0))
+		b.disabled = level >= Structure.MAX_LEVEL
+		if level <= 0:
+			b.text = "Spawn " + nm
+		elif level < Structure.MAX_LEVEL:
+			b.text = "%s Nv %d  (+1)" % [nm, level]
+		else:
+			b.text = "%s Nv %d (máx)" % [nm, level]
+	if _estrut_calendar_label != null:
+		var waves: Array = []
+		if wm != null and "structure_shop_waves" in wm:
+			for w in wm.structure_shop_waves:
+				if waves.size() < 6:
+					waves.append(str(w))
+		var free_wave: int = int(wm.FREE_STRUCTURE_WAVE) if wm != null and "FREE_STRUCTURE_WAVE" in wm else 7
+		_estrut_calendar_label.text = "Calendário: lojas c/ estrutura nas waves %s… · grátis na %d" % [", ".join(waves), free_wave]
 
 
 func _spawn_structure_at_player(scene_path: String) -> void:
