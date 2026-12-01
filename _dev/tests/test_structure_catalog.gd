@@ -24,4 +24,6 @@ func _initialize() -> void:
 	var pool: Array[Dictionary] = StructureCatalog.roll_available(owned)
 	var pool_ids: Array = pool.map(func(e): return e["id"])
 	check(pool.size() == 5 and not pool_ids.has("arrow_tower"), "roll_available tira o que ja tem")
+	for e in StructureCatalog.ENTRIES:
+		check(ResourceLoader.exists(String(e["scene"])), "cena existe: " + String(e["id"]))
 	quit(1 if failures > 0 else 0)
