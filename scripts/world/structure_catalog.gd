@@ -1,0 +1,51 @@
+class_name StructureCatalog
+extends RefCounted
+
+# Catálogo único das estruturas compráveis (loja, painel de dev). `name`/`desc`
+# são keys de tradução. Preço final na loja = base_price +
+# STRUCTURE_SURCHARGE_PER_OWNED (wave_shop) por estrutura possuída.
+const ENTRIES: Array[Dictionary] = [
+	{"id": "arrow_tower", "scene": "res://scenes/world/structures/arrow_tower.tscn", "name": "SHOP_TOWER_NAME", "desc": "SHOP_TOWER_DESC", "base_price": 7},
+	{"id": "lightning_obelisk", "scene": "res://scenes/world/structures/lightning_obelisk.tscn", "name": "SHOP_STRUCT_LIGHTNING_OBELISK_NAME", "desc": "SHOP_STRUCT_LIGHTNING_OBELISK_DESC", "base_price": 8},
+	{"id": "thorn_barricade", "scene": "res://scenes/world/structures/thorn_barricade.tscn", "name": "SHOP_STRUCT_THORN_BARRICADE_NAME", "desc": "SHOP_STRUCT_THORN_BARRICADE_DESC", "base_price": 6},
+	{"id": "war_banner", "scene": "res://scenes/world/structures/war_banner.tscn", "name": "SHOP_STRUCT_WAR_BANNER_NAME", "desc": "SHOP_STRUCT_WAR_BANNER_DESC", "base_price": 9},
+	{"id": "frost_tower", "scene": "res://scenes/world/structures/frost_tower.tscn", "name": "SHOP_STRUCT_FROST_TOWER_NAME", "desc": "SHOP_STRUCT_FROST_TOWER_DESC", "base_price": 8},
+	{"id": "healing_fountain", "scene": "res://scenes/world/structures/healing_fountain.tscn", "name": "SHOP_STRUCT_HEALING_FOUNTAIN_NAME", "desc": "SHOP_STRUCT_HEALING_FOUNTAIN_DESC", "base_price": 9},
+]
+
+
+static func by_id(id: String) -> Dictionary:
+	for e in ENTRIES:
+		if String(e["id"]) == id:
+			return e
+	return {}
+
+
+static func id_for_scene(scene_path: String) -> String:
+	for e in ENTRIES:
+		if String(e["scene"]) == scene_path:
+			return String(e["id"])
+	return ""
+
+
+# Ids do catálogo já possuídos (vivos ou escombro), a partir de
+# wave_manager.owned_structures ([{scene_path, position, instance}]). Entradas que
+# não são do catálogo (ex: claudio_druida) são ignoradas.
+static func owned_ids(owned_structures: Array) -> Array[String]:
+	var out: Array[String] = []
+	for entry in owned_structures:
+		var id: String = id_for_scene(String((entry as Dictionary).get("scene_path", "")))
+		if id != "" and not out.has(id):
+			out.append(id)
+	return out
+
+
+# Estruturas que o player ainda não tem (máximo 1 de cada tipo), embaralhadas.
+static func roll_available(owned_structures: Array) -> Array[Dictionary]:
+	var owned: Array[String] = owned_ids(owned_structures)
+	var pool: Array[Dictionary] = []
+	for e in ENTRIES:
+		if not owned.has(String(e["id"])):
+			pool.append(e)
+	pool.shuffle()
+	return pool
