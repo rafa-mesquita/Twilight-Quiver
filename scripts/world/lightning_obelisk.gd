@@ -29,6 +29,8 @@ func _structure_process(delta: float) -> void:
 		return
 	if _cast_bolt():
 		_cd = bolt_interval
+	else:
+		_cd = 0.2  # sem alvo: reescaneia só 5x/s, não todo frame
 
 
 func _cast_bolt() -> bool:

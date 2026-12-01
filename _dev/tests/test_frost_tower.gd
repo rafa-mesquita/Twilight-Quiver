@@ -48,6 +48,16 @@ func _initialize() -> void:
 	c3._hit()
 	await process_frame
 	check(has_child_of(e, FreezeDebuff), "3o acerto congela")
+	var fz: FreezeDebuff = null
+	for ch in e.get_children():
+		if ch is FreezeDebuff:
+			fz = ch
+	fz._remaining = 0.5
+	var c4: Node2D = crystal_scene.instantiate()
+	c4.target = e
+	world.add_child(c4)
+	c4._freeze(e)
+	check(fz._remaining <= 0.5, "congelamento existente nao e renovado")
 	var boss := make_enemy(world, Vector2(0, 100))
 	boss.add_to_group("cc_immune")
 	for i in 3:

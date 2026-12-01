@@ -25,6 +25,7 @@ func _structure_process(delta: float) -> void:
 		return
 	var target: Node2D = _nearest_enemy(global_position, detection_range)
 	if target == null or crystal_scene == null:
+		_cd = 0.2  # sem alvo: reescaneia só 5x/s, não todo frame
 		return
 	var crystal := crystal_scene.instantiate()
 	crystal.target = target

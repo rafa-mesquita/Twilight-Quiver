@@ -312,7 +312,6 @@ SHOP_JOKER_MODAL_SECTION_PETS,ALIADOS,ALLIES,ALIADOS,ALLIÉS
 SHOP_JOKER_MODAL_SECTION_UPGRADES,UPGRADES,UPGRADES,MEJORAS,AMÉLIORATIONS
 SHOP_JOKER_MODAL_EMPTY,Nada upgradável disponível,Nothing upgradable available,Nada mejorable disponible,Rien à améliorer
 SHOP_PLACEMENT_HINT,Escolha um dos 5 pontos para posicionar  -  Aperte Z para voltar,Pick one of the 5 spots to place  -  Press Z to go back,Elige uno de los 5 puntos para colocar  -  Pulsa Z para volver,Choisissez un des 5 emplacements  -  Appuyez sur Z pour revenir
-SHOP_COMING_SOON,Em breve,Coming soon,Próximamente,Bientôt
 SHOP_BLOCKED,Bloqueado,Blocked,Bloqueado,Bloqué
 SHOP_BOSS_NO_STRUCTURES,"Sem estruturas
 no round do boss","No structures
@@ -376,11 +375,11 @@ freezes enemies.","Ralentiza y
 congela enemigos.","Ralentit et
 gèle les ennemis."
 SHOP_STRUCT_HEALING_FOUNTAIN_NAME,Fonte de Cura,Healing Fountain,Fuente de Curación,Fontaine de Soin
-SHOP_STRUCT_HEALING_FOUNTAIN_DESC,"Cura 2 de vida/s
-em quem está dentro.","Heals 2 HP/s
-while inside.","Cura 2 de vida/s
-a quien esté dentro.","Soigne 2 PV/s
-à l'intérieur."
+SHOP_STRUCT_HEALING_FOUNTAIN_DESC,"Na wave, cura 2/s
+quem está dentro.","During waves: heals
+2 HP/s inside.","En la oleada: cura
+2/s a quien esté.","Pendant la vague :
+soigne 2 PV/s."
 SHOP_STRUCTURES_ALL_OWNED,Você já tem todas,You own them all,Ya las tienes todas,Vous les avez toutes
 SHOP_FIRE_ARROW_NAME,FLECHA DE FOGO,FIRE ARROW,FLECHA DE FUEGO,FLÈCHE DE FEU
 SHOP_HP_TITLE,+ HP MÁXIMO,+ MAX HP,+ HP MÁXIMO,+ PV MAX

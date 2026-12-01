@@ -379,11 +379,6 @@ const _AUGMENT_SLOT_SIZE: Vector2 = Vector2(60, 60)
 
 # Aliados (pets) que aparecem no card do player. Ordem fixa.
 const _PETS_ROW_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
-# Estruturas conhecidas. Mapeia o scene_path em owned_structures pra um id
-# usado no chip. Por enquanto só arrow_tower.
-const _STRUCTURES_ROW: Array[Dictionary] = [
-	{"id": "arrow_tower", "scene_path": "res://scenes/world/structures/arrow_tower.tscn"},
-]
 const _MINI_CHIP_SIZE: Vector2 = Vector2(60, 60)
 # Tooltip lazy-created no primeiro hover.
 var _augment_tooltip: PanelContainer = null

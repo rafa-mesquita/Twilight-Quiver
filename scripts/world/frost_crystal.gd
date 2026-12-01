@@ -111,9 +111,9 @@ func _freeze(t: Node) -> void:
 	for c in t.get_children():
 		if c is SlowDebuff:
 			(c as SlowDebuff).refresh(freeze_duration + 0.5, slow_factor)
+	# Já congelado: não renova (senão estenderia o congelamento do gelo do player).
 	for c in t.get_children():
 		if c is FreezeDebuff:
-			(c as FreezeDebuff).refresh(freeze_duration)
 			return
 	var fd := FreezeDebuff.new()
 	fd.duration = freeze_duration
