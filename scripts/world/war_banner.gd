@@ -10,7 +10,27 @@ extends Structure
 
 @onready var area_ring: Node2D = $AreaRing
 
+var move_bonus: float = 0.0
 var _buffing: bool = false
+
+
+func _level_table() -> Array:
+	return [
+		{"max_hp": 150.0, "aura_radius": 110.0, "attack_speed_bonus": 0.10, "damage_bonus": 0.08, "move_bonus": 0.0},
+		{"max_hp": 200.0, "aura_radius": 140.0, "attack_speed_bonus": 0.20, "damage_bonus": 0.15, "move_bonus": 0.0},
+		{"max_hp": 260.0, "aura_radius": 170.0, "attack_speed_bonus": 0.30, "damage_bonus": 0.22, "move_bonus": 0.15},
+	]
+
+
+func _apply_level(stats: Dictionary) -> void:
+	aura_radius = float(stats["aura_radius"])
+	attack_speed_bonus = float(stats["attack_speed_bonus"])
+	damage_bonus = float(stats["damage_bonus"])
+	move_bonus = float(stats["move_bonus"])
+	area_ring.set_radius(aura_radius)
+	# Subiu de nível com o player dentro: reenvia os valores novos na hora.
+	if _buffing:
+		_send_buff(true)
 
 
 func _structure_process(_delta: float) -> void:
@@ -24,9 +44,13 @@ func _set_buff(on: bool) -> void:
 	if on == _buffing:
 		return
 	_buffing = on
+	_send_buff(on)
+
+
+func _send_buff(on: bool) -> void:
 	var p: Node = get_tree().get_first_node_in_group("player") if is_inside_tree() else null
 	if p != null and is_instance_valid(p) and p.has_method("set_war_banner_buff"):
-		p.set_war_banner_buff(attack_speed_bonus if on else 0.0, damage_bonus if on else 0.0)
+		p.set_war_banner_buff(attack_speed_bonus if on else 0.0, damage_bonus if on else 0.0, move_bonus if on else 0.0)
 
 
 func _on_destroyed() -> void:

@@ -16,6 +16,24 @@ const HEAL_TICK: float = 1.0
 @onready var area_ring: Node2D = $AreaRing
 
 var _tick: float = 0.0
+# Nível 3: a poça também cura as outras estruturas (a fonte não cura a si mesma).
+var structure_heal_per_second: float = 0.0
+
+
+func _level_table() -> Array:
+	return [
+		{"max_hp": 150.0, "heal_radius": 55.0, "player_heal_per_second": 1.0, "ally_heal_per_second": 2.0, "structure_heal_per_second": 0.0},
+		{"max_hp": 200.0, "heal_radius": 70.0, "player_heal_per_second": 2.0, "ally_heal_per_second": 4.0, "structure_heal_per_second": 0.0},
+		{"max_hp": 260.0, "heal_radius": 85.0, "player_heal_per_second": 3.0, "ally_heal_per_second": 6.0, "structure_heal_per_second": 10.0},
+	]
+
+
+func _apply_level(stats: Dictionary) -> void:
+	heal_radius = float(stats["heal_radius"])
+	player_heal_per_second = float(stats["player_heal_per_second"])
+	ally_heal_per_second = float(stats["ally_heal_per_second"])
+	structure_heal_per_second = float(stats["structure_heal_per_second"])
+	area_ring.set_radius(heal_radius)
 
 
 func _structure_process(delta: float) -> void:
@@ -40,6 +58,14 @@ func _heal_inside() -> void:
 			continue
 		if _inside(a):
 			a.heal(ally_heal_per_second * HEAL_TICK)
+	if structure_heal_per_second > 0.0:
+		for s in get_tree().get_nodes_in_group("structure"):
+			if s == self or not (s is Node2D) or not s.has_method("heal"):
+				continue
+			if "is_dead" in s and bool(s.is_dead):
+				continue
+			if _inside(s):
+				s.heal(structure_heal_per_second * HEAL_TICK)
 
 
 func _inside(n: Node2D) -> bool:

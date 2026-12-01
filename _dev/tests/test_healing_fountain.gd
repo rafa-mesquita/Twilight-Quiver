@@ -40,6 +40,9 @@ func _initialize() -> void:
 	var pet := make_healable(world, "ally", Vector2(-30, 0))
 	var far_pet := make_healable(world, "ally", Vector2(300, 0))
 	await process_frame
+	check(is_equal_approx(fountain.heal_radius, 55.0), "L1: raio 55")
+	fountain.set_level(2)
+	check(is_equal_approx(fountain.heal_radius, 70.0), "L2: raio 70")
 	fountain._structure_process(1.0)
 	check(is_equal_approx(player.healed, 2.0), "player dentro cura 2/s")
 	check(is_equal_approx(pet.healed, 4.0), "pet dentro cura 4/s")
@@ -48,4 +51,17 @@ func _initialize() -> void:
 	fountain._structure_process(1.0)
 	check(is_equal_approx(player.healed, 2.0), "fora da wave nao cura")
 	check(fountain.get_node_or_null("AreaRing") != null, "tem anel de area")
+	check(is_equal_approx(fountain.get_node("AreaRing").radius, 70.0), "anel acompanha o raio")
+	wm.wave_active = true
+	fountain.set_level(3)
+	check(is_equal_approx(fountain.get_node("AreaRing").radius, 85.0), "L3: anel 85")
+	var obelisk: Node2D = load("res://scenes/world/structures/lightning_obelisk.tscn").instantiate()
+	world.add_child(obelisk)
+	obelisk.global_position = Vector2(40, 0)
+	await process_frame
+	obelisk.hp = 10.0
+	fountain.hp = 50.0
+	fountain._heal_inside()
+	check(is_equal_approx(obelisk.hp, 20.0), "L3: cura estrutura vizinha 10/s")
+	check(is_equal_approx(fountain.hp, 50.0), "fonte nao se cura")
 	quit(1 if failures > 0 else 0)

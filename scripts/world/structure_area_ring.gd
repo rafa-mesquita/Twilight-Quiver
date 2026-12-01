@@ -13,6 +13,11 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func set_radius(r: float) -> void:
+	radius = r
+	queue_redraw()
+
+
 func set_active(active: bool) -> void:
 	visible = active
 

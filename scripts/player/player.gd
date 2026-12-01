@@ -220,6 +220,7 @@ var arbusto_hide_atk_speed_bonus: float = 0.0
 # O de dano entra no arrow_damage_multiplier, então vale pra flechas, skills e pets.
 var war_banner_atk_speed_bonus: float = 0.0
 var war_banner_damage_bonus: float = 0.0
+var war_banner_move_bonus: float = 0.0
 var arbusto_hide_arrow_bonus_damage: float = 0.0
 # L4: cada hit que o player acerta enquanto hidden cura essa quantidade.
 # Setado pelo arbusto.gd no enter_hide, zerado no exit_hide.
@@ -846,7 +847,7 @@ func _physics_process(delta: float) -> void:
 		if input_vec.length() > 1.0:
 			input_vec = input_vec.normalized()
 
-	velocity = input_vec * speed * _slow_factor * (move_speed_multiplier + _capivara_speed_buff_amount + _esquivando_move_buff() + _adrenalina_move_buff())
+	velocity = input_vec * speed * _slow_factor * (move_speed_multiplier + _capivara_speed_buff_amount + _esquivando_move_buff() + _adrenalina_move_buff() + war_banner_move_bonus)
 	velocity = _apply_corner_slide(velocity, delta)
 	move_and_slide()
 
@@ -2115,8 +2116,9 @@ func _refresh_damage_multiplier() -> void:
 
 
 # Chamado pelo Estandarte de Guerra ao entrar/sair da aura (0, 0 = sem buff).
-func set_war_banner_buff(atk_speed_bonus: float, damage_bonus: float) -> void:
+func set_war_banner_buff(atk_speed_bonus: float, damage_bonus: float, move_bonus: float = 0.0) -> void:
 	war_banner_atk_speed_bonus = atk_speed_bonus
+	war_banner_move_bonus = move_bonus
 	if not is_equal_approx(war_banner_damage_bonus, damage_bonus):
 		war_banner_damage_bonus = damage_bonus
 		_refresh_damage_multiplier()

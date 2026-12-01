@@ -17,12 +17,30 @@ extends Structure
 const THORN_TICK: float = 0.5
 const THORN_SOUND_INTERVAL: float = 1.0
 const SOURCE_ID: String = "thorn_barricade"
+const THORN_SLOW_FACTOR: float = 0.75
+const THORN_SLOW_DURATION: float = 1.0
 # Retângulo do corpo em coordenadas locais. Precisa bater com o BodyShape da
 # cena (52x14 centrado em (0,-7)).
 const BODY_RECT := Rect2(-26, -14, 52, 14)
 
 var _tick: float = 0.0
 var _thorn_sound_cd: float = 0.0
+# Nível 3: os espinhos também deixam o inimigo lento.
+var thorn_slow: bool = false
+
+
+func _level_table() -> Array:
+	return [
+		{"max_hp": 600.0, "taunt_radius": 120.0, "thorn_dps": 5.0, "thorn_slow": false},
+		{"max_hp": 900.0, "taunt_radius": 160.0, "thorn_dps": 8.0, "thorn_slow": false},
+		{"max_hp": 1300.0, "taunt_radius": 200.0, "thorn_dps": 12.0, "thorn_slow": true},
+	]
+
+
+func _apply_level(stats: Dictionary) -> void:
+	taunt_radius = float(stats["taunt_radius"])
+	thorn_dps = float(stats["thorn_dps"])
+	thorn_slow = bool(stats["thorn_slow"])
 
 
 func _extra_target_groups() -> Array[String]:
@@ -41,7 +59,26 @@ func _structure_process(delta: float) -> void:
 				continue
 			if zone.has_point((e as Node2D).global_position - global_position):
 				_deal_damage(e, thorn_dps * THORN_TICK, SOURCE_ID)
+				if thorn_slow:
+					_apply_slow(e)
 				hurt_any = true
 		if hurt_any and _thorn_sound_cd <= 0.0:
 			_play_sound(thorn_sound, thorn_sound_volume_db)
 			_thorn_sound_cd = THORN_SOUND_INTERVAL
+
+
+func _apply_slow(t: Node) -> void:
+	# Mesmo padrão do cristal de gelo: congelado/amaldiçoado já tem o próprio controle.
+	for c in t.get_children():
+		if c is FreezeDebuff or c is CurseDebuff:
+			return
+	if not ("speed" in t):
+		return
+	for c in t.get_children():
+		if c is SlowDebuff:
+			(c as SlowDebuff).refresh(THORN_SLOW_DURATION, THORN_SLOW_FACTOR)
+			return
+	var deb := SlowDebuff.new()
+	deb.duration = THORN_SLOW_DURATION
+	deb.slow_factor = THORN_SLOW_FACTOR
+	t.add_child(deb)
