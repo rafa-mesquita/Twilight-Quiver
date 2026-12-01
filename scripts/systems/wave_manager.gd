@@ -139,12 +139,11 @@ var type_registry: Dictionary = {}
 # Usado pra renascer torres destruídas no início da próxima wave.
 var owned_structures: Array = []
 
-# Free tower grant: na wave 8 (primeira shop de estruturas), o player ganha uma
-# arrow_tower de graça pra colocar antes do shop normal abrir. Flag impede
-# re-entrega caso o shop reabra na mesma wave.
-const FREE_TOWER_WAVE: int = 8
-const FREE_TOWER_SCENE: String = "res://scenes/world/structures/arrow_tower.tscn"
-var _free_tower_delivered: bool = false
+# Estrutura grátis: no shop aberto com wave_number == 7 o player ganha uma
+# estrutura aleatória (nível 2) pra colocar antes do shop normal abrir. Flag
+# impede re-entrega caso o shop reabra na mesma wave.
+const FREE_STRUCTURE_WAVE: int = 7
+var _free_structure_delivered: bool = false
 
 # Calendário da run: waves cuja loja (aberta após a wave N) vende estrutura.
 # 1 wave sorteada por janela (StructureSchedule), rolado uma vez no _ready.
@@ -253,10 +252,10 @@ func dev_start_wave(target_wave: int) -> void:
 	wave_number = target_wave - 1
 	wave_active = false
 	stopped = false
-	# Reseta flag da torre grátis se voltando pra antes da entrega — permite
-	# re-testar o fluxo wave 7 → finalize → torre grátis múltiplas vezes.
-	if target_wave <= FREE_TOWER_WAVE:
-		_free_tower_delivered = false
+	# Reseta flag da estrutura grátis se voltando pra antes da entrega — permite
+	# re-testar o fluxo wave 7 → finalize → estrutura grátis múltiplas vezes.
+	if target_wave <= FREE_STRUCTURE_WAVE + 1:
+		_free_structure_delivered = false
 	_start_next_wave.call_deferred()
 
 
@@ -1343,13 +1342,13 @@ func _open_shop() -> void:
 	if shop_scene == null:
 		return
 	var shop = shop_scene.instantiate()
-	# Free tower grant: na transição pra wave FREE_TOWER_WAVE (= 8), o shop é
-	# aberto APÓS o _finish_wave() da wave anterior (= 7). Nesse momento
-	# wave_number ainda é 7. Por isso checamos `wave_number == FREE_TOWER_WAVE - 1`.
-	# O player coloca a arrow_tower grátis ANTES da UI do shop aparecer.
-	if wave_number == FREE_TOWER_WAVE - 1 and not _free_tower_delivered:
-		shop.set("pending_free_tower_scene", FREE_TOWER_SCENE)
-		_free_tower_delivered = true
+	# Estrutura grátis: o shop é aberto APÓS o _finish_wave() da wave 7, quando
+	# wave_number ainda é 7. O player coloca a estrutura ANTES da UI do shop aparecer.
+	if wave_number == FREE_STRUCTURE_WAVE and not _free_structure_delivered:
+		var gift: Dictionary = StructureCatalog.pick_free_gift(structure_levels())
+		if not gift.is_empty():
+			shop.set("pending_free_structure", gift)
+		_free_structure_delivered = true
 	get_tree().current_scene.add_child(shop)
 	if shop.has_signal("closed"):
 		await shop.closed

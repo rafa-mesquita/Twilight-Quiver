@@ -429,12 +429,13 @@ var _placement_ghosts: Array[Node2D] = []
 var _placement_queue: Array[Dictionary] = []
 var _placement_current: Dictionary = {}
 
-# Setado pelo wave_manager antes do add_child quando o player ganha uma torre
-# grátis na entrada da wave 8. Não-vazio dispara placement antes do shop abrir.
-var pending_free_tower_scene: String = ""
-# True enquanto processamos o placement da free tower — impede que o fim do
+# Setado pelo wave_manager antes do add_child quando o player ganha uma
+# estrutura grátis (wave 7): {"id", "upgrade"}. Não-vazio dispara placement
+# (ou upgrade direto) antes do shop abrir.
+var pending_free_structure: Dictionary = {}
+# True enquanto processamos o placement da estrutura grátis — impede que o fim do
 # placement comite upgrades/feche o shop (queremos voltar ao shop normal).
-var _free_tower_in_progress: bool = false
+var _free_structure_in_progress: bool = false
 
 const SELECTED_TINT: Color = Color(1.4, 1.25, 0.5, 1.0)
 # Box roxa translúcida sobreposta a um card selecionado pra deixar claro.
@@ -472,10 +473,10 @@ func _ready() -> void:
 	_refresh_stats_card()
 	_refresh_pets_box()
 	_refresh_items_box()
-	# Free tower grant: wave_manager seta pending_free_tower_scene quando o
-	# player entra na wave 8. Dispara placement ANTES de liberar o shop.
-	if pending_free_tower_scene != "":
-		call_deferred("_start_free_tower_placement")
+	# Estrutura grátis: wave_manager seta pending_free_structure no shop da
+	# wave 7. Dispara placement ANTES de liberar o shop.
+	if not pending_free_structure.is_empty():
+		call_deferred("_start_free_structure_placement")
 	# Birthday event: fireworks entre waves — gated em nick + janela (ou dev toggle).
 	_maybe_spawn_fireworks()
 
@@ -548,18 +549,30 @@ func _maybe_spawn_fireworks() -> void:
 		move_child(fw, bg.get_index() + 1)
 
 
-func _start_free_tower_placement() -> void:
+func _start_free_structure_placement() -> void:
+	var gift: Dictionary = pending_free_structure
+	pending_free_structure = {}
+	var id: String = String(gift.get("id", ""))
+	if id == "":
+		return
+	if bool(gift.get("upgrade", false)):
+		# Só alcançável em dev (numa run normal há no máx 1 estrutura na wave 7).
+		var wm := get_tree().get_first_node_in_group("wave_manager")
+		if wm != null and wm.has_method("upgrade_structure"):
+			wm.upgrade_structure(id)
+		return
+	var entry: Dictionary = StructureCatalog.by_id(id)
 	var free_slot: Dictionary = {
-		"id": "arrow_tower",
-		"name": "SHOP_TOWER_NAME",
-		"desc": "SHOP_TOWER_DESC",
+		"id": id,
+		"name": entry["name"],
+		"desc": entry["desc"],
+		"scene": entry["scene"],
 		"price": 0,
-		"available": true,
-		"scene": pending_free_tower_scene,
 		"free": true,
+		"available": true,
+		"level": 2,
 	}
-	pending_free_tower_scene = ""
-	_free_tower_in_progress = true
+	_free_structure_in_progress = true
 	_placement_queue.clear()
 	_placement_queue.append({"type": "estrutura", "slot": free_slot, "free": true})
 	_process_next_placement()
@@ -2349,10 +2362,10 @@ func _on_continue_pressed() -> void:
 
 func _process_next_placement() -> void:
 	if _placement_queue.is_empty():
-		if _free_tower_in_progress:
-			# Fim do placement da torre grátis — devolve controle pro shop
+		if _free_structure_in_progress:
+			# Fim do placement da estrutura grátis — devolve controle pro shop
 			# normal sem comitar nada.
-			_free_tower_in_progress = false
+			_free_structure_in_progress = false
 			return
 		_commit_status_only()
 		_commit_aliado_no_placement()
@@ -2513,7 +2526,7 @@ func _confirm_placement_at(chosen: Node2D) -> void:
 	if player == null:
 		_cancel_placement()
 		return
-	# Free tower (grant da wave 8) não debita gold.
+	# Estrutura grátis (grant da wave 7) não debita gold.
 	var is_free: bool = bool(slot.get("free", false))
 	if not is_free and not player.spend_gold(int(slot["price"])):
 		_cancel_placement()
@@ -2561,9 +2574,9 @@ func _cancel_placement() -> void:
 	_placement_queue.clear()
 	_placement_current = {}
 	# Se o player cancelou durante a free tower, libera a flag pra não bloquear
-	# fluxos futuros — a torre grátis é perdida (já foi marcada como entregue
+	# fluxos futuros — a estrutura grátis é perdida (já foi marcada como entregue
 	# no wave_manager).
-	_free_tower_in_progress = false
+	_free_structure_in_progress = false
 	_exit_placement_mode()
 	_refresh_button_states()
 

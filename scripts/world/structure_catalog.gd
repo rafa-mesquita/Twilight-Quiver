@@ -67,6 +67,25 @@ static func roll_offers(levels: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+# Presente grátis da wave 7: {"id", "upgrade"}. Sorteia entre as NÃO possuídas
+# (upgrade=false); se todas possuídas, entre as abaixo do nível 3 (upgrade=true);
+# {} se tudo no teto.
+static func pick_free_gift(levels: Dictionary) -> Dictionary:
+	var news: Array[String] = []
+	var ups: Array[String] = []
+	for e in ENTRIES:
+		var id: String = String(e["id"])
+		if not levels.has(id):
+			news.append(id)
+		elif int(levels[id]) < Structure.MAX_LEVEL:
+			ups.append(id)
+	if not news.is_empty():
+		return {"id": news[randi() % news.size()], "upgrade": false}
+	if not ups.is_empty():
+		return {"id": ups[randi() % ups.size()], "upgrade": true}
+	return {}
+
+
 # Pontos livres: descarta qualquer ponto a menos de `min_dist` de um ponto
 # ocupado (estruturas possuídas, inclusive as estocadas sem instância).
 static func filter_free_spots(spots: Array[Vector2], occupied: Array[Vector2], min_dist: float) -> Array[Vector2]:

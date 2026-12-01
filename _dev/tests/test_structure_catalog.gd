@@ -115,3 +115,41 @@ func _test_roll_offers() -> void:
 			if not bool(o["upgrade"]) or int(o["level"]) != 2:
 				ok_all = false
 	check(ok_all, "roll_offers(tudo L1) = 2 melhorias distintas pro nivel 2")
+
+
+func _test_free_gift() -> void:
+	var ids: Array[String] = _all_ids()
+	var seen: Dictionary = {}
+	var ok_empty: bool = true
+	for i in 300:
+		var g: Dictionary = StructureCatalog.pick_free_gift({})
+		if g.is_empty() or bool(g["upgrade"]) or not ids.has(String(g["id"])):
+			ok_empty = false
+			continue
+		seen[String(g["id"])] = true
+	check(ok_empty and seen.size() == 6, "pick_free_gift({}) sorteia os 6 ids, sem upgrade")
+	var ok_owned: bool = true
+	for i in 300:
+		var g2: Dictionary = StructureCatalog.pick_free_gift({"arrow_tower": 1})
+		if g2.is_empty() or String(g2["id"]) == "arrow_tower" or bool(g2["upgrade"]):
+			ok_owned = false
+	check(ok_owned, "pick_free_gift nunca devolve a possuida")
+	var all_owned: Dictionary = {}
+	for id in ids:
+		all_owned[id] = 3
+	all_owned["war_banner"] = 2
+	var g3: Dictionary = StructureCatalog.pick_free_gift(all_owned)
+	check(String(g3.get("id", "")) == "war_banner" and bool(g3.get("upgrade", false)), "tudo possuido -> upgrade da abaixo do L3")
+	all_owned["war_banner"] = 3
+	check(StructureCatalog.pick_free_gift(all_owned).is_empty(), "tudo no L3 -> {}")
+	# roll_offers embaralha: a melhoria nao fica sempre na 2a vaga.
+	var five: Dictionary = {}
+	for id in ids:
+		if id != "healing_fountain":
+			five[id] = 1
+	var upgrade_first: bool = false
+	for i in 200:
+		if bool(StructureCatalog.roll_offers(five)[0]["upgrade"]):
+			upgrade_first = true
+			break
+	check(upgrade_first, "roll_offers embaralha a ordem das vagas")
