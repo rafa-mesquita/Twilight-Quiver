@@ -74,11 +74,22 @@ const KIT_PART_OVERRIDE: Dictionary = {
 	# World_Cup: legs/shirt/quiver/cape/hair/bow próprios; corpo/rosto = a cor de
 	# pele do Hawk_Destiny (pedido do user).
 	"World_Cup": {&"body": "Hawk_Destiny"},
+	# Bluey e Ghostly dividem o MESMO cabelo branco (peça "Bluey_Ghostly").
+	"Bluey":     {&"hair": "Bluey_Ghostly"},
+	"Ghostly":   {&"hair": "Bluey_Ghostly"},
 }
 
 # Peças PARTILHADAS entre kits (resolvidas via KIT_PART_OVERRIDE), NÃO kits
 # próprios. Mesmo ocupando >= _KIT_MIN_SLOTS slots, não listam como card de kit.
 const SHARED_PART_NAMES: Array[String] = ["Hawk_Skeleton", "Hawk_Destiny", "Sputnik_Warrior"]
+
+# Peças que são VARIAÇÃO de um kit (ex: máscaras alternativas do Ghostly). Não têm
+# quest própria (senão o toast de unlock dispararia uma vez por variação): liberam
+# junto com o kit e mostram a quest dele no tooltip.
+const PART_VARIANT_OF: Dictionary = {
+	"Ghostly_Verde": "Ghostly",
+	"Ghostly_Branca": "Ghostly",
+}
 
 # Migração de display_names salvos (saves antigos) → nome atual, por slot.
 #  - body "Linked" virou "Linked_Pink".
@@ -90,7 +101,7 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 	&"shirt":  {"Terracota": "Earthy"},
 	&"cape":   {"Terracota": "Earthy", "Warrior": "Sputnik_Warrior"},
 	&"quiver": {"Hawk": "Hawk_Skeleton", "Skeleton": "Hawk_Skeleton", "Terracota": "Earthy", "Warrior": "Sputnik_Warrior"},
-	&"hair":   {"Terracota": "Earthy"},
+	&"hair":   {"Terracota": "Earthy", "Bluey": "Bluey_Ghostly"},
 	&"bow":    {"Hawk": "Hawk_Skeleton", "Skeleton": "Hawk_Skeleton", "Terracota": "Earthy", "Warrior": "Sputnik_Warrior"},
 }
 
@@ -109,7 +120,8 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 #   long_mage_kill  — matar um mago longe (>= 350px) com flecha perfurante (flag)
 #   no_arrow_round  — passar de um round sem disparo manual de flecha (flag)
 #   tide_vulnerable_kills — matar X inimigos vulneráveis pela Fúria da Maré (debuff ativo)
-#   shop_petals     — NÃO desbloqueável por gameplay: comprada na loja por pétalas
+#   dark_ball_kills — eliminar X Dark Balls (acumulado entre runs)
+#   shop_petals    — NÃO desbloqueável por gameplay: comprada na loja por pétalas
 #                     (loja ainda não existe; fica como easter egg locked por enquanto)
 #
 # Pra adicionar novo type: adicione um case em _is_quest_satisfied(),
@@ -223,6 +235,16 @@ const SKIN_QUESTS: Dictionary = {
 		"label": "PLAYER_QUEST_NAUTICA",
 		"hidden": false,
 	},
+	"Ghostly": {
+		# Eliminar 100 Dark Balls, por qualquer fonte de kill. Contado em
+		# player.notify_enemy_killed(enemy) (grupo "dark_ball") → run stat
+		# "dark_ball_kills" → record_run acumula em STAT_DARK_BALL_KILLS.
+		# As máscaras Ghostly_Verde/Ghostly_Branca liberam junto (PART_VARIANT_OF).
+		"type": "dark_ball_kills",
+		"value": 100,
+		"label": "PLAYER_QUEST_GHOSTLY",
+		"hidden": false,
+	},
 	"World_Cup": {
 		# Skin de loja (comprada por pétalas). A loja ainda não existe, então fica
 		# bloqueada como easter egg — o tipo shop_petals nunca satisfaz por gameplay.
@@ -296,6 +318,8 @@ const STAT_NO_ARROW_ROUND: StringName = &"no_arrow_round_done"
 # Total de inimigos mortos enquanto estavam vulneráveis pela Fúria da Maré
 # (debuff TideVulnerability ativo). Acumula entre runs — unlock da skin Nautica.
 const STAT_TIDE_KILLS: StringName = &"tide_vulnerable_kills_total"
+# Total de Dark Balls eliminadas. Acumula entre runs — unlock da skin Ghostly.
+const STAT_DARK_BALL_KILLS: StringName = &"dark_ball_kills_total"
 # Vida total curada POR ALIADO (capivara/arbusto). Acumula entre runs — unlock
 # do item Adote Mais Um (junto com STAT_ALLY_KILLS).
 const STAT_ALLY_HEAL: StringName = &"ally_heal_total"
@@ -603,6 +627,8 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 			return get_stat(STAT_NO_ARROW_ROUND) >= int(raw_value)
 		"tide_vulnerable_kills":
 			return get_stat(STAT_TIDE_KILLS) >= int(raw_value)
+		"dark_ball_kills":
+			return get_stat(STAT_DARK_BALL_KILLS) >= int(raw_value)
 		"shop_petals":
 			return false  # só desbloqueia comprando na loja (ainda não existe).
 	return true  # type desconhecido: assume desbloqueada (não bloqueia o jogo).
@@ -652,6 +678,8 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 			return get_stat(STAT_NO_ARROW_ROUND) >= int(raw_value) or bool(rs.get("no_arrow_round", false))
 		"tide_vulnerable_kills":
 			return get_stat(STAT_TIDE_KILLS) + int(rs.get("tide_vulnerable_kills", 0)) >= int(raw_value)
+		"dark_ball_kills":
+			return get_stat(STAT_DARK_BALL_KILLS) + int(rs.get("dark_ball_kills", 0)) >= int(raw_value)
 		# runs_completed / no_damage_run: precisam fechar a run → não disparam toast.
 	return false
 
@@ -708,6 +736,7 @@ static func quest_progress_suffix(quest: Dictionary) -> String:
 		"stun_seconds": STAT_STUN_SECONDS,
 		"active_skills_used": STAT_ACTIVE_SKILLS,
 		"tide_vulnerable_kills": STAT_TIDE_KILLS,
+		"dark_ball_kills": STAT_DARK_BALL_KILLS,
 	}
 	var qtype: String = String(quest.get("type", ""))
 	if not stat_by_type.has(qtype):
@@ -742,6 +771,9 @@ static func is_unlocked(part: SkinPart) -> bool:
 			var q: Dictionary = SKIN_QUESTS.get(part.display_name, {})
 			return q.is_empty() or _is_quest_satisfied(q)
 		return not DEV_FORCE_LOCKED.has(part.display_name)
+	# Variação de kit (ex: máscara Ghost_Verde): libera junto com o kit.
+	if PART_VARIANT_OF.has(part.display_name):
+		return is_kit_unlocked(String(PART_VARIANT_OF[part.display_name]))
 	# Peça PARTILHADA (valor em KIT_PART_OVERRIDE, ex: Green_Eyes / Sputnik_Warrior /
 	# Hawk_Skeleton): não tem quest própria, então só libera se ALGUM kit que a usa
 	# já estiver desbloqueado — senão tons de pele/aljavas de kits gateados ficavam
@@ -774,7 +806,7 @@ static func _kits_using_shared_part(part_name: String) -> Array:
 
 
 static func get_quest_for(display_name: String) -> Dictionary:
-	return SKIN_QUESTS.get(display_name, {})
+	return SKIN_QUESTS.get(PART_VARIANT_OF.get(display_name, display_name), {})
 
 
 # Acha uma SkinPart pelo slot + display_name (escaneando os PNGs disponiveis).
@@ -837,6 +869,7 @@ static func record_run(run_stats: Dictionary) -> Array:
 	var run_active_skills: int = int(run_stats.get("active_skills_used", 0))
 	var run_mobility_uses: int = int(run_stats.get("mobility_skill_uses", 0))
 	var run_tide_kills: int = int(run_stats.get("tide_vulnerable_kills", 0))
+	var run_dark_ball_kills: int = int(run_stats.get("dark_ball_kills", 0))
 
 	if run_wave > get_stat(STAT_MAX_WAVE):
 		set_stat(STAT_MAX_WAVE, run_wave)
@@ -854,6 +887,8 @@ static func record_run(run_stats: Dictionary) -> Array:
 		set_stat(STAT_MOBILITY_USES, get_stat(STAT_MOBILITY_USES) + run_mobility_uses)
 	if run_tide_kills > 0:
 		set_stat(STAT_TIDE_KILLS, get_stat(STAT_TIDE_KILLS) + run_tide_kills)
+	if run_dark_ball_kills > 0:
+		set_stat(STAT_DARK_BALL_KILLS, get_stat(STAT_DARK_BALL_KILLS) + run_dark_ball_kills)
 	# Itens desbloqueaveis: cura por aliado, kills de aliado, gold gasto.
 	var run_ally_heal: int = int(run_stats.get("ally_heal", 0))
 	if run_ally_heal > 0:

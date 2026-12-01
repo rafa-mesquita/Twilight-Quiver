@@ -3,14 +3,13 @@ extends SceneTree
 # Gera a skin do conceito (cabelo branco + arco verde) recolorindo as sheets da
 # Default com as trocas de cor extraídas pixel a pixel dos painéis do conceito.
 const ROOT := "C:/Users/rafam/Desktop/Rpositórios Github - claude/Pessoal/Twilight-Quiver/"
-const NAME := "Nova_Skin"  # PROVISÓRIO: o Rafa define o nome final
+const NAME := "Ghostly"
 const P := "assets/player/"
 const H := "assets/Hud/playerHud/"
 
 const BOW := {"c492cf": "2fd27a", "dfc5e5": "b8ffcf", "2a2d48": "1f9e57"}
 const WORLD := {
 	"skin": {"2a2d48": "4dff8f"},
-	"hair": {"f6ddcb": "f2f5f7", "b4a193": "a9b2bc"},
 	"shirt": {"171b35": "111117", "1f2239": "1a1a22", "9e737e": "c9ced6"},
 	"legs": {"463341": "5a606b", "9e737e": "c9ced6", "dfc5e5": "b8ffcf", "171b35": "111117", "1f2239": "1a1a22", "101430": "0b0b0f"},
 	"quiver": {"c492cf": "2fd27a", "dfc5e5": "b8ffcf"},
@@ -23,7 +22,6 @@ const CAPES := {
 }
 const HUD := {
 	"head": {"2a2d48": "1f9e57", "646a9a": "4dff8f"},
-	"hair": {"f6ddcb": "f2f5f7", "f2d2ba": "e3e8ec", "cfb098": "c5ccd3", "b4a193": "a9b2bc", "b09581": "a1aab4", "9a8677": "8a939e"},
 	"shirt": {"171b35": "111117", "03082c": "0a0a0d"},
 }
 # HUD máscara: 381f3e (sombra), 513558, 71497b (base), 7d5288 (brilho)

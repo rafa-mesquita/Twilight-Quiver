@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgjkfrx46n11c"
-path="res://.godot/imported/Bluey.png-11098e6efffa7fb36e291cc18c832223.ctex"
+uid="uid://87gxsyiksp58"
+path="res://.godot/imported/Ghostly.png-012a4d416386327c4cbd7425503b13e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/player/hair/Bluey.png"
-dest_files=["res://.godot/imported/Bluey.png-11098e6efffa7fb36e291cc18c832223.ctex"]
+source_file="res://assets/player/skin/Ghostly.png"
+dest_files=["res://.godot/imported/Ghostly.png-012a4d416386327c4cbd7425503b13e9.ctex"]
 
 [params]
 

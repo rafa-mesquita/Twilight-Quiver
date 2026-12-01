@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgcutxdsyltnn"
-path="res://.godot/imported/Nova_Skin_front.png-20d83fd5eb47d34d36459a5764c348f2.ctex"
+uid="uid://cg7cfg6nrfhdk"
+path="res://.godot/imported/Ghostly_Verde.png-0c0c5104812e54698600f7a9a0918774.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/player/bow/Nova_Skin_front.png"
-dest_files=["res://.godot/imported/Nova_Skin_front.png-20d83fd5eb47d34d36459a5764c348f2.ctex"]
+source_file="res://assets/player/cape/Ghostly_Verde.png"
+dest_files=["res://.godot/imported/Ghostly_Verde.png-0c0c5104812e54698600f7a9a0918774.ctex"]
 
 [params]
 

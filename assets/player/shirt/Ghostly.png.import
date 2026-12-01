@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxmmranhqrm5j"
-path="res://.godot/imported/nova_skin.png-9a6d36f4a2bdc44c7dbdc81bb4c68ca3.ctex"
+uid="uid://do21yarhhotpf"
+path="res://.godot/imported/Ghostly.png-38fa185a9aa913f42715095e13210710.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Hud/playerHud/hair/nova_skin.png"
-dest_files=["res://.godot/imported/nova_skin.png-9a6d36f4a2bdc44c7dbdc81bb4c68ca3.ctex"]
+source_file="res://assets/player/shirt/Ghostly.png"
+dest_files=["res://.godot/imported/Ghostly.png-38fa185a9aa913f42715095e13210710.ctex"]
 
 [params]
 

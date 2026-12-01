@@ -653,6 +653,8 @@ var stats_enemies_killed: int = 0
 # Inimigos mortos com o debuff de vulnerabilidade da Fúria da Maré ativo —
 # acumulado entre runs pro unlock da skin Nautica.
 var stats_tide_vulnerable_kills: int = 0
+# Dark Balls eliminadas — acumulado entre runs pro unlock da skin Ghostly.
+var stats_dark_ball_kills: int = 0
 var stats_allies_made: int = 0
 # Macaquinhos (grupo "monkey") convertidos pelo disparo profano — desbloqueia
 # a skin Linked aos 200 totais acumulados entre runs.
@@ -5538,6 +5540,9 @@ func notify_enemy_killed(enemy: Node = null) -> void:
 	# (debuff TideVulnerability ativo), por qualquer fonte de kill.
 	if enemy != null and TideVulnerability.multiplier_for(enemy) > 1.0:
 		stats_tide_vulnerable_kills += 1
+	# Unlock Ghostly: Dark Balls eliminadas, por qualquer fonte de kill.
+	if enemy != null and enemy.is_in_group("dark_ball"):
+		stats_dark_ball_kills += 1
 
 
 func notify_boss_killed(boss_id: String) -> void:

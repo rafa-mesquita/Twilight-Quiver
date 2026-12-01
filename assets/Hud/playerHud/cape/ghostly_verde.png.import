@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjl8a82dpt75a"
-path="res://.godot/imported/Nova_Skin_Branca.png-623014e83d0081e3118cbdc17e3c5798.ctex"
+uid="uid://b6gdks2wuwrlv"
+path="res://.godot/imported/ghostly_verde.png-e6be9b98205c1195f1814d5737352d82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/player/cape/Nova_Skin_Branca.png"
-dest_files=["res://.godot/imported/Nova_Skin_Branca.png-623014e83d0081e3118cbdc17e3c5798.ctex"]
+source_file="res://assets/Hud/playerHud/cape/ghostly_verde.png"
+dest_files=["res://.godot/imported/ghostly_verde.png-e6be9b98205c1195f1814d5737352d82.ctex"]
 
 [params]
 

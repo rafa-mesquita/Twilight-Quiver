@@ -26,7 +26,7 @@ func kit(name: String, cape: String) -> Dictionary:
 	}
 
 func _init() -> void:
-	var kits := [kit("Default", "Default"), kit("Nova_Skin", "Nova_Skin"), kit("Nova_Skin", "Nova_Skin_Verde"), kit("Nova_Skin", "Nova_Skin_Branca")]
+	var kits := [kit("Default", "Default"), kit("Ghostly", "Ghostly"), kit("Ghostly", "Ghost_Verde"), kit("Ghostly", "Ghost_Branca")]
 	var cols := 6
 	var block_w := cols * 32 + 8
 	var img := Image.create(block_w * kits.size(), 8 * 32, false, Image.FORMAT_RGBA8)
@@ -52,7 +52,7 @@ func _init() -> void:
 	var H := "assets/Hud/playerHud/"
 	var hud := Image.create(858, 66 * 4, false, Image.FORMAT_RGBA8)
 	hud.fill(BG)
-	var sets := [["default", "default"], ["nova_skin", "nova_skin"], ["nova_skin", "nova_skin_verde"], ["nova_skin", "nova_skin_branca"]]
+	var sets := [["default", "default"], ["ghostly", "ghostly"], ["ghostly", "ghostly_verde"], ["ghostly", "ghostly_branca"]]
 	for i in sets.size():
 		var n: String = sets[i][0]
 		for layer in [["head", n], ["shirt", n], ["cape", sets[i][1]], ["hair", n]]:

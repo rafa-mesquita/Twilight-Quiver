@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pxkk8v4nl64i"
-path="res://.godot/imported/nova_skin.png-c975665bb1d55f3d69efcb76a2943ed6.ctex"
+uid="uid://c23j2f8khdgf"
+path="res://.godot/imported/bluey_ghostly.png-4f441d970698f5c1372218607cdffddb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Hud/playerHud/cape/nova_skin.png"
-dest_files=["res://.godot/imported/nova_skin.png-c975665bb1d55f3d69efcb76a2943ed6.ctex"]
+source_file="res://assets/Hud/playerHud/hair/bluey_ghostly.png"
+dest_files=["res://.godot/imported/bluey_ghostly.png-4f441d970698f5c1372218607cdffddb.ctex"]
 
 [params]
 
