@@ -15,9 +15,17 @@ signal tower_destroyed(tower: Node2D)
 @export var damage_effect_scene: PackedScene
 @export var damage_number_scene: PackedScene
 @export var kill_effect_scene: PackedScene
+# Sons opcionais (null = mudo): ao levar dano e ao virar escombro.
+@export var hit_sound: AudioStream
+@export var hit_sound_volume_db: float = -18.0
+@export var destroy_sound: AudioStream
+@export var destroy_sound_volume_db: float = -10.0
 
 const BODY_CENTER_OFFSET: Vector2 = Vector2(0, -38)
 const SPRITE_SCALE: Vector2 = Vector2(1.15, 1.15)
+# Intervalo mínimo entre sons de dano da MESMA estrutura (a barricada apanha de
+# vários inimigos ao mesmo tempo — sem isso vira metralhadora de som).
+const HIT_SOUND_THROTTLE_MS: int = 250
 
 # Contrato da cena: toda estrutura precisa de um filho AnimatedSprite2D com as
 # animações `idle` e `broken` (HpBar é opcional).
@@ -29,6 +37,7 @@ var _flash_tween: Tween
 # Estado "quebrada": ao morrer, a estrutura NÃO some — vira escombro (sprite
 # quebrado) mantendo a colisão, até o wave_manager chamar revive() após o delay.
 var is_dead: bool = false
+var _last_hit_sound_msec: int = -100000
 
 
 func _ready() -> void:
@@ -83,6 +92,10 @@ func take_damage(amount: float) -> void:
 	_flash_damage()
 	_spawn_damage_effect()
 	_spawn_damage_number(amount)
+	var now: int = Time.get_ticks_msec()
+	if hp > 0.0 and now - _last_hit_sound_msec >= HIT_SOUND_THROTTLE_MS:
+		_last_hit_sound_msec = now
+		_play_sound(hit_sound, hit_sound_volume_db)
 	tower_attacked.emit(self)
 	if hp <= 0.0:
 		_destroy()
@@ -93,6 +106,7 @@ func _destroy() -> void:
 		return
 	is_dead = true
 	tower_destroyed.emit(self)
+	_play_sound(destroy_sound, destroy_sound_volume_db)
 	# NÃO some: vira escombro. Mantém a colisão (Body) — continua bloqueando o
 	# espaço. Só para de agir e de ser alvo dos inimigos.
 	if hp_bar != null:
@@ -232,6 +246,22 @@ func _spawn_damage_number(amount: float) -> void:
 	num.amount = int(round(amount))
 	num.position = global_position + Vector2(0, -90)
 	get_tree().current_scene.add_child(num)
+
+
+# Toca um som espacializado na posição da estrutura (bus SFX) e se libera ao
+# terminar. stream null = nada (estrutura sem esse som).
+func _play_sound(stream: AudioStream, volume_db: float, pitch_jitter: float = 0.08) -> void:
+	if stream == null or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer2D.new()
+	p.bus = &"SFX"
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter)
+	_get_world().add_child(p)
+	p.global_position = global_position + BODY_CENTER_OFFSET
+	p.finished.connect(p.queue_free)
+	p.play()
 
 
 func _get_world() -> Node:

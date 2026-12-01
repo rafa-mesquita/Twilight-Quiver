@@ -7,6 +7,9 @@ extends Structure
 @export var heal_radius: float = 70.0
 @export var player_heal_per_second: float = 2.0
 @export var ally_heal_per_second: float = 4.0
+# Som de cura (baixinho): só toca quando o player estava ferido e foi curado.
+@export var heal_sound: AudioStream
+@export var heal_sound_volume_db: float = -16.0
 
 const HEAL_TICK: float = 1.0
 
@@ -28,7 +31,10 @@ func _structure_process(delta: float) -> void:
 func _heal_inside() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Node2D
 	if p != null and not ("is_dead" in p and bool(p.is_dead)) and _inside(p) and p.has_method("heal"):
+		var wounded: bool = "hp" in p and "max_hp" in p and float(p.hp) < float(p.max_hp)
 		p.heal(player_heal_per_second * HEAL_TICK)
+		if wounded:
+			_play_sound(heal_sound, heal_sound_volume_db)
 	for a in get_tree().get_nodes_in_group("ally"):
 		if a == self or not (a is Node2D) or a.is_in_group("structure") or not a.has_method("heal"):
 			continue

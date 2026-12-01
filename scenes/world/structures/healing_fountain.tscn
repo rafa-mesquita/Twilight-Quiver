@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/damage_number.tscn" id="7_dmgnum"]
 [ext_resource type="PackedScene" path="res://scenes/effects/kill_effect.tscn" id="8_kill"]
 [ext_resource type="Script" path="res://scripts/world/structure_area_ring.gd" id="9_ring"]
+[ext_resource type="AudioStream" path="res://audios/effects/healing.mp3" id="10_heal_sfx"]
 
 [sub_resource type="AtlasTexture" id="A_0"]
 atlas = ExtResource("2_tex")
@@ -55,6 +56,7 @@ max_hp = 200.0
 damage_effect_scene = ExtResource("6_dmg")
 damage_number_scene = ExtResource("7_dmgnum")
 kill_effect_scene = ExtResource("8_kill")
+heal_sound = ExtResource("10_heal_sfx")
 
 [node name="AreaRing" type="Node2D" parent="."]
 script = ExtResource("9_ring")

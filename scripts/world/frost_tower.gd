@@ -7,6 +7,10 @@ extends Structure
 @export var crystal_scene: PackedScene
 @export var shot_interval: float = 2.5
 @export var detection_range: float = 180.0
+# Som do disparo do cristal. Vazio por enquanto: o Rafa vai coletar um som de
+# gelo próprio (o cast do frostwisp é dele). O congelamento já toca o "ice cracker".
+@export var shot_sound: AudioStream
+@export var shot_sound_volume_db: float = -14.0
 
 # Ponta do cristal da torre (de onde o projétil sai), em coordenadas locais.
 const MUZZLE: Vector2 = Vector2(0, -70)
@@ -33,4 +37,5 @@ func _structure_process(delta: float) -> void:
 	# Raiz do cristal nasce no chão (y da base da torre); o sprite do cristal
 	# cuida da altura (frost_crystal.START_HEIGHT == MUZZLE.y).
 	crystal.global_position = global_position + Vector2(MUZZLE.x, 0.0)
+	_play_sound(shot_sound, shot_sound_volume_db)
 	_cd = shot_interval
