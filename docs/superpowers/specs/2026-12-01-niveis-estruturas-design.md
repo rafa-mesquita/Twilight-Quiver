@@ -13,7 +13,7 @@ de hoje, mas elas **aparecem bem mais cedo** na loja — você começa a investi
 ## Objetivos / não-objetivos
 
 - **Objetivos:** 3 níveis por estrutura (as 6, inclusive a Torre de Flechas); preço
-  único por nível pra todas; estruturas na loja a partir da wave 3; teste fácil no dev mode.
+  único por nível pra todas; estruturas na loja bem mais cedo (janela 3–6); teste fácil no dev mode.
 - **Não-objetivos:** arte diferente por nível no mundo (o sprite é o mesmo); indicador de
   nível em cima da estrutura no mapa; mais de 1 estrutura do mesmo tipo.
 - **Anti-objetivo:** a loja virar só melhoria — sempre que existir estrutura que você
@@ -102,7 +102,8 @@ Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 
   às vezes); preço único 7/11/25; aparecer mais cedo e ser mais fraca no começo; teste
   fácil no dev mode.
 - Proposto por mim e aceito (o Rafa só corrigiu o preço): os números da tabela, os
-  extras do nível 3, wave 3 a cada 2, regra de no máximo 1 vaga de melhoria, torre grátis.
+  extras do nível 3, regra de no máximo 1 vaga de melhoria. (O calendário por janelas e
+  a estrutura grátis aleatória da wave 7 foram definidos pelo Rafa depois.)
 - Fica com o construtor: como guardar a tabela de níveis em cada script; o desenho exato
   das marquinhas (seguir as cartas de status); textos novos (ex: título da carta de
   melhoria pode ganhar "II"/"III" se couber nos 282px) nas 4 línguas.
