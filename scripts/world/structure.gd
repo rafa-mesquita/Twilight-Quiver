@@ -6,6 +6,7 @@ extends Node2D
 # de vida, aviso de "sob ataque" no HUD, virar escombro e revive(). Cada estrutura
 # implementa só o comportamento, pelos ganchos _structure_process / _on_destroyed /
 # _on_revived / _extra_target_groups.
+# Subclasses que sobrescrevem _ready DEVEM chamar super._ready().
 
 signal tower_attacked(tower: Node2D)
 signal tower_destroyed(tower: Node2D)
@@ -18,6 +19,8 @@ signal tower_destroyed(tower: Node2D)
 const BODY_CENTER_OFFSET: Vector2 = Vector2(0, -38)
 const SPRITE_SCALE: Vector2 = Vector2(1.15, 1.15)
 
+# Contrato da cena: toda estrutura precisa de um filho AnimatedSprite2D com as
+# animações `idle` e `broken` (HpBar é opcional).
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var hp_bar: Node2D = get_node_or_null("HpBar")
 
@@ -56,6 +59,8 @@ func _on_destroyed() -> void:
 	pass
 
 
+# Pode rodar mais de uma vez (o wave_manager revive no início do round), então
+# deve ser idempotente: não criar nós nem conectar sinais aqui.
 func _on_revived() -> void:
 	pass
 
@@ -190,7 +195,7 @@ func _deal_damage(target: Node, amount: float, source_id: String) -> void:
 		return
 	if p.has_method("notify_damage_dealt_by_source"):
 		p.notify_damage_dealt_by_source(amount, source_id)
-	if was_alive and ("hp" in target) and float(target.hp) <= 0.0 and p.has_method("notify_kill_by_source"):
+	if was_alive and is_instance_valid(target) and ("hp" in target) and float(target.hp) <= 0.0 and p.has_method("notify_kill_by_source"):
 		p.notify_kill_by_source(source_id)
 
 
