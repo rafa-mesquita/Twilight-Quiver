@@ -17,6 +17,35 @@ const SILHOUETTE_SHADER: Shader = preload("res://shaders/silhouette.gdshader")
 @onready var timer_right: Timer = $TimerRight
 
 
+var two_muzzles: bool = false
+# Só vira true depois do _ready terminar: _apply_level roda dentro do super._ready
+# (timers ainda sem configurar), então só mexe nos timers depois disso.
+var _armed: bool = false
+
+
+func _level_table() -> Array:
+	return [
+		{"max_hp": 200.0, "muzzle_cooldown": 3.0, "damage_multiplier": 0.7, "detection_range": 180.0, "two_muzzles": false},
+		{"max_hp": 300.0, "muzzle_cooldown": 3.0, "damage_multiplier": 0.8, "detection_range": 180.0, "two_muzzles": true},
+		{"max_hp": 400.0, "muzzle_cooldown": 2.2, "damage_multiplier": 0.9, "detection_range": 220.0, "two_muzzles": true},
+	]
+
+
+func _apply_level(stats: Dictionary) -> void:
+	muzzle_cooldown = float(stats["muzzle_cooldown"])
+	damage_multiplier = float(stats["damage_multiplier"])
+	detection_range = float(stats["detection_range"])
+	two_muzzles = bool(stats["two_muzzles"])
+	if not _armed or is_dead:
+		return
+	# L1 só atira pelo muzzle esquerdo; ao virar L2+ o direito entra no ritmo.
+	if two_muzzles:
+		if timer_right.is_stopped():
+			timer_right.start(randf_range(0.5, 1.0))
+	else:
+		timer_right.stop()
+
+
 func _ready() -> void:
 	super._ready()
 	timer_left.wait_time = muzzle_cooldown
@@ -25,6 +54,7 @@ func _ready() -> void:
 	timer_right.one_shot = true
 	timer_left.timeout.connect(_try_shoot.bind(muzzle_left, timer_left))
 	timer_right.timeout.connect(_try_shoot.bind(muzzle_right, timer_right))
+	_armed = true
 	_start_timers()
 
 
@@ -39,7 +69,10 @@ func _on_revived() -> void:
 
 func _start_timers() -> void:
 	timer_left.start(randf_range(0.0, 0.5))
-	timer_right.start(randf_range(0.5, 1.0))
+	if two_muzzles:
+		timer_right.start(randf_range(0.5, 1.0))
+	else:
+		timer_right.stop()
 
 
 func _try_shoot(muzzle: Marker2D, timer: Timer) -> void:

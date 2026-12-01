@@ -26,6 +26,13 @@ func has_child_of(node: Node, cls: Variant) -> bool:
 			return true
 	return false
 
+func crystals(world: Node) -> Array:
+	var out: Array = []
+	for ch in world.get_children():
+		if ch.has_method("_hit") and not ch.is_queued_for_deletion():
+			out.append(ch)
+	return out
+
 func _initialize() -> void:
 	var world := Node2D.new()
 	world.add_to_group("world")
@@ -88,4 +95,25 @@ func _initialize() -> void:
 	var before: int = world.get_child_count()
 	tower._structure_process(5.0)
 	check(world.get_child_count() == before + 1, "torre dispara um cristal quando tem alvo")
+	check(tower.shot_interval == 3.0 and tower.crystal_freeze_hits == 4 and tower.max_hp == 220.0, "L1: 3s/4 acertos/220 vida")
+	for en in get_nodes_in_group("enemy"):
+		en.queue_free()
+	for cr in crystals(world):
+		cr.queue_free()
+	await process_frame
+	tower.set_level(3)
+	check(tower.crystal_damage == 14.0 and tower.targets == 2, "L3: dano 14, 2 alvos")
+	make_enemy(world, Vector2(100, 0))
+	tower._cd = 0.0
+	tower._structure_process(0.016)
+	check(crystals(world).size() == 1, "L3 com 1 inimigo: 1 cristal")
+	for cr in crystals(world):
+		cr.queue_free()
+	await process_frame
+	make_enemy(world, Vector2(120, 0))
+	tower._cd = 0.0
+	tower._structure_process(0.016)
+	var cs: Array = crystals(world)
+	check(cs.size() == 2, "L3 com 2 inimigos: 2 cristais")
+	check(cs.size() == 2 and cs[0].target != cs[1].target and is_equal_approx(cs[0].damage, 14.0), "alvos diferentes, dano 14")
 	quit(1 if failures > 0 else 0)

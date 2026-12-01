@@ -23,6 +23,20 @@ func _ready() -> void:
 	_cd = randf_range(0.5, 1.5)
 
 
+func _level_table() -> Array:
+	return [
+		{"max_hp": 180.0, "bolt_interval": 5.0, "bolt_damage": 14.0, "chain_jumps": 1},
+		{"max_hp": 250.0, "bolt_interval": 4.0, "bolt_damage": 20.0, "chain_jumps": 2},
+		{"max_hp": 320.0, "bolt_interval": 3.0, "bolt_damage": 26.0, "chain_jumps": 3},
+	]
+
+
+func _apply_level(stats: Dictionary) -> void:
+	bolt_interval = float(stats["bolt_interval"])
+	bolt_damage = float(stats["bolt_damage"])
+	chain_jumps = int(stats["chain_jumps"])
+
+
 func _structure_process(delta: float) -> void:
 	_cd -= delta
 	if _cd > 0.0:

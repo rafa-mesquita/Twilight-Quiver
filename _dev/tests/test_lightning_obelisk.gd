@@ -29,6 +29,7 @@ func _initialize() -> void:
 	var ob: Node2D = load("res://scenes/world/structures/lightning_obelisk.tscn").instantiate()
 	world.add_child(ob)
 	ob.global_position = Vector2.ZERO
+	ob.set_level(2)
 	var a := make_enemy(world, Vector2(150, 0))    # 1º alvo (dentro de 200)
 	var b := make_enemy(world, Vector2(250, 0))    # salto (100 de a)
 	var c := make_enemy(world, Vector2(340, 0))    # salto (90 de b)
@@ -41,4 +42,8 @@ func _initialize() -> void:
 	check(is_equal_approx(d.taken, 0.0) and is_equal_approx(far.taken, 0.0), "nao passa de 2 saltos nem acerta longe")
 	ob._structure_process(1.0)
 	check(is_equal_approx(a.taken, 20.0), "respeita o intervalo de 4s")
+	ob.set_level(1)
+	check(ob.bolt_interval == 5.0 and ob.bolt_damage == 14.0 and ob.chain_jumps == 1 and ob.max_hp == 180.0, "L1: 5s/14/1 salto/180 vida")
+	ob.set_level(3)
+	check(ob.bolt_interval == 3.0 and ob.bolt_damage == 26.0 and ob.chain_jumps == 3 and ob.max_hp == 320.0, "L3: 3s/26/3 saltos/320 vida")
 	quit(1 if failures > 0 else 0)
