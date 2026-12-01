@@ -12,7 +12,6 @@ extends CanvasLayer
 signal closed
 
 const PRICE_TABLE: Array[int] = [4, 8, 20, 35]
-const TOWER_PRICE: int = 7
 # Aliados/pets têm tabela própria (mais cara que upgrades comuns) — boost de
 # +1/+4/+4/+6 por estrela em cima dos valores antigos pra controlar pace de
 # compra de pet vs upgrade.
@@ -751,15 +750,24 @@ func _roll_estrutura_slots() -> void:
 			estrutura_slots.append({"id": "locked", "name": msg, "desc": "", "price": 0, "available": false})
 		return
 	var surcharge: int = STRUCTURE_SURCHARGE_PER_OWNED * _total_structures_bought()
-	estrutura_slots.append({
-		"id": "arrow_tower",
-		"name": "SHOP_TOWER_NAME",
-		"desc": "SHOP_TOWER_DESC",
-		"price": TOWER_PRICE + surcharge,
-		"available": true,
-		"scene": "res://scenes/world/structures/arrow_tower.tscn",
-	})
-	estrutura_slots.append({"id": "soon", "name": "SHOP_COMING_SOON", "desc": "—", "price": 0, "available": false})
+	# 2 vagas sorteadas do catálogo, sem repetir e sem os tipos que o player já tem
+	# (máximo 1 de cada estrutura, mesmo virada escombro).
+	var wm_s := get_tree().get_first_node_in_group("wave_manager")
+	var owned: Array = wm_s.owned_structures if wm_s != null and "owned_structures" in wm_s else []
+	var pool: Array[Dictionary] = StructureCatalog.roll_available(owned)
+	for i in 2:
+		if i >= pool.size():
+			estrutura_slots.append({"id": "locked", "name": "SHOP_STRUCTURES_ALL_OWNED", "desc": "", "price": 0, "available": false})
+			continue
+		var e: Dictionary = pool[i]
+		estrutura_slots.append({
+			"id": e["id"],
+			"name": e["name"],
+			"desc": e["desc"],
+			"price": int(e["base_price"]) + surcharge,
+			"available": true,
+			"scene": e["scene"],
+		})
 
 
 func _roll_aliado_slots() -> void:
