@@ -311,7 +311,7 @@ SHOP_JOKER_MODAL_SECTION_STATUS,STATUS,STATUS,ESTADO,STATS
 SHOP_JOKER_MODAL_SECTION_PETS,ALIADOS,ALLIES,ALIADOS,ALLIÉS
 SHOP_JOKER_MODAL_SECTION_UPGRADES,UPGRADES,UPGRADES,MEJORAS,AMÉLIORATIONS
 SHOP_JOKER_MODAL_EMPTY,Nada upgradável disponível,Nothing upgradable available,Nada mejorable disponible,Rien à améliorer
-SHOP_PLACEMENT_HINT,Escolha um dos 5 pontos para posicionar  -  Aperte Z para voltar,Pick one of the 5 spots to place  -  Press Z to go back,Elige uno de los 5 puntos para colocar  -  Pulsa Z para volver,Choisissez un des 5 emplacements  -  Appuyez sur Z pour revenir
+SHOP_PLACEMENT_HINT,Escolha um dos pontos para posicionar  -  Aperte Z para voltar,Pick one of the spots to place  -  Press Z to go back,Elige uno de los puntos para colocar  -  Pulsa Z para volver,Choisissez un des emplacements  -  Appuyez sur Z pour revenir
 SHOP_BLOCKED,Bloqueado,Blocked,Bloqueado,Bloqué
 SHOP_BOSS_NO_STRUCTURES,"Sem estruturas
 no round do boss","No structures

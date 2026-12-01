@@ -615,7 +615,7 @@ const OCCUPIED_SPOT_DIST: float = 40.0
 
 
 # Posições de TODAS as estruturas possuídas (vivas, escombro ou estocadas sem
-# instância na wave 14). Inclui o Claudio, que também passa pelo placement.
+# instância na wave 14).
 func _occupied_spots() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var wm := get_tree().get_first_node_in_group("wave_manager")
