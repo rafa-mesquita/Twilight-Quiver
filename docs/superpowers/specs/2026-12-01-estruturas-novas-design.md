@@ -63,12 +63,13 @@ player (depois só do caso aliado-amaldiçoado, que mira inimigos):
   ("Você já tem todas").
 - **Preço** = `base_price` da estrutura + `STRUCTURE_SURCHARGE_PER_OWNED` (3) × estruturas
   possuídas (regra atual).
-- Colocação: mesmo sistema de 5 pontos (`TowerSpawnPoints`) pra todas.
+- Colocação: mesmo sistema de 5 pontos (`TowerSpawnPoints`) pra todas; pontos já ocupados (inclusive estruturas estocadas na wave 14) são pulados — com menos pontos livres, aparecem menos fantasmas; sem nenhum, a compra é cancelada sem cobrar.
+- Cartas com títulos curtos ("Barricada", "Estandarte").
 - Torre grátis (`pending_free_tower_scene`) continua sendo a Torre de Flechas.
 
 ### 1.4 Integrações
 
-- Chips de estrutura da loja (`_STRUCTURES_ROW`) e build do leaderboard: as 5 novas.
+- Chips de estrutura: `_STRUCTURES_ROW` era código morto (removido) — não há chip de estrutura. Build do leaderboard: fica de fora (o build não lista estruturas).
 - Painel de dano (TAB) — `damage_panel.gd`: fontes `lightning_obelisk` e `frost_tower`
   (as outras não causam dano direto; espinhos entram como `thorn_barricade`).
 - Painel de dev: botão "Spawn" pra cada estrutura.
@@ -92,32 +93,32 @@ Referência: Torre de Flechas = vida 300, preço base 7, alcance 180px, 3s por l
 ### 🌹 Barricada de Espinhos — `thorn_barricade`
 - Não ataca. **Taunt:** inimigos a ≤ **160px** a escolhem como alvo (inclusive com o
   player perto) — via `StructureTaunt`.
-- **Espinhos:** inimigos encostados (área ~**24px** em volta da base) tomam **8 de dano
+- **Espinhos:** inimigos encostados (retângulo do corpo, 52×14, crescido de **20px** — não por raio da origem) tomam **8 de dano
   por segundo** (tick 0,5s).
 - Escolhido "dano por contato" em vez de "devolver dano": `take_damage` não sabe quem
   atacou e os magos batem de longe.
 - Vida **900** · preço base **6**.
 
 ### 🚩 Estandarte de Guerra — `war_banner`
-- Aura de **140px**. Dentro: player **+20% velocidade de ataque** e **+15% de dano**;
-  pets (grupo `ally`, exceto estruturas) **+20% de dano**.
-- Implementação: o estandarte marca quem está dentro a cada frame; player e pets leem
-  um multiplicador (`WarBanner.bonus_for(node)`), sem mexer nos stats base. Como só
+- Aura de **140px**. Dentro: **+20% velocidade de ataque** e **+15% de dano** pro player.
+  O dano entra no multiplicador do player, que já vale pra flechas, skills e pets — os pets ganham enquanto o player está na aura.
+- Implementação: o estandarte marca o player dentro da aura a cada frame; o player lê
+  o bônus sem mexer nos stats base (sem `WarBanner.bonus_for` nem +20% separado pros pets). Como só
   existe 1 estandarte por run, não há empilhamento.
 - Círculo discreto no chão mostrando a área.
 - Vida **200** · preço base **9**.
 
 ### ❄️ Torre Glacial — `frost_tower`
 - A cada **2,5s**: cristal (projétil) no inimigo mais próximo em **180px** —
-  **10 de dano** + **40% de lentidão por 2s**.
+  **10 de dano** + **40% de lentidão por 2s**. O cristal anda no chão (raiz) com o visual deslocado em altura (y-sort) e vive no máximo **3s**.
 - **3 acertos** no mesmo inimigo em ≤ **4s** → **congela 1,5s** com o `FreezeDebuff`
   existente (respeita `cc_immune`: bosses e imunes não congelam; nesse caso só a
-  lentidão).
+  lentidão). A lentidão do cristal é estendida pra durar além do congelamento; congelamento já existente **não** é renovado.
 - Vida **300** · preço base **8**.
 
 ### 💧 Fonte de Cura — `healing_fountain`
 - Poça de **70px**. **Só durante a wave**: player dentro cura **2 de vida/s**; pets
-  dentro curam **4/s** (tick 0,5s).
+  dentro curam **4/s** (tick de **1s**). Cura aliados que têm `heal()` (hoje só o Claudio Druida). A descrição da carta diz que é só durante a wave.
 - Círculo discreto no chão mostrando a área.
 - Vida **200** · preço base **9**.
 
