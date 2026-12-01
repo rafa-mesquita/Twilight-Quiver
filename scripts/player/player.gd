@@ -216,6 +216,10 @@ var _mini_arbusto_respawn_timers: Array[float] = []
 # as flechas (multiplicador de atk speed + bonus flat de dano + tint verde).
 var arbusto_hide_active: bool = false
 var arbusto_hide_atk_speed_bonus: float = 0.0
+# Estandarte de Guerra (estrutura): bônus enquanto o player está na aura.
+# O de dano entra no arrow_damage_multiplier, então vale pra flechas, skills e pets.
+var war_banner_atk_speed_bonus: float = 0.0
+var war_banner_damage_bonus: float = 0.0
 var arbusto_hide_arrow_bonus_damage: float = 0.0
 # L4: cada hit que o player acerta enquanto hidden cura essa quantidade.
 # Setado pelo arbusto.gd no enter_hide, zerado no exit_hide.
@@ -1071,7 +1075,7 @@ func _start_attack() -> void:
 	# proporcionalmente mais cedo). speed_scale só vale enquanto a anim está rolando.
 	# Capivara L3+: cogumelo de buff dá +50% atk speed temporário (some no fim).
 	# Arbusto: enquanto escondido, +12% atk speed.
-	var atk_mult: float = attack_speed_multiplier + _capivara_atk_speed_buff_amount + _esquivando_atk_buff() + arbusto_hide_atk_speed_bonus + _mare_atk_buff() + _adrenalina_atk_buff()
+	var atk_mult: float = attack_speed_multiplier + _capivara_atk_speed_buff_amount + _esquivando_atk_buff() + arbusto_hide_atk_speed_bonus + _mare_atk_buff() + _adrenalina_atk_buff() + war_banner_atk_speed_bonus
 	attack_timer.wait_time = attack_cooldown / atk_mult
 	sprite.speed_scale = atk_mult
 	attack_timer.start()
@@ -2107,7 +2111,15 @@ func _sanguinario_factor() -> float:
 # Recompõe o multiplicador efetivo de Dano = base × fator do Sanguinário. Chamado
 # quando a base muda (upgrade de Dano) ou quando o estado HP-baixo flipa.
 func _refresh_damage_multiplier() -> void:
-	arrow_damage_multiplier = _damage_base * _sanguinario_factor()
+	arrow_damage_multiplier = _damage_base * _sanguinario_factor() * (1.0 + war_banner_damage_bonus)
+
+
+# Chamado pelo Estandarte de Guerra ao entrar/sair da aura (0, 0 = sem buff).
+func set_war_banner_buff(atk_speed_bonus: float, damage_bonus: float) -> void:
+	war_banner_atk_speed_bonus = atk_speed_bonus
+	if not is_equal_approx(war_banner_damage_bonus, damage_bonus):
+		war_banner_damage_bonus = damage_bonus
+		_refresh_damage_multiplier()
 
 
 # Detecta a transição do estado HP-baixo (HP cruza 40%) e, ao mudar, recompõe o
