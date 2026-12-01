@@ -357,13 +357,13 @@ que salta 2 vezes.","Lightning every 4s
 that jumps twice.","Rayo cada 4s
 que salta 2 veces.","Éclair toutes les 4s
 qui rebondit 2 fois."
-SHOP_STRUCT_THORN_BARRICADE_NAME,Barricada de Espinhos,Thorn Barricade,Barricada de Espinas,Barricade d'Épines
+SHOP_STRUCT_THORN_BARRICADE_NAME,Barricada,Thorn Barricade,Barricada,Barricade
 SHOP_STRUCT_THORN_BARRICADE_DESC,"Atrai inimigos.
 Espinhos ferem.","Draws enemies in.
 Thorns hurt.","Atrae enemigos.
 Las espinas hieren.","Attire les ennemis.
 Les épines blessent."
-SHOP_STRUCT_WAR_BANNER_NAME,Estandarte de Guerra,War Banner,Estandarte de Guerra,Étendard de Guerre
+SHOP_STRUCT_WAR_BANNER_NAME,Estandarte,War Banner,Estandarte,Étendard
 SHOP_STRUCT_WAR_BANNER_DESC,"Na aura: +20% vel.
 ataque, +15% dano.","In aura: +20% atk
 speed, +15% dmg.","En el aura: +20% vel.
