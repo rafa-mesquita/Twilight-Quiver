@@ -1621,6 +1621,8 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 		if not is_placeholder:
 			if category == "status" and STATUS_TITLE_COLORS.has(slot_id_str):
 				price_label.add_theme_color_override("font_color", STATUS_TITLE_COLORS[slot_id_str])
+			elif category == "estrutura" and ESTRUTURA_TITLE_COLORS.has(slot_id_str):
+				price_label.add_theme_color_override("font_color", ESTRUTURA_TITLE_COLORS[slot_id_str])
 			elif (category == "upgrade" or category == "aliado") and UPGRADE_DESC_COLORS.has(slot_id_str):
 				price_label.add_theme_color_override("font_color", UPGRADE_DESC_COLORS[slot_id_str])
 			elif category == "upgrade" and UPGRADE_TITLE_COLORS.has(slot_id_str):
@@ -1715,6 +1717,15 @@ const STATUS_TITLE_COLORS: Dictionary = {
 	"damage": Color(0x34 / 255.0, 0x10 / 255.0, 0x42 / 255.0),  # #341042
 	"move_speed": Color(0x58 / 255.0, 0x58 / 255.0, 0x58 / 255.0),  # #585858
 	"armor": Color(0x1f / 255.0, 0x54 / 255.0, 0x54 / 255.0),  # #1f5454
+}
+# Cor do título/preço por estrutura = tom mais escuro do tema da carta
+# (assets/Hud/shop/estrutura/<id>.png; mesmo papel do #392c0e no placeholder).
+const ESTRUTURA_TITLE_COLORS: Dictionary = {
+	"lightning_obelisk": Color(0x3a / 255.0, 0x32 / 255.0, 0x16 / 255.0),  # #3a3216
+	"thorn_barricade": Color(0x1e / 255.0, 0x38 / 255.0, 0x22 / 255.0),  # #1e3822
+	"war_banner": Color(0x2a / 255.0, 0x16 / 255.0, 0x3f / 255.0),  # #2a163f
+	"frost_tower": Color(0x17 / 255.0, 0x3c / 255.0, 0x5e / 255.0),  # #173c5e
+	"healing_fountain": Color(0x14 / 255.0, 0x3d / 255.0, 0x69 / 255.0),  # #143d69
 }
 # Override de nome de arquivo por slot_id (status). Útil quando o asset não
 # segue exatamente o padrão `<id>.png` (ex: id="armor" mas o arquivo é
@@ -1909,6 +1920,8 @@ func _resolve_text_color(category: String, slot_id: String, is_placeholder: bool
 		return PLACEHOLDER_TEXT_COLOR
 	if category == "status" and STATUS_TITLE_COLORS.has(slot_id):
 		return STATUS_TITLE_COLORS[slot_id]
+	if category == "estrutura" and ESTRUTURA_TITLE_COLORS.has(slot_id):
+		return ESTRUTURA_TITLE_COLORS[slot_id]
 	if category == "upgrade" and UPGRADE_TITLE_COLORS.has(slot_id):
 		return UPGRADE_TITLE_COLORS[slot_id]
 	if category == "aliado" and slot_id != "" and slot_id != "soon" and slot_id != "none":
