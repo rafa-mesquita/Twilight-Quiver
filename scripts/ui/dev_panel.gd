@@ -73,6 +73,7 @@ func _ready() -> void:
 	$UtilityBar/Row/OpenShopJokerBtn.pressed.connect(_open_shop_with_joker)
 	# Estruturas e pets.
 	$Content/Scroll/VBox/EstruturasSection/EstruturasContent/SpawnTowerBtn.pressed.connect(_spawn_tower_at_player)
+	_add_structure_spawn_buttons()
 	$Content/Scroll/VBox/EstruturasSection/EstruturasContent/SpawnClaudioDruidaBtn.pressed.connect(_spawn_claudio_druida_at_player)
 	# Conecta todos os botões de upgrade via UPGRADE_BTNS (find_child recursivo).
 	for entry in UPGRADE_BTNS:
@@ -298,25 +299,46 @@ func _refresh_party_mode_label() -> void:
 
 
 func _spawn_tower_at_player() -> void:
+	_spawn_structure_at_player("res://scenes/world/structures/arrow_tower.tscn")
+
+
+# Um botão "Spawn <estrutura>" por estrutura nova do catálogo, logo abaixo do
+# "Spawn Torre" (duplica o botão pra herdar fonte/tamanho, sem os sinais).
+func _add_structure_spawn_buttons() -> void:
+	var box: Node = $Content/Scroll/VBox/EstruturasSection/EstruturasContent
+	var template: Button = box.get_node("SpawnTowerBtn")
+	var at: int = template.get_index() + 1
+	for e in StructureCatalog.ENTRIES:
+		if String(e["id"]) == "arrow_tower":
+			continue
+		var b := template.duplicate(Node.DUPLICATE_GROUPS | Node.DUPLICATE_SCRIPTS) as Button
+		b.name = "Spawn_" + String(e["id"])
+		b.text = "Spawn " + tr(String(e["name"]))
+		b.pressed.connect(_spawn_structure_at_player.bind(String(e["scene"])))
+		box.add_child(b)
+		box.move_child(b, at)
+		at += 1
+
+
+func _spawn_structure_at_player(scene_path: String) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null:
 		return
 	var world := get_tree().get_first_node_in_group("world")
 	if world == null:
 		return
-	const TOWER_SCENE_PATH: String = "res://scenes/world/structures/arrow_tower.tscn"
-	var tower_scene: PackedScene = load(TOWER_SCENE_PATH)
-	if tower_scene == null:
+	var scene: PackedScene = load(scene_path)
+	if scene == null:
 		return
-	var tower := tower_scene.instantiate()
-	world.add_child(tower)
-	tower.global_position = player.global_position + Vector2(48, 0)
-	# Registra no wave_manager pra que a torre seja rastreada igual uma comprada
+	var inst := scene.instantiate()
+	world.add_child(inst)
+	inst.global_position = player.global_position + Vector2(48, 0)
+	# Registra no wave_manager pra que a estrutura seja rastreada igual uma comprada
 	# no shop: respawna entre waves, é estocada na wave 14 (Duskrose) e volta
 	# automaticamente na wave 15.
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	if wm != null and wm.has_method("register_structure"):
-		wm.register_structure(TOWER_SCENE_PATH, tower.global_position, tower)
+		wm.register_structure(scene_path, inst.global_position, inst)
 
 
 func _spawn_claudio_druida_at_player() -> void:
