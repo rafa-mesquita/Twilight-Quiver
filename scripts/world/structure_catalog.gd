@@ -64,6 +64,7 @@ static func roll_offers(levels: Dictionary) -> Array[Dictionary]:
 	else:
 		for i in mini(2, upgrades.size()):
 			out.append(upgrades[i])
+	out.shuffle()  # a melhoria não fica sempre na 2ª vaga
 	return out
 
 

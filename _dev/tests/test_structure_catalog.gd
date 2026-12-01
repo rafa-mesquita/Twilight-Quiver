@@ -24,6 +24,7 @@ func _initialize() -> void:
 	for e in StructureCatalog.ENTRIES:
 		check(ResourceLoader.exists(String(e["scene"])), "cena existe: " + String(e["id"]))
 	_test_roll_offers()
+	_test_free_gift()
 	quit(1 if failures > 0 else 0)
 
 
