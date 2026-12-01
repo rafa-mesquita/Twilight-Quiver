@@ -616,13 +616,30 @@ func _nearest_ghost_to(pos: Vector2) -> Node2D:
 	return best
 
 
+const OCCUPIED_SPOT_DIST: float = 40.0
+
+
+# Posições de TODAS as estruturas possuídas (vivas, escombro ou estocadas sem
+# instância na wave 14). Inclui o Claudio, que também passa pelo placement.
+func _occupied_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	if wm == null or not "owned_structures" in wm:
+		return out
+	for entry in wm.owned_structures:
+		out.append((entry as Dictionary).get("position", Vector2.ZERO))
+	return out
+
+
 func _generate_random_positions(count: int) -> Array[Vector2]:
+	var occupied: Array[Vector2] = _occupied_spots()
 	var spawn_root := get_tree().get_first_node_in_group("tower_spawn_root")
 	if spawn_root != null and spawn_root.get_child_count() > 0:
 		var marker_positions: Array[Vector2] = []
 		for c in spawn_root.get_children():
 			if c is Node2D:
 				marker_positions.append((c as Node2D).global_position)
+		marker_positions = StructureCatalog.filter_free_spots(marker_positions, occupied, OCCUPIED_SPOT_DIST)
 		marker_positions.shuffle()
 		var picked: Array[Vector2] = []
 		for i in mini(count, marker_positions.size()):
@@ -637,6 +654,10 @@ func _generate_random_positions(count: int) -> Array[Vector2]:
 			randf_range(PLACEMENT_BOUNDS.position.y, PLACEMENT_BOUNDS.position.y + PLACEMENT_BOUNDS.size.y)
 		)
 		var ok: bool = true
+		for oc in occupied:
+			if oc.distance_to(p) < OCCUPIED_SPOT_DIST:
+				ok = false
+				break
 		for existing in result:
 			if existing.distance_to(p) < PLACEMENT_MIN_DIST:
 				ok = false
@@ -2417,6 +2438,11 @@ func _enter_placement_mode(slot: Dictionary) -> void:
 	if world == null:
 		return
 	var positions: Array[Vector2] = _generate_random_positions(PLACEMENT_SPOT_COUNT)
+	if positions.is_empty():
+		# Mapa lotado: nada a posicionar. Cancela sem cobrar (o gold só é gasto
+		# em _confirm_placement_at) e devolve o controle à loja.
+		_cancel_placement()
+		return
 	_placement_ghosts.clear()
 	for pos in positions:
 		var ghost: Node2D = scene.instantiate()

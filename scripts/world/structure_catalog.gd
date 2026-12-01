@@ -49,3 +49,18 @@ static func roll_available(owned_structures: Array) -> Array[Dictionary]:
 			pool.append(e)
 	pool.shuffle()
 	return pool
+
+
+# Pontos livres: descarta qualquer ponto a menos de `min_dist` de um ponto
+# ocupado (estruturas possuídas, inclusive as estocadas sem instância).
+static func filter_free_spots(spots: Array[Vector2], occupied: Array[Vector2], min_dist: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for sp in spots:
+		var free: bool = true
+		for oc in occupied:
+			if sp.distance_to(oc) < min_dist:
+				free = false
+				break
+		if free:
+			out.append(sp)
+	return out
