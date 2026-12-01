@@ -8,7 +8,7 @@ extends SceneTree
 
 const Prop = preload("res://_dev/ferramentas-estruturas/propagar_edicao.gd")
 const DIR := "res://assets/Hud/shop/estrutura/"
-const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain"]
+const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain", "arrow_tower"]
 
 
 func _initialize() -> void:

@@ -1762,6 +1762,7 @@ const ESTRUTURA_TITLE_COLORS: Dictionary = {
 	"war_banner": Color(0x2a / 255.0, 0x16 / 255.0, 0x3f / 255.0),  # #2a163f
 	"frost_tower": Color(0x17 / 255.0, 0x3c / 255.0, 0x5e / 255.0),  # #173c5e
 	"healing_fountain": Color(0x14 / 255.0, 0x3d / 255.0, 0x69 / 255.0),  # #143d69
+	"arrow_tower": Color(0x39 / 255.0, 0x2c / 255.0, 0x0e / 255.0),  # #392c0e (mesma do placeholder)
 }
 # Override de nome de arquivo por slot_id (status). Útil quando o asset não
 # segue exatamente o padrão `<id>.png` (ex: id="armor" mas o arquivo é

@@ -3,7 +3,7 @@ extends SceneTree
 # Transforma cada carta de estrutura em 3 frames (nível 1/2/3) com marquinhas de nível.
 # Copia as camadas do frame 1 (arte do Rafa, intocada) pros 3 frames e adiciona a camada
 # "Nível" por cima, só com as marquinhas NOVAS. A marquinha 2x1 que o Rafa já desenhou em
-# (35..36, 12) é a marquinha nº 1 (nível 1 = nada adicionado); as outras seguem o passo de
+# (35..36, 12) (no placeholder da torre: 36..37) é a marquinha nº 1 (nível 1 = nada adicionado); as outras seguem o passo de
 # 4px das cartas de status, centradas nela (nível 2 cobre a marquinha dele com a cor do fundo,
 # na camada Nível). Cor = cor da marquinha dele em (35,12).
 # Rodar: "$G" --headless --path . -s "$PWD/_dev/ferramentas-estruturas/cartas_niveis.gd"
@@ -12,12 +12,14 @@ extends SceneTree
 const Prop = preload("res://_dev/ferramentas-estruturas/propagar_edicao.gd")
 const Writer = preload("res://_dev/ferramentas-estruturas/aseprite_writer.gd")
 const DIR := "res://assets/Hud/shop/estrutura/"
-const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain"]
+const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain", "arrow_tower"]
+# A Torre de Flechas não tem .aseprite próprio: nasce do placeholder (camada Fundo).
+const PLACEHOLDER_PNG := DIR + "estrutura card placeholder.png"
 const LAYER_NAME := "Nível"
-const MARK_X := 35  # marquinha do Rafa: x35..36
+const MARK_XS := [35, 36]  # x da marquinha 2x1 do Rafa (35..36; no placeholder da torre 36..37)
 const PIP_Y := 12
 # x inicial (largura 2) dos traços ADICIONADOS por nível.
-const EXTRA_X := [[], [33, 37], [31, 39]]
+const EXTRA_DX := [[], [-2, 2], [-4, 4]]  # deslocamento (px) em relação à marquinha
 # No nível 2 a marquinha do Rafa (x35..36) é coberta na camada Nível com a cor de fundo.
 const COVER_LEVEL := 1
 # Efeitos de borda por nível: mesmas posições das cartas de status (iguais nas 4 linhas, ou seja
@@ -33,7 +35,13 @@ func _initialize() -> void:
 	var reader = Prop.new()
 	for id in IDS:
 		var path: String = DIR + id + ".aseprite"
-		var doc: Dictionary = reader.read_ase(path)
+		var doc: Dictionary
+		if id == "arrow_tower" and not FileAccess.file_exists(ProjectSettings.globalize_path(path)):
+			var ph := Image.load_from_file(ProjectSettings.globalize_path(PLACEHOLDER_PNG))
+			ph.convert(Image.FORMAT_RGBA8)
+			doc = {"width": ph.get_width(), "height": ph.get_height(), "layers": ["Fundo"], "frames": [[ph]]}
+		else:
+			doc = reader.read_ase(path)
 		if doc.is_empty():
 			print(id, ": ERRO ao ler")
 			continue
@@ -46,18 +54,23 @@ func _initialize() -> void:
 		for l in doc["frames"][0]:
 			if l != null:
 				base.blend_rect(l, Rect2i(0, 0, w, h), Vector2i.ZERO)
-		var c0 := base.get_pixel(MARK_X, PIP_Y)
-		var c1 := base.get_pixel(MARK_X + 1, PIP_Y)
-		if c0.a < 1.0 or c0 != c1 or base.get_pixel(MARK_X - 1, PIP_Y) == c0 or base.get_pixel(MARK_X + 2, PIP_Y) == c0:
-			print(id, ": SEM marquinha 2x1 em (35..36,12): ", c0.to_html(), " ", c1.to_html())
+		var mx := -1
+		for cand in MARK_XS:
+			var m0 := base.get_pixel(cand, PIP_Y)
+			if m0.a == 1.0 and m0 == base.get_pixel(cand + 1, PIP_Y) and base.get_pixel(cand - 1, PIP_Y) != m0 and base.get_pixel(cand + 2, PIP_Y) != m0:
+				mx = cand
+				break
+		if mx < 0:
+			print(id, ": SEM marquinha 2x1 em (35..36,12) nem (36..37,12)")
 			quit(1)
 			return
-		var fill := base.get_pixel(MARK_X - 1, PIP_Y)
-		if fill.a < 1.0 or fill != base.get_pixel(MARK_X + 2, PIP_Y):
-			print(id, ": fundo ao redor da marquinha nao e uniforme: ", fill.to_html(), " ", base.get_pixel(MARK_X + 2, PIP_Y).to_html())
+		var c0 := base.get_pixel(mx, PIP_Y)
+		var fill := base.get_pixel(mx - 1, PIP_Y)
+		if fill.a < 1.0 or fill != base.get_pixel(mx + 2, PIP_Y):
+			print(id, ": fundo ao redor da marquinha nao e uniforme: ", fill.to_html(), " ", base.get_pixel(mx + 2, PIP_Y).to_html())
 			quit(1)
 			return
-		print("%s: marquinha do Rafa #%s" % [id, c0.to_html(false)])
+		print("%s: marquinha em x%d..%d, cor #%s" % [id, mx, mx + 1, c0.to_html(false)])
 		var borders := _border_pixels(base, c0, id)
 		var layers: Array = doc["layers"].duplicate()
 		layers.append(LAYER_NAME)
@@ -73,12 +86,12 @@ func _initialize() -> void:
 			var pips := Image.create(w, h, false, Image.FORMAT_RGBA8)
 			if f == COVER_LEVEL:
 				for dx in 2:
-					pips.set_pixel(MARK_X + dx, PIP_Y, fill)
+					pips.set_pixel(mx + dx, PIP_Y, fill)
 			for p in borders[f]:
 				pips.set_pixel(p.x, p.y, c0)
-			for x0 in EXTRA_X[f]:
+			for ddx in EXTRA_DX[f]:
 				for dx in 2:
-					pips.set_pixel(x0 + dx, PIP_Y, c0)
+					pips.set_pixel(mx + ddx + dx, PIP_Y, c0)
 			row.append(pips)
 			flat.blend_rect(pips, Rect2i(0, 0, w, h), Vector2i.ZERO)
 			strip.blit_rect(flat, Rect2i(0, 0, w, h), Vector2i(f * w, 0))
