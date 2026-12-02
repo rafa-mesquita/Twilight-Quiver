@@ -37,7 +37,7 @@ Nível 2 = a estrutura de hoje. Nível 3 = mais forte + **extra** (em negrito).
 | Estrutura | Nível 1 | Nível 2 | Nível 3 |
 |---|---|---|---|
 | **Torre de Flechas** | só o lado esquerdo atira; 3s; 70% do dano; vida 200 | 2 lados; 3s; 80%; vida 300 | 2 lados; 2,2s; 90%; vida 400; **alcance 180→220** |
-| **Obelisco de Raio** | a cada 5s; 14 dano; 1 salto; vida 180 | 4s; 20; 2 saltos; vida 250 | 3s; 26; **3 saltos**; vida 320 |
+| **Obelisco de Raio** | a cada 4s; 14 dano; 1 salto; vida 180 | 3,2s; 20; 2 saltos; vida 250 | 2,4s; 26; **3 saltos**; vida 320 |
 | **Barricada de Espinhos** | vida 600; atrai a 120px; espinhos 5/s | 900; 160px; 8/s | 1300; 200px; 12/s; **espinhos deixam lento (−25%, 1s)** |
 | **Estandarte de Guerra** | aura 110px; +10% vel. ataque; +8% dano | 140px; +20%; +15% | 170px; +30%; +22%; **+15% vel. de movimento na aura** |
 | **Torre Glacial** | a cada 3s; 7 dano; lentidão 30%; congela no 4º acerto (1s) | 2,5s; 10; 40%; 3º acerto (1,5s) | 2s; 14; 50%; 3º acerto (2s); **atira em 2 alvos** |

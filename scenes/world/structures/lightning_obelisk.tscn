@@ -61,7 +61,7 @@ kill_effect_scene = ExtResource("8_kill")
 
 [node name="Shadow" type="Polygon2D" parent="."]
 position = Vector2(0, -6)
-scale = Vector2(1.1, 1.8)
+scale = Vector2(0.95, 1.55)
 color = Color(0, 0, 0, 0.32)
 polygon = PackedVector2Array(20, 0, 15, 3.5, 8, 4.2, 0, 5, -15.7, 3, -19.3, -1.5, -16, -4, 0, -5, 16, -4)
 
