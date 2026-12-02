@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c75wbevcxehb4"]
 
-[ext_resource type="Script" path="res://scripts/world/lightning_obelisk.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/estruturas/obelisco de raio.png" id="2_tex"]
-[ext_resource type="Texture2D" path="res://assets/estruturas/obelisco de raio quebrado.png" id="3_broken"]
-[ext_resource type="Script" path="res://scripts/world/tree_fade.gd" id="4_fade"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hp_bar.tscn" id="5_hpbar"]
+[ext_resource type="Script" uid="uid://tac15ophukmd" path="res://scripts/world/lightning_obelisk.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://lljf35ttestx" path="res://assets/estruturas/obelisco de raio.png" id="2_tex"]
+[ext_resource type="Texture2D" uid="uid://ci8l8chpgth5e" path="res://assets/estruturas/obelisco de raio quebrado.png" id="3_broken"]
+[ext_resource type="Script" uid="uid://c3p0eddeak72a" path="res://scripts/world/tree_fade.gd" id="4_fade"]
+[ext_resource type="PackedScene" uid="uid://c0fhcseis1qub" path="res://scenes/ui/hp_bar.tscn" id="5_hpbar"]
 [ext_resource type="PackedScene" path="res://scenes/effects/damage_effect.tscn" id="6_dmg"]
 [ext_resource type="PackedScene" path="res://scenes/effects/damage_number.tscn" id="7_dmgnum"]
 [ext_resource type="PackedScene" path="res://scenes/effects/kill_effect.tscn" id="8_kill"]
@@ -25,6 +25,14 @@ region = Rect2(128, 0, 64, 75)
 animations = [{
 "frames": [{
 "duration": 1.0,
+"texture": ExtResource("3_broken")
+}],
+"loop": false,
+"name": &"broken",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("A_0")
 }, {
 "duration": 1.0,
@@ -36,14 +44,6 @@ animations = [{
 "loop": true,
 "name": &"idle",
 "speed": 4.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("3_broken")
-}],
-"loop": false,
-"name": &"broken",
-"speed": 1.0
 }]
 
 [sub_resource type="RectangleShape2D" id="BodyShape"]
@@ -52,20 +52,20 @@ size = Vector2(30, 18)
 [sub_resource type="RectangleShape2D" id="FadeShape"]
 size = Vector2(34, 82)
 
-[node name="LightningObelisk" type="Node2D"]
+[node name="LightningObelisk" type="Node2D" unique_id=1037031026]
 script = ExtResource("1_script")
 max_hp = 250.0
 damage_effect_scene = ExtResource("6_dmg")
 damage_number_scene = ExtResource("7_dmgnum")
 kill_effect_scene = ExtResource("8_kill")
 
-[node name="Shadow" type="Polygon2D" parent="."]
+[node name="Shadow" type="Polygon2D" parent="." unique_id=656813616]
 position = Vector2(0, -6)
 scale = Vector2(0.95, 1.55)
 color = Color(0, 0, 0, 0.32)
-polygon = PackedVector2Array(20, 0, 15, 3.5, 8, 4.2, 0, 5, -15.7, 3, -19.3, -1.5, -16, -4, 0, -5, 16, -4)
+polygon = PackedVector2Array(23.157892, 0, 22.10526, 5.16129, 14.736841, 5.8064513, -1.0526315, 5.8064513, -23.157892, 4.516129, -22.10526, -1.2903225, -16, -4, 0, -5, 16, -4)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1812896762]
 texture_filter = 1
 scale = Vector2(1.15, 1.15)
 sprite_frames = SubResource("SF")
@@ -73,23 +73,23 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -38)
 
-[node name="Body" type="StaticBody2D" parent="."]
+[node name="Body" type="StaticBody2D" parent="." unique_id=2066570030]
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body" unique_id=526978434]
 position = Vector2(0, -9)
 shape = SubResource("BodyShape")
 
-[node name="FadeArea" type="Area2D" parent="."]
+[node name="FadeArea" type="Area2D" parent="." unique_id=1050227252]
 collision_layer = 0
 collision_mask = 5
 script = ExtResource("4_fade")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea" unique_id=995100956]
 position = Vector2(0, -43)
 shape = SubResource("FadeShape")
 
-[node name="HpBar" parent="." instance=ExtResource("5_hpbar")]
+[node name="HpBar" parent="." unique_id=1947468795 instance=ExtResource("5_hpbar")]
 position = Vector2(-8, -90)
 fg_color = Color(0.4627451, 0.654902, 0.29803923, 1)
