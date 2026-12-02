@@ -1029,6 +1029,8 @@ func _on_hit(body: Node) -> void:
 		_stick_in_body(body, stick_enemy_duration)
 	else:
 		# Superfície sólida sem take_damage (parede, tronco).
+		# Tronco de árvore: conta 1 tiro (quebra no 6º).
+		BreakableTree.notify_hit(body, global_position)
 		if is_stone:
 			_play_stone_impact(global_position)
 		else:

@@ -216,6 +216,9 @@ func _on_body_entered(body: Node) -> void:
 			# painel TAB sob "curse_ally" (somado entre todos os aliados profanos).
 			if is_ally_source and player != null and player.has_method("notify_damage_dealt_by_source"):
 				player.notify_damage_dealt_by_source(damage, "curse_ally")
+	else:
+		# Parede / tronco de árvore (conta 1 tiro, quebra no 6º).
+		BreakableTree.notify_hit(body, global_position)
 	_spawn_hit_effect()
 	_die()
 

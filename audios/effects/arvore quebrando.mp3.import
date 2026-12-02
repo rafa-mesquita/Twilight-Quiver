@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dqws7o64kmuah"
+path="res://.godot/imported/arvore quebrando.mp3-6f1bfb29af3c729a0e6df819ebfee39e.mp3str"
+
+[deps]
+
+source_file="res://audios/effects/arvore quebrando.mp3"
+dest_files=["res://.godot/imported/arvore quebrando.mp3-6f1bfb29af3c729a0e6df819ebfee39e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

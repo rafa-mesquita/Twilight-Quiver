@@ -2,7 +2,8 @@
 
 [ext_resource type="Texture2D" uid="uid://dulfs2plg2jvt" path="res://assets/props/arvore idle-Sheet.png" id="1_tex"]
 [ext_resource type="Script" uid="uid://c3p0eddeak72a" path="res://scripts/world/tree_fade.gd" id="2_fade"]
-[ext_resource type="Script" uid="uid://dyl8d0bx2t6sj" path="res://scripts/world/tree_anim.gd" id="3_treeanim"]
+[ext_resource type="Script" path="res://scripts/world/breakable_tree.gd" id="3_treeanim"]
+[ext_resource type="Texture2D" path="res://assets/props/arvore toco.png" id="4_toco"]
 
 [sub_resource type="AtlasTexture" id="A_trunk_0"]
 atlas = ExtResource("1_tex")
@@ -38,6 +39,14 @@ animations = [{
 "loop": true,
 "name": &"idle",
 "speed": 2.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_toco")
+}],
+"loop": false,
+"name": &"broken",
+"speed": 5.0
 }]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_qqs0k"]
