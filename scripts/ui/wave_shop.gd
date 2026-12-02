@@ -3694,8 +3694,48 @@ func _build_joker_chip(id: String, player: Node, hud: Node) -> Control:
 	overlay.visible = false
 	btn.add_child(overlay)
 	btn.pressed.connect(_on_joker_chip_clicked.bind(id))
+	# Hover: mostra o que o upgrade faz, com o nível que o coringa vai dar em destaque.
+	btn.mouse_entered.connect(_show_joker_chip_tooltip.bind(id, lvl, btn))
+	btn.mouse_exited.connect(_on_augment_unhovered)
 	_joker_chips.append({"id": id, "btn": btn, "overlay": overlay})
 	return btn
+
+
+# Tooltip dos chips do modal do coringa. Mesmo molde do tooltip das cartas: nível
+# que o coringa dá em verde, já comprados em cinza, futuros em azul. Status sem
+# teto (hp/dano/etc) mostram só a desc do próximo nível (não tem "MAX").
+func _show_joker_chip_tooltip(id: String, lvl: int, chip: Control) -> void:
+	_ensure_augment_tooltip()
+	# O tooltip mora no Root do shop, que fica apagado (alpha 0.35) com o modal
+	# aberto — enquanto o modal existe ele vai pro CanvasLayer, ao lado do modal.
+	if _augment_tooltip.get_parent() != self:
+		_augment_tooltip.reparent(self, false)
+	var target: int = lvl + 1
+	var header: String = "[b]%s[/b]  [color=#9fffa9]→ ★ %d[/color]" % [tr(_augment_title_for(id)), target]
+	var lines: Array[String] = []
+	if _max_level_for(id) == 0:
+		var d: String = _get_upgrade_desc(id, target)
+		if d != "":
+			lines.append("[color=#9fffa9]%s[/color]" % tr(d))
+	else:
+		var descs: Array = _get_upgrade_descs_array(id)
+		for i in descs.size():
+			var n: int = i + 1
+			var dt: String = tr(descs[i])
+			if n == target:
+				lines.append("[color=#9fffa9]LV %d ▸ %s[/color]" % [n, dt])
+			elif n <= lvl:
+				lines.append("[color=#6a5870]LV %d · %s[/color]" % [n, dt])
+			else:
+				lines.append("[color=#bfd4e8]LV %d · %s[/color]" % [n, dt])
+	var diamond_line: String = ""
+	var p := _get_player()
+	if p != null and p.has_method("get_diamond_upgrade_id") and id == p.get_diamond_upgrade_id():
+		var eff_d: String = tr(_diamond_desc_key(id)).trim_prefix("💎 ")
+		diamond_line = "[color=#9ad7ff]%s[/color]\n" % (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff_d)
+	_augment_tooltip_label.text = header + "\n" + diamond_line + "\n" + "\n".join(lines)
+	_augment_tooltip.visible = true
+	_position_card_tooltip(chip)
 
 
 func _on_joker_chip_clicked(id: String) -> void:
@@ -3747,6 +3787,11 @@ func _close_joker_modal_and_emit() -> void:
 	_joker_chips.clear()
 	_joker_confirm_btn = null
 	_joker_selected_id = ""
+	# Tooltip dos chips volta pro Root (onde os tooltips das cartas esperam achá-lo).
+	if _augment_tooltip != null and is_instance_valid(_augment_tooltip):
+		_augment_tooltip.visible = false
+		if root_panel != null and _augment_tooltip.get_parent() != root_panel:
+			_augment_tooltip.reparent(root_panel, false)
 	if root_panel != null:
 		root_panel.modulate = Color.WHITE
 	_maybe_finish_or_fire_choice()
