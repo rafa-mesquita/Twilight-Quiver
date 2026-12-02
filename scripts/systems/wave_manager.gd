@@ -1240,7 +1240,16 @@ func _cleanup_curse_allies() -> void:
 		return
 	# Tela "Wave X Limpa" + botão "Continuar". Aguarda o player clicar.
 	var hud := get_tree().get_first_node_in_group("hud")
-	if hud != null and hud.has_method("play_wave_cleared"):
+	if wave_number == boss_dual_wave and hud != null and hud.has_method("play_victory"):
+		# Venceu o mapa (wave 21, dual boss): mensagem de vitória com confete no
+		# lugar da "horda concluída". "Terminar aqui" encerra a run salvando tudo
+		# (o HUD troca de cena); "Continuar" segue o fluxo normal (loja, 22...).
+		var keep_playing: bool = await hud.play_victory()
+		if not keep_playing:
+			stopped = true
+			hud.end_run_to_menu()
+			return
+	elif hud != null and hud.has_method("play_wave_cleared"):
 		await hud.play_wave_cleared(wave_number)
 	if stopped:
 		return

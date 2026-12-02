@@ -27,6 +27,9 @@ const AMOUNT_PER_COLOR := 28
 
 var _emitters: Array[CPUParticles2D] = []
 var _confetti_texture: Texture2D = null
+# Comemoração pontual (ex: vitória da wave 21) — liga os confetes mesmo fora da
+# janela do aniversário. Ver set_celebrating().
+var _celebrating: bool = false
 
 
 func _ready() -> void:
@@ -47,11 +50,26 @@ func _ready() -> void:
 # e pra reagir quando o nick é setado pela primeira vez no main menu.
 # Gating: janela + nick alvo (eliyeolio), OU dev toggle ON.
 func refresh_active_state() -> void:
-	var active := BirthdayEvent.is_party_active_for_current_user()
+	var active := _celebrating or BirthdayEvent.is_party_active_for_current_user()
 	for p in _emitters:
 		if p == null:
 			continue
 		p.emitting = active
+
+
+# Liga/desliga a chuva de confete de comemoração (ex: mensagem de vitória da
+# wave 21). Ao ligar, restart() aplica o preprocess → a tela já começa cheia em
+# vez de esperar o confete descer do topo. Ao desligar, volta pro estado do
+# aniversário (continua se o evento estiver ativo).
+func set_celebrating(on: bool) -> void:
+	if on == _celebrating:
+		return
+	_celebrating = on
+	if on and not BirthdayEvent.is_party_active_for_current_user():
+		for p in _emitters:
+			if p != null:
+				p.restart()
+	refresh_active_state()
 
 
 # 4x2 pixel branco — cor real é multiplicada pelo CPUParticles2D.color. Pequeno

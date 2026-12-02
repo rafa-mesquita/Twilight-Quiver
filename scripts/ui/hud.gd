@@ -38,6 +38,7 @@ const _LEADERBOARD_CLIENT := preload("res://scripts/systems/leaderboard_client.g
 const _SCORE_CALC := preload("res://scripts/systems/score_calc.gd")
 const _PLAYER_PREVIEW_SCENE: PackedScene = preload("res://scenes/ui/player_preview.tscn")
 const _SETTINGS_PATH: String = "user://settings.cfg"
+const _VICTORY_OVERLAY_SCRIPT: GDScript = preload("res://scripts/ui/victory_overlay.gd")
 const _CONTROL_HINT_SCENE: PackedScene = preload("res://scenes/ui/control_hint.tscn")
 const _CONTROL_TEX_WASD: Texture2D = preload("res://assets/Hud/control_wasd.png")
 const _CONTROL_TEX_CLICK: Texture2D = preload("res://assets/Hud/control_click.png")
@@ -1335,6 +1336,36 @@ func play_wave_cleared(wave_number: int) -> void:
 	t2.tween_property(cleared_overlay, "modulate:a", 0.0, 0.4)
 	await t2.finished
 	cleared_overlay.visible = false
+
+
+# Mensagem de vitória do mapa (wave 21): overlay + chuva de confete (o mesmo do
+# aniversário, via Confetti.set_celebrating). Retorna true se o player escolheu
+# Continuar, false se escolheu Terminar aqui (quem chama encerra a run).
+func play_victory() -> bool:
+	var overlay: Control = _VICTORY_OVERLAY_SCRIPT.new()
+	overlay.modulate.a = 0.0
+	hud_frame.visible = false
+	add_child(overlay)
+	var confetti: Node = get_node_or_null("/root/Confetti")
+	if confetti != null and confetti.has_method("set_celebrating"):
+		confetti.set_celebrating(true)
+	var t := create_tween()
+	t.tween_property(overlay, "modulate:a", 1.0, 0.4)
+	var keep_playing: bool = await overlay.chosen
+	if confetti != null and confetti.has_method("set_celebrating"):
+		confetti.set_celebrating(false)
+	if keep_playing:
+		var t2 := create_tween()
+		t2.tween_property(overlay, "modulate:a", 0.0, 0.4)
+		await t2.finished
+	overlay.queue_free()
+	return keep_playing
+
+
+# "Terminar aqui" da vitória: encerra a run salvando tudo, igual ao "Voltar ao
+# Menu" da pausa (stats/unlocks, pétalas, score do leaderboard).
+func end_run_to_menu() -> void:
+	_quit_to_menu_with_save()
 
 
 func update_wave_progress(killed: int, total: int, wave_number: int) -> void:

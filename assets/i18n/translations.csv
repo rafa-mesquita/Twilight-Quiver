@@ -164,6 +164,10 @@ PLAYER_QUEST_RED_VELVET,Alcance a raid 10,Reach raid 10,Alcanza el raid 10,Attei
 HUD_DASH_READY,Pronto,Ready,Listo,Prêt
 HUD_RAID_INTRO,Raid %d,Raid %d,Raid %d,Raid %d
 HUD_WAVE_CLEARED,%d° horda concluída,Raid %d cleared,Raid %d completado,Raid %d terminé
+HUD_VICTORY_TITLE,PARABÉNS!,CONGRATULATIONS!,¡FELICIDADES!,FÉLICITATIONS !
+HUD_VICTORY_BODY,Você alcançou o topo e libertou os bosses controlados pelos magos.,You reached the top and freed the bosses controlled by the mages.,Llegaste a la cima y liberaste a los jefes controlados por los magos.,Vous avez atteint le sommet et libéré les boss contrôlés par les mages.
+HUD_VICTORY_QUESTION,Deseja continuar jogando?,Do you want to keep playing?,¿Quieres seguir jugando?,Voulez-vous continuer à jouer ?
+HUD_VICTORY_END,Terminar aqui,End here,Terminar aquí,Terminer ici
 HUD_DODGE_MISS,MISS,MISS,FALLÓ,RATÉ
 DMG_PANEL_TITLE,DANO NA WAVE,WAVE DAMAGE,DAÑO DEL RAID,DÉGÂTS DU RAID
 DMG_PANEL_TOTAL,Total: %d,Total: %d,Total: %d,Total : %d
