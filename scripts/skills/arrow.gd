@@ -278,6 +278,56 @@ func _ready() -> void:
 	# de perfuração/ricochete — flecha-pedra deve parecer pedra).
 	if is_stone:
 		_apply_stone_visuals()
+	_apply_elemental_glow()
+
+
+# Glow suave das flechas elementais que emitem luz (fogo, gelo, maldição, raio):
+# uma PointLight2D pequena, colorida. No crepúsculo do mapa 1 ela ilumina o chão
+# em volta da flecha. Pedra/maré/normal não brilham.
+const GLOW_COLORS: Dictionary = {
+	"fire": Color(1.0, 0.55, 0.2),
+	"ice": Color(0.55, 0.85, 1.0),
+	"curse": Color(0.72, 0.38, 1.0),
+	"chain": Color(1.0, 0.92, 0.4),
+}
+const GLOW_ENERGY: float = 0.75
+const GLOW_SCALE: float = 0.55
+static var _glow_texture: GradientTexture2D
+
+
+func _apply_elemental_glow() -> void:
+	if is_stone or is_tide:
+		return
+	var key: String = ""
+	if is_fire:
+		key = "fire"
+	elif is_ice:
+		key = "ice"
+	elif is_curse:
+		key = "curse"
+	elif is_chain:
+		key = "chain"
+	if key == "":
+		return
+	if _glow_texture == null:
+		var grad := Gradient.new()
+		grad.set_color(0, Color(1, 1, 1, 1))
+		grad.set_color(1, Color(1, 1, 1, 0))
+		grad.add_point(0.45, Color(1, 1, 1, 0.45))
+		_glow_texture = GradientTexture2D.new()
+		_glow_texture.gradient = grad
+		_glow_texture.width = 96
+		_glow_texture.height = 96
+		_glow_texture.fill = GradientTexture2D.FILL_RADIAL
+		_glow_texture.fill_from = Vector2(0.5, 0.5)
+		_glow_texture.fill_to = Vector2(1.0, 0.5)
+	var light := PointLight2D.new()
+	light.name = "ElementGlow"
+	light.texture = _glow_texture
+	light.texture_scale = GLOW_SCALE
+	light.color = GLOW_COLORS[key]
+	light.energy = GLOW_ENERGY
+	add_child(light)
 
 
 const PIERCING_BASE_SCALE: float = 1.1
@@ -1035,6 +1085,10 @@ func _stick_in_body(body: Node, visible_duration: float) -> void:
 
 func _begin_stick() -> void:
 	is_stuck = true
+	# Flecha cravada: o glow elemental fica bem mais fraco (brasa, não tocha).
+	var glow := get_node_or_null("ElementGlow") as PointLight2D
+	if glow != null:
+		glow.energy = GLOW_ENERGY * 0.35
 	set_deferred("monitoring", false)
 	if trail != null:
 		trail.clear_points()
