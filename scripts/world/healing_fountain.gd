@@ -1,85 +1,83 @@
 extends Structure
 
-# Fonte de Cura: poça de `heal_radius`. Só durante a wave (senão o player
-# encheria a vida parado entre waves). Carrega por HEAL_TICK segundos (relógio
-# verde em cima da fonte enchendo) e então solta um pulso de cura: o anel faz
-# uma onda e cura o player e aliados com heal() (ex: Claudio Druida) que estejam
-# dentro com HEAL_TICK segundos de cura de uma vez (mesma cura por segundo).
+# Fonte de Cura (carga + coleta): durante a wave ela carrega por `charge_time`
+# segundos (relógio verde em cima enchendo). Carregada, a cura fica esperando:
+# quando o player está dentro do raio — parado ou só passando — e ferido, ele
+# recebe `heal_amount` de uma vez (onda no anel + som) e o cooldown recomeça.
+# Com a vida cheia a carga não é gasta. Só o player pega a cura.
 
-@export var heal_radius: float = 70.0
-@export var player_heal_per_second: float = 2.0
-@export var ally_heal_per_second: float = 4.0
-# Som de cura (baixinho): só toca quando o player estava ferido e foi curado.
+@export var heal_radius: float = 260.0
+@export var heal_amount: float = 40.0
+@export var charge_time: float = 8.0
+# Som de cura (baixinho), toca quando o player pega a carga.
 @export var heal_sound: AudioStream
 @export var heal_sound_volume_db: float = -16.0
 
-const HEAL_TICK: float = 3.0
-
 @onready var area_ring: Node2D = $AreaRing
-# Partículas verdes subindo da bacia (sinal de cura); param no escombro.
+# Partículas verdes subindo da bacia; ficam mais fortes com a cura carregada.
 @onready var heal_particles: CPUParticles2D = $HealParticles
-# Relógio "pizza" (mesmo do Pai do Verde) enchendo até o próximo pulso de cura.
+# Relógio "pizza" (mesmo do Pai do Verde) enchendo até a cura ficar pronta.
 @onready var charge_clock: Node2D = $ChargeClock
 
-var _tick: float = 0.0
-# Nível 3: a poça também cura as outras estruturas (a fonte não cura a si mesma).
-var structure_heal_per_second: float = 0.0
+var _charge: float = 0.0
+var _base_particle_amount: int = 0
+
+
+func _ready() -> void:
+	super._ready()
+	_base_particle_amount = heal_particles.amount
 
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 150.0, "heal_radius": 65.0, "player_heal_per_second": 1.0, "ally_heal_per_second": 2.0, "structure_heal_per_second": 0.0},
-		{"max_hp": 200.0, "heal_radius": 80.0, "player_heal_per_second": 2.0, "ally_heal_per_second": 4.0, "structure_heal_per_second": 0.0},
-		{"max_hp": 260.0, "heal_radius": 95.0, "player_heal_per_second": 3.0, "ally_heal_per_second": 6.0, "structure_heal_per_second": 10.0},
+		{"max_hp": 150.0, "heal_radius": 200.0, "heal_amount": 25.0, "charge_time": 10.0},
+		{"max_hp": 200.0, "heal_radius": 260.0, "heal_amount": 40.0, "charge_time": 8.0},
+		{"max_hp": 260.0, "heal_radius": 300.0, "heal_amount": 80.0, "charge_time": 5.0},
 	]
 
 
 func _apply_level(stats: Dictionary) -> void:
 	heal_radius = float(stats["heal_radius"])
-	player_heal_per_second = float(stats["player_heal_per_second"])
-	ally_heal_per_second = float(stats["ally_heal_per_second"])
-	structure_heal_per_second = float(stats["structure_heal_per_second"])
+	heal_amount = float(stats["heal_amount"])
+	charge_time = float(stats["charge_time"])
 	area_ring.set_radius(heal_radius)
 
 
+func is_charged() -> bool:
+	return _charge >= charge_time
+
+
 func _structure_process(delta: float) -> void:
-	if not _wave_active():
-		_tick = 0.0
-		charge_clock.visible = false
-		return
-	_tick += delta
-	while _tick >= HEAL_TICK:
-		_tick -= HEAL_TICK
-		_heal_inside()
-		area_ring.pulse()
-	charge_clock.visible = true
-	charge_clock.set_ratio(_tick / HEAL_TICK)
+	# Carrega só durante a wave; a carga pronta fica guardada entre waves.
+	if _wave_active() and not is_charged():
+		_charge = minf(_charge + delta, charge_time)
+	if is_charged():
+		_try_give_heal()
+	charge_clock.visible = _wave_active() or is_charged()
+	charge_clock.set_ratio(_charge / maxf(charge_time, 0.01))
+	_set_charged_look(is_charged())
 
 
-func _heal_inside() -> void:
+func _try_give_heal() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Node2D
-	if p != null and not ("is_dead" in p and bool(p.is_dead)) and _inside(p) and p.has_method("heal"):
-		var wounded: bool = "hp" in p and "max_hp" in p and float(p.hp) < float(p.max_hp)
-		p.heal(player_heal_per_second * HEAL_TICK)
-		if wounded:
-			_play_sound(heal_sound, heal_sound_volume_db)
-	for a in get_tree().get_nodes_in_group("ally"):
-		if a == self or not (a is Node2D) or a.is_in_group("structure") or not a.has_method("heal"):
-			continue
-		if _inside(a):
-			a.heal(ally_heal_per_second * HEAL_TICK)
-	if structure_heal_per_second > 0.0:
-		for s in get_tree().get_nodes_in_group("structure"):
-			if s == self or not (s is Node2D) or not s.has_method("heal"):
-				continue
-			if "is_dead" in s and bool(s.is_dead):
-				continue
-			if _inside(s):
-				s.heal(structure_heal_per_second * HEAL_TICK)
+	if p == null or ("is_dead" in p and bool(p.is_dead)) or not p.has_method("heal"):
+		return
+	if p.global_position.distance_to(global_position) > heal_radius:
+		return
+	# Vida cheia: não desperdiça a carga.
+	if "hp" in p and "max_hp" in p and float(p.hp) >= float(p.max_hp):
+		return
+	p.heal(heal_amount)
+	_play_sound(heal_sound, heal_sound_volume_db)
+	area_ring.pulse()
+	_charge = 0.0
 
 
-func _inside(n: Node2D) -> bool:
-	return n.global_position.distance_to(global_position) <= heal_radius
+# Carregada: mais partículas subindo (sinal visual de "cura pronta").
+func _set_charged_look(charged: bool) -> void:
+	var want: int = _base_particle_amount * 2 if charged else _base_particle_amount
+	if heal_particles.amount != want and _base_particle_amount > 0:
+		heal_particles.amount = want
 
 
 func _wave_active() -> bool:
@@ -91,7 +89,7 @@ func _on_destroyed() -> void:
 	area_ring.set_active(false)
 	heal_particles.emitting = false
 	charge_clock.visible = false
-	_tick = 0.0
+	_charge = 0.0
 
 
 func _on_revived() -> void:

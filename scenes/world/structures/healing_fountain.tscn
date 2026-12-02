@@ -65,7 +65,7 @@ heal_sound = ExtResource("10_heal_sfx")
 
 [node name="AreaRing" type="Node2D" parent="."]
 script = ExtResource("9_ring")
-radius = 80.0
+radius = 260.0
 color = Color(0.48, 0.92, 0.52, 0.4)
 
 [node name="Shadow" type="Polygon2D" parent="."]
