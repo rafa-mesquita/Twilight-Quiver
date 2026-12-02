@@ -2297,9 +2297,17 @@ func _refresh_button_states() -> void:
 		var slot: Dictionary = upg_slots[i]
 		var price: int = int(slot.get("price", 0))
 		var is_selected: bool = i in _selected_upgrade_idxs
-		var blocked: bool = _is_elemental_blocked_by_selection(slot.get("id", ""))
+		var slot_id: String = slot.get("id", "")
+		# Mesmas travas do _buy_upgrade (grupo elemental + Roleta x elemental/Joker).
+		var blocked: bool = _is_elemental_blocked_by_selection(slot_id) \
+			or _roulette_conflicts_with_selection(slot_id)
 		var can_select: bool = not limit_reached and available_gold >= price and not blocked
 		_apply_card_state(upg_cards[i], slot, is_selected, can_select or is_selected)
+		if max_upgrades_this_round >= 2:
+			_set_bonus_glow(upg_cards[i], upgrade_card_glows(max_upgrades_this_round,
+				_selected_upgrade_idxs.size(), bool(slot.get("available", false)),
+				available_gold >= price, blocked, is_selected))
+	_refresh_bonus_counter()
 
 
 func _apply_card_state(card: Control, slot: Dictionary, is_selected: bool, can_buy: bool) -> void:
@@ -2696,7 +2704,36 @@ func _play_next_wave_sound() -> void:
 	p.finished.connect(p.queue_free)
 
 
-# ---------- Bonus +1 upgrade label ----------
+# ---------- Compra extra de upgrade (contador + brilho nos cards) ----------
+# Rodadas com max_upgrades_this_round >= 2: o título UPGRADES ganha losangos
+# (◆ ◆ 2 COMPRAS → ◆ ◇ 1 RESTANTE → ◇ ◇ COMPLETO) e os cards que ainda dá pra
+# pegar ganham contorno dourado pulsando + selo "+1".
+
+const BONUS_GOLD: Color = Color(1.0, 0.85, 0.3, 1.0)
+const BONUS_GOLD_DIM: Color = Color(1.0, 0.85, 0.3, 0.25)
+const BONUS_PIP_SIZE: float = 16.0
+
+# Quantas compras de upgrade ainda restam nesta loja.
+static func bonus_picks_left(max_picks: int, selected: int) -> int:
+	return clampi(max_picks - selected, 0, max_picks)
+
+
+# Texto do contador, já traduzido.
+static func bonus_counter_text(left: int) -> String:
+	if left >= 2:
+		return TranslationServer.translate("SHOP_BONUS_PICKS_FMT") % left
+	if left == 1:
+		return TranslationServer.translate("SHOP_BONUS_PICK_LEFT")
+	return TranslationServer.translate("SHOP_BONUS_PICKS_DONE")
+
+
+# Card de upgrade brilha só se a loja tem compra extra, ainda sobra compra e o
+# card dá pra pegar agora (disponível, ouro, sem bloqueio, não escolhido).
+static func upgrade_card_glows(max_picks: int, selected_count: int, available: bool,
+		affordable: bool, blocked: bool, is_selected: bool) -> bool:
+	return max_picks >= 2 and selected_count < max_picks and available \
+		and affordable and not blocked and not is_selected
+
 
 func _setup_bonus_label() -> void:
 	if max_upgrades_this_round <= 1:
@@ -2704,20 +2741,113 @@ func _setup_bonus_label() -> void:
 	var upg_header: Label = $Root/UpgHeader
 	if upg_header == null:
 		return
-	var bonus := Label.new()
-	bonus.name = "BonusUpgradeLabel"
-	bonus.text = "SHOP_BONUS_PLUS_ONE"
+	var counter := HBoxContainer.new()
+	counter.name = "BonusPickCounter"
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.add_theme_constant_override("separation", 14)
+	counter.position = Vector2(300, 0)
+	counter.size = Vector2(320, 40)
+	counter.alignment = BoxContainer.ALIGNMENT_BEGIN
+	for i in max_upgrades_this_round:
+		# Holder do tamanho do losango; o losango gira dentro dele.
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(BONUS_PIP_SIZE + 6.0, 40)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pip := ColorRect.new()
+		pip.name = "Pip%d" % i
+		pip.color = BONUS_GOLD
+		pip.size = Vector2(BONUS_PIP_SIZE, BONUS_PIP_SIZE)
+		pip.pivot_offset = pip.size * 0.5
+		pip.position = Vector2(3.0, 20.0 - BONUS_PIP_SIZE * 0.5)
+		pip.rotation = PI / 4.0
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.set_meta("lit", true)
+		holder.add_child(pip)
+		counter.add_child(holder)
+	var text := Label.new()
+	text.name = "PickText"
+	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var at01_font: Font = load("res://font/Silver.ttf")
 	if at01_font != null:
-		bonus.add_theme_font_override("font", at01_font)
-	bonus.add_theme_font_size_override("font_size", 25)
-	bonus.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 1.0))
-	bonus.position = Vector2(720, 4)
-	bonus.size = Vector2(200, 40)
-	upg_header.add_child(bonus)
-	var tw := bonus.create_tween().set_loops()
-	tw.tween_property(bonus, "modulate:a", 0.55, 0.6)
-	tw.tween_property(bonus, "modulate:a", 1.0, 0.6)
+		text.add_theme_font_override("font", at01_font)
+	text.add_theme_font_size_override("font_size", 38)
+	text.add_theme_color_override("font_color", BONUS_GOLD)
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.custom_minimum_size = Vector2(0, 40)
+	counter.add_child(text)
+	upg_header.add_child(counter)
+	_refresh_bonus_counter()
+
+
+# Contorno dourado pulsando + selo "+1" no card (criados uma vez, por cima de tudo).
+func _ensure_bonus_glow(card: Control) -> void:
+	if card.get_node_or_null("BonusGlow") != null:
+		return
+	var glow := Panel.new()
+	glow.name = "BonusGlow"
+	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 0.85, 0.3, 0.06)
+	sb.border_color = BONUS_GOLD
+	sb.set_border_width_all(4)
+	sb.anti_aliasing = false
+	glow.add_theme_stylebox_override("panel", sb)
+	glow.visible = false
+	card.add_child(glow)
+	var tw := glow.create_tween().set_loops()
+	tw.tween_property(glow, "modulate:a", 0.35, 0.6)
+	tw.tween_property(glow, "modulate:a", 0.9, 0.6)
+	var badge := Label.new()
+	badge.name = "BonusBadge"
+	badge.text = "+1"
+	badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var font: Font = load("res://font/Silver.ttf")
+	if font != null:
+		badge.add_theme_font_override("font", font)
+	badge.add_theme_font_size_override("font_size", 46)
+	badge.add_theme_color_override("font_color", BONUS_GOLD)
+	# Sombra num subtom dourado escuro (nada de preto).
+	badge.add_theme_color_override("font_shadow_color", Color(0.3, 0.18, 0.02, 1.0))
+	badge.add_theme_constant_override("shadow_offset_x", 2)
+	badge.add_theme_constant_override("shadow_offset_y", 2)
+	badge.position = Vector2(card.size.x - 52.0, -4.0)
+	badge.visible = false
+	card.add_child(badge)
+
+
+func _set_bonus_glow(card: Control, on: bool) -> void:
+	_ensure_bonus_glow(card)
+	card.get_node("BonusGlow").visible = on
+	card.get_node("BonusBadge").visible = on
+
+
+func _refresh_bonus_counter() -> void:
+	var counter: Node = get_node_or_null("Root/UpgHeader/BonusPickCounter")
+	if counter == null:
+		return
+	var left: int = bonus_picks_left(max_upgrades_this_round, _selected_upgrade_idxs.size())
+	var text: Label = counter.get_node_or_null("PickText") as Label
+	if text != null:
+		text.text = bonus_counter_text(left)
+		text.modulate.a = 0.5 if left == 0 else 1.0
+	for i in max_upgrades_this_round:
+		var pip: ColorRect = counter.find_child("Pip%d" % i, true, false) as ColorRect
+		if pip == null:
+			continue
+		var lit: bool = i < left
+		var was_lit: bool = bool(pip.get_meta("lit", true))
+		pip.set_meta("lit", lit)
+		if lit == was_lit:
+			continue
+		pip.color = BONUS_GOLD if lit else BONUS_GOLD_DIM
+		# Flash rápido na troca (apagar ou reacender).
+		pip.scale = Vector2.ONE * 1.6
+		pip.modulate = Color(1.6, 1.5, 1.2, 1.0)
+		var tw := pip.create_tween().set_parallel()
+		tw.tween_property(pip, "scale", Vector2.ONE, 0.2)
+		tw.tween_property(pip, "modulate", Color.WHITE, 0.2)
 
 
 # ---------- Global Reroll ----------
@@ -4072,6 +4202,10 @@ func _ensure_augment_tooltip() -> void:
 	_augment_tooltip_label.add_theme_font_size_override("bold_font_size", 28)
 	_augment_tooltip_label.add_theme_color_override("default_color", Color(0.92, 0.86, 1.0, 1.0))
 	_augment_tooltip_label.custom_minimum_size = Vector2(348, 0)
+	# Tooltip é só informativo: o RichTextLabel (STOP por padrão) não pode pegar o
+	# mouse. Senão, quando o tooltip cai por cima de um botão (clamp na borda da
+	# tela, hover rápido entre chips), o botão "Vender" só pega no pixel exato.
+	_augment_tooltip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_augment_tooltip.add_child(_augment_tooltip_label)
 	root_panel.add_child(_augment_tooltip)
 

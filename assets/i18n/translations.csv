@@ -308,6 +308,9 @@ SHOP_STAT_ARMOR,Armadura,Armor,Armadura,Armure
 SHOP_STAT_DODGE,Esquiva,Dodge,Evasión,Esquive
 SHOP_STAT_CDR,Recarga,Cooldown,Recarga,Recharge
 SHOP_BONUS_PLUS_ONE,BÔNUS +1!,BONUS +1!,¡BONUS +1!,BONUS +1 !
+SHOP_BONUS_PICKS_FMT,%d COMPRAS,%d PICKS,%d COMPRAS,%d ACHATS
+SHOP_BONUS_PICK_LEFT,1 RESTANTE,1 LEFT,1 RESTANTE,1 RESTANT
+SHOP_BONUS_PICKS_DONE,COMPLETO,DONE,COMPLETO,TERMINÉ
 SHOP_JOKER_NAME,Último Desejo,Last Wish,Último Deseo,Dernier Souhait
 SHOP_UPG_ELEMENTAL_ROULETTE,Roleta Elemental,Elemental Roulette,Ruleta Elemental,Roulette Élémentaire
 SHOP_ELEMENTAL_ROULETTE_DESC,Troca seu elemental Nv 3 por um elemental Nv 4 aleatório (outro diferente),Swap your Lv 3 elemental for a random Lv 4 elemental (a different one),Cambia tu elemental Nv 3 por un elemental Nv 4 aleatorio (otro distinto),Échange ton élémentaire Niv 3 contre un élémentaire Niv 4 aléatoire (un autre)
