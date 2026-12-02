@@ -35,6 +35,8 @@ var chain_dmg_pct: float = 0.0
 # late game). Ricochete clona a flecha em nova instância (com flag zerada),
 # então cada bounce mantém a possibilidade de procar uma vez.
 var _chain_proc_used: bool = false
+# Bônus fixo de raio no 1º alvo da flecha (Cadeia de Raios), uma vez por flecha.
+var _chain_first_bonus_used: bool = false
 # Chance [0..1] de cadeiar num alvo adicional além dos `chain_count` garantidos
 # (usado no lv2 da cadeia, que tem 30% de chance de pegar um 3º inimigo).
 var chain_bonus_chance: float = 0.0
@@ -166,6 +168,7 @@ var _fire_trail_last_pos: Vector2 = Vector2.ZERO
 var _fire_trail_initialized: bool = false
 var _fire_trail_delay_remaining: float = FIRE_TRAIL_START_DELAY
 const CHAIN_RADIUS: float = 85.0
+const CHAIN_FIRST_TARGET_BONUS: float = 5.0
 # Faísca + som da cadeia agora vivem no util compartilhado ChainVfx (reusado pelo
 # raio automático do L2 no player.gd). Throttle do som é global lá dentro.
 # Mesmo problema no splash da Fúria da Maré: multi-arrow estoura várias bolhas
@@ -1482,12 +1485,27 @@ func _spawn_ricochet_clone(target: Node2D, hops: int, splits: int) -> void:
 		clone.set_direction(d)
 
 
+func _apply_chain_first_target_bonus(target: Node) -> void:
+	if _chain_first_bonus_used or not is_instance_valid(target) or not target.has_method("take_damage"):
+		return
+	_chain_first_bonus_used = true
+	if target.is_in_group("boss_shielded"):
+		return
+	if "hp" in target and float(target.hp) <= 0.0:
+		return
+	target.take_damage(CHAIN_FIRST_TARGET_BONUS)
+	_notify_player_dmg_kill(CHAIN_FIRST_TARGET_BONUS, "chain_lightning", true, target)
+
+
 func _proc_chain_lightning(origin: Node) -> void:
 	# Procca quando flecha do player acerta inimigo. Encontra os N inimigos mais
 	# próximos no raio, dá dano % e desenha raios. Combos: cada flecha de uma
 	# volley multi-arrow procca seu próprio chain (audio é throttled).
 	if chain_count <= 0 or chain_dmg_pct <= 0.0:
 		return
+	# Bônus fixo no 1º alvo da flecha, mesmo se a cadeia não disparar (alvo sozinho,
+	# gate do L1): deixa o raio útil contra alvos únicos.
+	_apply_chain_first_target_bonus(origin)
 	# Uma cadeia por flecha — pierces seguintes não procam.
 	if _chain_proc_used:
 		return
