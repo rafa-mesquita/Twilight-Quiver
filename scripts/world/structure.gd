@@ -108,6 +108,10 @@ func _apply_level_table() -> void:
 # Sobe/define o nível: aplica a tabela e cura cheio. No escombro, reconstrói.
 func set_level(n: int) -> void:
 	level = clampi(n, 1, MAX_LEVEL)
+	# Antes do _ready os @onready das subclasses ainda são null: só guarda o nível,
+	# o _ready aplica a tabela.
+	if not is_node_ready():
+		return
 	_apply_level_table()
 	if is_dead:
 		revive()

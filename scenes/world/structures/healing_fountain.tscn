@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/kill_effect.tscn" id="8_kill"]
 [ext_resource type="Script" path="res://scripts/world/structure_area_ring.gd" id="9_ring"]
 [ext_resource type="AudioStream" path="res://audios/effects/healing.mp3" id="10_heal_sfx"]
+[ext_resource type="Script" path="res://scripts/ui/run_clock.gd" id="11_clock"]
 
 [sub_resource type="AtlasTexture" id="A_0"]
 atlas = ExtResource("2_tex")
@@ -47,6 +48,10 @@ animations = [{
 "speed": 1.0
 }]
 
+[sub_resource type="Gradient" id="HealGradient"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(0.55, 1, 0.5, 0, 0.6, 1, 0.55, 1, 0.3, 0.85, 0.35, 0)
+
 [sub_resource type="RectangleShape2D" id="BodyShape"]
 size = Vector2(26, 12)
 
@@ -60,8 +65,8 @@ heal_sound = ExtResource("10_heal_sfx")
 
 [node name="AreaRing" type="Node2D" parent="."]
 script = ExtResource("9_ring")
-radius = 70.0
-color = Color(0.65, 0.86, 1, 0.45)
+radius = 80.0
+color = Color(0.48, 0.92, 0.52, 0.4)
 
 [node name="Shadow" type="Polygon2D" parent="."]
 position = Vector2(0, -6)
@@ -77,6 +82,21 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -38)
 
+[node name="HealParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -22)
+amount = 14
+lifetime = 1.6
+emission_shape = 3
+emission_rect_extents = Vector2(22, 5)
+direction = Vector2(0, -1)
+spread = 15.0
+gravity = Vector2(0, -6)
+initial_velocity_min = 10.0
+initial_velocity_max = 22.0
+scale_amount_min = 2.0
+scale_amount_max = 3.0
+color_ramp = SubResource("HealGradient")
+
 [node name="Body" type="StaticBody2D" parent="."]
 collision_layer = 2
 collision_mask = 0
@@ -88,3 +108,8 @@ shape = SubResource("BodyShape")
 [node name="HpBar" parent="." instance=ExtResource("5_hpbar")]
 position = Vector2(-8, -62)
 fg_color = Color(0.4627451, 0.654902, 0.29803923, 1)
+
+[node name="ChargeClock" type="Node2D" parent="."]
+visible = false
+position = Vector2(0, -70)
+script = ExtResource("11_clock")

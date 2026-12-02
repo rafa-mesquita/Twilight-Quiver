@@ -1,8 +1,10 @@
 extends Structure
 
 # Fonte de Cura: poça de `heal_radius`. Só durante a wave (senão o player
-# encheria a vida parado entre waves): cura o player e aliados com heal()
-# (ex: Claudio Druida) que estejam dentro, a cada HEAL_TICK.
+# encheria a vida parado entre waves). Carrega por HEAL_TICK segundos (relógio
+# verde em cima da fonte enchendo) e então solta um pulso de cura: o anel faz
+# uma onda e cura o player e aliados com heal() (ex: Claudio Druida) que estejam
+# dentro com HEAL_TICK segundos de cura de uma vez (mesma cura por segundo).
 
 @export var heal_radius: float = 70.0
 @export var player_heal_per_second: float = 2.0
@@ -11,9 +13,13 @@ extends Structure
 @export var heal_sound: AudioStream
 @export var heal_sound_volume_db: float = -16.0
 
-const HEAL_TICK: float = 1.0
+const HEAL_TICK: float = 3.0
 
 @onready var area_ring: Node2D = $AreaRing
+# Partículas verdes subindo da bacia (sinal de cura); param no escombro.
+@onready var heal_particles: CPUParticles2D = $HealParticles
+# Relógio "pizza" (mesmo do Pai do Verde) enchendo até o próximo pulso de cura.
+@onready var charge_clock: Node2D = $ChargeClock
 
 var _tick: float = 0.0
 # Nível 3: a poça também cura as outras estruturas (a fonte não cura a si mesma).
@@ -22,9 +28,9 @@ var structure_heal_per_second: float = 0.0
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 150.0, "heal_radius": 55.0, "player_heal_per_second": 1.0, "ally_heal_per_second": 2.0, "structure_heal_per_second": 0.0},
-		{"max_hp": 200.0, "heal_radius": 70.0, "player_heal_per_second": 2.0, "ally_heal_per_second": 4.0, "structure_heal_per_second": 0.0},
-		{"max_hp": 260.0, "heal_radius": 85.0, "player_heal_per_second": 3.0, "ally_heal_per_second": 6.0, "structure_heal_per_second": 10.0},
+		{"max_hp": 150.0, "heal_radius": 65.0, "player_heal_per_second": 1.0, "ally_heal_per_second": 2.0, "structure_heal_per_second": 0.0},
+		{"max_hp": 200.0, "heal_radius": 80.0, "player_heal_per_second": 2.0, "ally_heal_per_second": 4.0, "structure_heal_per_second": 0.0},
+		{"max_hp": 260.0, "heal_radius": 95.0, "player_heal_per_second": 3.0, "ally_heal_per_second": 6.0, "structure_heal_per_second": 10.0},
 	]
 
 
@@ -39,11 +45,15 @@ func _apply_level(stats: Dictionary) -> void:
 func _structure_process(delta: float) -> void:
 	if not _wave_active():
 		_tick = 0.0
+		charge_clock.visible = false
 		return
 	_tick += delta
 	while _tick >= HEAL_TICK:
 		_tick -= HEAL_TICK
 		_heal_inside()
+		area_ring.pulse()
+	charge_clock.visible = true
+	charge_clock.set_ratio(_tick / HEAL_TICK)
 
 
 func _heal_inside() -> void:
@@ -79,7 +89,11 @@ func _wave_active() -> bool:
 
 func _on_destroyed() -> void:
 	area_ring.set_active(false)
+	heal_particles.emitting = false
+	charge_clock.visible = false
+	_tick = 0.0
 
 
 func _on_revived() -> void:
 	area_ring.set_active(true)
+	heal_particles.emitting = true
