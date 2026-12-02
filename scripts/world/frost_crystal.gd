@@ -1,12 +1,15 @@
 extends Node2D
 
-# Cristal da Torre Glacial: persegue o alvo e, ao acertar, dá dano + lentidão.
-# A cada `freeze_hits` acertos no mesmo inimigo dentro de `freeze_window`
-# segundos, congela (FreezeDebuff sem DoT). cc_immune: só a lentidão (o próprio
-# SlowDebuff/FreezeDebuff se descartam em cc_immune).
+# Cristal da Torre Glacial: persegue o alvo e, ao acertar, dá pouco dano (a
+# Glacial é utilidade, não dano) + lentidão no alvo + uma área de chão nevado
+# que deixa lento quem passar (a mesma IceSlowArea da Flecha de Gelo nível 2,
+# com a lentidão do nível da torre). A cada `freeze_hits` acertos no mesmo
+# inimigo dentro de `freeze_window` segundos, congela (FreezeDebuff sem DoT).
+# cc_immune: só a lentidão (o próprio SlowDebuff/FreezeDebuff se descartam em
+# cc_immune).
 
 @export var speed: float = 260.0
-@export var damage: float = 10.0
+@export var damage: float = 3.0
 @export var slow_factor: float = 0.6  # 0.6 = 40% de lentidão
 @export var slow_duration: float = 2.0
 @export var freeze_hits: int = 3
@@ -15,6 +18,9 @@ extends Node2D
 @export var max_lifetime: float = 3.0
 
 const SOURCE_ID: String = "frost_tower"
+# Chão nevado no ponto do acerto: mesma cena/duração da Flecha de Gelo nv2.
+const SLOW_AREA_SCENE: PackedScene = preload("res://scenes/skills/ice_slow_area.tscn")
+const SLOW_AREA_LIFETIME: float = 3.5
 const META_HITS: StringName = &"frost_tower_hits"
 # Y-sort: a raiz anda no CHÃO (rumo ao chão do alvo); só o sprite sobe. A altura
 # do visual desce da ponta da torre até o corpo do alvo ao longo do voo.
@@ -69,7 +75,18 @@ func _hit() -> void:
 		if is_instance_valid(target):
 			_apply_slow(target)
 			_register_hit(target)
+		_spawn_slow_area()
 	queue_free()
+
+
+func _spawn_slow_area() -> void:
+	var area: Node = SLOW_AREA_SCENE.instantiate()
+	area.is_enemy_source = false  # lentidão pega inimigos, não o player
+	area.slow_multiplier = slow_factor
+	area.lifetime = SLOW_AREA_LIFETIME
+	var world: Node = get_tree().get_first_node_in_group("world")
+	(world if world != null else get_parent()).add_child(area)
+	(area as Node2D).global_position = global_position
 
 
 func _apply_slow(t: Node) -> void:

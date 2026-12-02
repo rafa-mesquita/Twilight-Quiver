@@ -46,7 +46,12 @@ func _initialize() -> void:
 		c.target = e
 		world.add_child(c)
 		c._hit()
-	check(is_equal_approx(e.taken, 20.0), "2 cristais = 20 de dano")
+	check(is_equal_approx(e.taken, 6.0), "2 cristais = 6 de dano (pouco dano, foco no slow)")
+	var areas: Array = []
+	for ch in world.get_children():
+		if ch.get_script() != null and String(ch.get_script().resource_path).ends_with("ice_slow_area.gd"):
+			areas.append(ch)
+	check(areas.size() == 2 and not areas[0].is_enemy_source and is_equal_approx(areas[0].slow_multiplier, 0.6), "cada acerto deixa lentidao no chao (area da Flecha de Gelo nv2)")
 	check(has_child_of(e, SlowDebuff), "aplica lentidao")
 	check(not has_child_of(e, FreezeDebuff), "2 acertos ainda nao congelam")
 	var c3: Node2D = crystal_scene.instantiate()
@@ -102,7 +107,7 @@ func _initialize() -> void:
 		cr.queue_free()
 	await process_frame
 	tower.set_level(3)
-	check(tower.crystal_damage == 14.0 and tower.targets == 2, "L3: dano 14, 2 alvos")
+	check(tower.crystal_damage == 4.0 and tower.targets == 2, "L3: dano 4, 2 alvos")
 	make_enemy(world, Vector2(100, 0))
 	tower._cd = 0.0
 	tower._structure_process(0.016)
@@ -115,5 +120,5 @@ func _initialize() -> void:
 	tower._structure_process(0.016)
 	var cs: Array = crystals(world)
 	check(cs.size() == 2, "L3 com 2 inimigos: 2 cristais")
-	check(cs.size() == 2 and cs[0].target != cs[1].target and is_equal_approx(cs[0].damage, 14.0), "alvos diferentes, dano 14")
+	check(cs.size() == 2 and cs[0].target != cs[1].target and is_equal_approx(cs[0].damage, 4.0), "alvos diferentes, dano 4")
 	quit(1 if failures > 0 else 0)

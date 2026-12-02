@@ -40,8 +40,8 @@ Nível 2 = a estrutura de hoje. Nível 3 = mais forte + **extra** (em negrito).
 | **Obelisco de Raio** | a cada 4s; 14 dano; 1 salto; vida 180 | 3,2s; 20; 2 saltos; vida 250 | 2,4s; 26; **3 saltos**; vida 320 |
 | **Barricada de Espinhos** | vida 500; atrai a 120px; espinhos 5/s | 750; 160px; 8/s | 1100; 200px; 12/s; **espinhos deixam lento (−25%, 1s)** |
 | **Estandarte de Guerra** | aura 110px; +10% vel. ataque; +8% dano | 140px; +20%; +15% | 170px; +30%; +22%; **+15% vel. de movimento na aura** |
-| **Torre Glacial** | a cada 3s; 7 dano; lentidão 30%; congela no 4º acerto (1s) | 2,5s; 10; 40%; 3º acerto (1,5s) | 2s; 14; 50%; 3º acerto (2s); **atira em 2 alvos** |
-| **Fonte de Cura** | poça 55px; player 1/s; aliados 2/s | 70px; 2/s; 4/s | 85px; 3/s; 6/s; **cura estruturas dentro da poça (10/s)** |
+| **Torre Glacial** | a cada 3s; 2 dano; lentidão 30% + chão nevado lento; congela no 4º acerto (1s) | 2,5s; 3; 40%; 3º acerto (1,5s) | 2s; 4; 50%; 3º acerto (2s); **atira em 2 alvos** |
+| **Fonte de Cura** | poça 65px; player 1/s; aliados 2/s (pulso a cada 3s, relógio de carga) | 80px; 2/s; 4/s | 95px; 3/s; 6/s; **cura estruturas dentro da poça (10/s)** |
 
 Vida das estruturas que não constam acima: Estandarte 150 / 200 / 260; Glacial 220 / 300 /
 380; Fonte 150 / 200 / 260 (call do construtor: mesma proporção dos outros).

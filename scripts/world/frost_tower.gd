@@ -17,7 +17,7 @@ const MUZZLE: Vector2 = Vector2(0, -70)
 
 var _cd: float = 0.0
 # Stats por nível (preenchidos por _apply_level; repassados ao cristal no disparo).
-var crystal_damage: float = 7.0
+var crystal_damage: float = 2.0
 var crystal_slow_factor: float = 0.7
 var crystal_freeze_hits: int = 4
 var crystal_freeze_duration: float = 1.0
@@ -26,9 +26,9 @@ var targets: int = 1
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 220.0, "shot_interval": 3.0, "crystal_damage": 7.0, "crystal_slow_factor": 0.7, "crystal_freeze_hits": 4, "crystal_freeze_duration": 1.0, "targets": 1},
-		{"max_hp": 300.0, "shot_interval": 2.5, "crystal_damage": 10.0, "crystal_slow_factor": 0.6, "crystal_freeze_hits": 3, "crystal_freeze_duration": 1.5, "targets": 1},
-		{"max_hp": 380.0, "shot_interval": 2.0, "crystal_damage": 14.0, "crystal_slow_factor": 0.5, "crystal_freeze_hits": 3, "crystal_freeze_duration": 2.0, "targets": 2},
+		{"max_hp": 220.0, "shot_interval": 3.0, "crystal_damage": 2.0, "crystal_slow_factor": 0.7, "crystal_freeze_hits": 4, "crystal_freeze_duration": 1.0, "targets": 1},
+		{"max_hp": 300.0, "shot_interval": 2.5, "crystal_damage": 3.0, "crystal_slow_factor": 0.6, "crystal_freeze_hits": 3, "crystal_freeze_duration": 1.5, "targets": 1},
+		{"max_hp": 380.0, "shot_interval": 2.0, "crystal_damage": 4.0, "crystal_slow_factor": 0.5, "crystal_freeze_hits": 3, "crystal_freeze_duration": 2.0, "targets": 2},
 	]
 
 
