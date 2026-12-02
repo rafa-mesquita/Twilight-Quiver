@@ -840,3 +840,14 @@ position = Vector2(701, 371)
 
 [node name="LesteBase" parent="Entities/CercaBorda" instance=ExtResource("13_muem4")]
 position = Vector2(701, 401)
+
+[node name="ArvoreBorda1" parent="Entities" instance=ExtResource("7_tipki")]
+position = Vector2(-190, 25)
+scale = Vector2(1.1, 1.1)
+
+[node name="ArvoreBorda2" parent="Entities" instance=ExtResource("6_o6xl0")]
+position = Vector2(-184, 100)
+
+[node name="ArvoreBorda3" parent="Entities" instance=ExtResource("6_o6xl0")]
+position = Vector2(682, -62)
+scale = Vector2(1.2, 1.2)
