@@ -38,11 +38,11 @@ func _initialize() -> void:
 			count += 1
 	check(count == 1, "so 1 sombra no prop")
 	sh.apply(k1, PackedVector2Array())
-	check(is_equal_approx(sh.skew, -0.55) and is_equal_approx(sh.scale.y, 0.42) and is_equal_approx(sh.modulate.a, 0.34), "apply wave 1: skew -0.55, len 0.42, alpha 0.34")
+	check(is_equal_approx(sh.skew, 0.35) and is_equal_approx(sh.scale.y, 0.42) and is_equal_approx(sh.modulate.a, 0.34), "apply wave 1: skew 0.35, len 0.42, alpha 0.34")
 	var mprop := make_prop(world, true)
 	var msh := ProjectedShadow.attach_to(mprop)
 	msh.apply(k1, PackedVector2Array())
-	check(is_equal_approx(msh.skew, 0.55), "prop espelhado: skew compensado (+0.55) -> mesma direcao")
+	check(is_equal_approx(msh.skew, -0.35), "prop espelhado: skew compensado (-0.35) -> mesma direcao")
 	var empty := Node2D.new()
 	world.add_child(empty)
 	check(ProjectedShadow.attach_to(empty) == null, "prop sem sprite: sem sombra")

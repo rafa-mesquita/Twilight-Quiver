@@ -25,9 +25,9 @@ da luz deles as sombras quase somem. É o passo antes do mapa 2.
 
 | Momento | Tom do mundo | Inclinação | Comprimento | Força da sombra | Postes |
 |---|---|---|---|---|---|
-| Wave 1 – fim de tarde | (1.00, 0.96, 0.92) | −0,55 | 0,42 | 0,34 | 0,35 |
-| Wave 7 – pôr do sol | (0.90, 0.76, 0.84) | +0,15 | 0,60 | 0,38 | 0,85 |
-| Wave 14+ – crepúsculo | (0.64, 0.57, 0.84) | +0,70 | 0,85 | 0,42 | 1,40 |
+| Wave 1 – fim de tarde | (1.00, 0.96, 0.92) | +0,35 | 0,42 | 0,34 | 0,35 |
+| Wave 7 – pôr do sol | (0.90, 0.76, 0.84) | +0,55 | 0,60 | 0,38 | 0,85 |
+| Wave 14+ – crepúsculo | (0.64, 0.57, 0.84) | +0,80 | 0,85 | 0,42 | 1,40 |
 
 Entre esses momentos, os valores são interpolados por wave. Da wave 14 em diante, ficam
 no crepúsculo.
@@ -63,3 +63,5 @@ no crepúsculo.
   de arte pra cada objeto e cada ângulo.
 - **C) LightOccluder2D + luz direcional do Godot:** gera sombras "duras" de polígono,
   pouco pixel-art, e o efeito de "forte na base, some na ponta" fica difícil.
+
+> **Ajuste pós-teste (2026-12-02):** a inclinação começou em −0,55 (sol cruzando), mas perto da wave 5 a sombra apontava reto pra cima e sumia atrás do próprio objeto (o Rafa notou nas estruturas). Agora o sol fica sempre do mesmo lado: +0,35 → +0,55 → +0,80, e a sombra só gira um pouco e alonga.

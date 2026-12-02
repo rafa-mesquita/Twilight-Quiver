@@ -52,7 +52,7 @@ func _initialize() -> void:
 	dc.on_wave_started(7, false)
 	dc._process(DayCycle.TRANSITION_TIME * 0.5)
 	var mid: float = float(dc.current_state["skew"])
-	check(mid > -0.55 and mid < 0.15, "transicao: no meio do caminho (skew %.2f)" % mid)
+	check(mid > 0.35 and mid < 0.55, "transicao: no meio do caminho (skew %.2f)" % mid)
 	# Estrutura registrada 2x: 1 sombra só.
 	var st := make_sprite_prop(world)
 	DayCycle.register_structure(st)

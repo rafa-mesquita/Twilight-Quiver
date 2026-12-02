@@ -11,9 +11,9 @@ extends RefCounted
 #   lamp  = energia das luzes dos postes
 
 const KEYS: Array = [
-	{"wave": 1, "tint": Color(1.00, 0.96, 0.92), "skew": -0.55, "len": 0.42, "alpha": 0.34, "lamp": 0.35},
-	{"wave": 7, "tint": Color(0.90, 0.76, 0.84), "skew": 0.15, "len": 0.60, "alpha": 0.38, "lamp": 0.85},
-	{"wave": 14, "tint": Color(0.64, 0.57, 0.84), "skew": 0.70, "len": 0.85, "alpha": 0.42, "lamp": 1.40},
+	{"wave": 1, "tint": Color(1.00, 0.96, 0.92), "skew": 0.35, "len": 0.42, "alpha": 0.34, "lamp": 0.35},
+	{"wave": 7, "tint": Color(0.90, 0.76, 0.84), "skew": 0.55, "len": 0.60, "alpha": 0.38, "lamp": 0.85},
+	{"wave": 14, "tint": Color(0.64, 0.57, 0.84), "skew": 0.80, "len": 0.85, "alpha": 0.42, "lamp": 1.40},
 ]
 
 
