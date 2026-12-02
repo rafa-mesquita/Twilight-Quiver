@@ -34,6 +34,11 @@ const HIT_SOUND_THROTTLE_MS: int = 250
 
 var hp: float
 var _flash_tween: Tween
+# Animações de desabar (_destroy) e de ressurgir (revive).
+const DESTROY_ANIM_TIME: float = 0.4
+const REVIVE_ANIM_TIME: float = 0.5
+var _anim_tween: Tween
+var _shake_tween: Tween
 # Estado "quebrada": ao morrer, a estrutura NÃO some — vira escombro (sprite
 # quebrado) mantendo a colisão, até o wave_manager chamar revive() após o delay.
 var is_dead: bool = false
@@ -183,8 +188,52 @@ func _destroy() -> void:
 		_flash_tween.kill()
 	if sprite != null:
 		sprite.modulate = Color.WHITE
-		sprite.scale = _sprite_scale
 		sprite.play(&"broken")
+		_play_destroy_anim()
+
+
+# Desabando: o escombro bate no chão achatado e tremendo, e assenta.
+func _play_destroy_anim() -> void:
+	_kill_anim_tween()
+	sprite.position = Vector2.ZERO
+	sprite.scale = Vector2(_sprite_scale.x * 1.15, _sprite_scale.y * 0.75)
+	_anim_tween = create_tween()
+	_anim_tween.tween_property(sprite, "scale", _sprite_scale, DESTROY_ANIM_TIME) \
+		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	# Tremida lateral que vai morrendo (tween separado, roda junto com o de escala).
+	_shake_tween = create_tween()
+	var step := DESTROY_ANIM_TIME / 6.0
+	for i in 5:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		_shake_tween.tween_property(sprite, "position:x", 2.0 * side * (1.0 - i / 5.0), step)
+	_shake_tween.tween_property(sprite, "position:x", 0.0, step)
+
+
+# Ressurgindo: brota do chão (achatado → esticado → normal) brilhando, com poeira.
+func _play_revive_anim() -> void:
+	_kill_anim_tween()
+	sprite.position = Vector2.ZERO
+	sprite.scale = Vector2(_sprite_scale.x * 1.3, _sprite_scale.y * 0.1)
+	sprite.modulate = Color(1.8, 1.8, 1.6, 1.0)
+	_anim_tween = create_tween()
+	_anim_tween.tween_property(sprite, "scale", _sprite_scale, REVIVE_ANIM_TIME) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_anim_tween.parallel().tween_property(sprite, "modulate", Color.WHITE, REVIVE_ANIM_TIME) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Poeira no pé (fumaça da explosão em tamanho pequeno).
+	if kill_effect_scene != null:
+		for i in 4:
+			var fx := kill_effect_scene.instantiate()
+			_get_world().add_child(fx)
+			fx.global_position = global_position + Vector2(-21.0 + 14.0 * i + randf_range(-3.0, 3.0), randf_range(-6.0, 2.0))
+			if fx is Node2D:
+				(fx as Node2D).scale = Vector2.ONE * randf_range(0.4, 0.55)
+
+
+func _kill_anim_tween() -> void:
+	for t in [_anim_tween, _shake_tween]:
+		if t != null and (t as Tween).is_valid():
+			(t as Tween).kill()
 
 
 # Reconstrói no lugar (chamado pelo wave_manager após o delay de respawn, ou no
@@ -192,10 +241,11 @@ func _destroy() -> void:
 func revive() -> void:
 	is_dead = false
 	hp = max_hp
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
 	if sprite != null:
-		sprite.modulate = Color.WHITE
-		sprite.scale = _sprite_scale
 		sprite.play(&"idle")
+		_play_revive_anim()
 	if hp_bar != null:
 		hp_bar.set_ratio(1.0)
 		hp_bar.visible = true

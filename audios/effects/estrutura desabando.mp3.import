@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://gpces000h51w"
+path="res://.godot/imported/estrutura desabando.mp3-664d430e62963d0a9bddd5f2a7299992.mp3str"
+
+[deps]
+
+source_file="res://audios/effects/estrutura desabando.mp3"
+dest_files=["res://.godot/imported/estrutura desabando.mp3-664d430e62963d0a9bddd5f2a7299992.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

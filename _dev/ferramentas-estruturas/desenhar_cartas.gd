@@ -22,6 +22,7 @@ const THEMES := {
 	"war_banner": ["2a163f", "4d2b70", "9474c2", "7353a3"],
 	"frost_tower": ["173c5e", "3478a6", "a7e0f2", "73bfe0"],
 	"healing_fountain": ["143d69", "2d68a8", "6fa6df", "5089c8"],
+	"swamp_totem": ["2b3318", "56602a", "a3ad5e", "7d8a3e"],
 }
 
 # Ícones 12x12 (canto sup. esq. em (4, 3)). "a" = tom escuro, "d" = tom do ícone.
@@ -43,7 +44,7 @@ const ICONS := {
 	"thorn_barricade": [
 		"............",
 		"..d....d....",
-		".dad..dad.d.",
+		".a........a.",
 		".aaa..aaadad",
 		".aaa.daaaaaa",
 		"daaadaaaaaaa",
@@ -91,10 +92,24 @@ const ICONS := {
 		"..d..a..d...",
 		"..d.aaa.d...",
 		"aaaaaaaaaaa.",
-		"adddddddddda",
+		".a........a.",
 		"aaaaaaaaaaa.",
 		".aaaaaaaaa..",
 		"............",
+	],
+	"swamp_totem": [
+		"a..........a",
+		".a........a.",
+		"..aa.aa.aa..",
+		"...aaaaaa...",
+		"..aa.aa.aa..",
+		"..aaaaaaaa..",
+		"...aaaaaa...",
+		"....aaaa....",
+		".....dd.....",
+		".....dd.....",
+		"..d..dd..d..",
+		".aaaaaaaaaa.",
 	],
 }
 
@@ -104,7 +119,11 @@ const PIP := Vector2i(35, 12)  # marquinha do nível, igual ao placeholder
 
 func _initialize() -> void:
 	var rows: Array[Image] = []
+	# Com ids como argumento (-- swamp_totem), gera só essas (não sobrescreve as retocadas).
+	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for id in THEMES:
+		if not only.is_empty() and not only.has(id):
+			continue
 		var theme: Array = THEMES[id]
 		var bg := _frame(theme)
 		var icon := _icon(id, theme)

@@ -9,9 +9,13 @@ extends Structure
 @export var heal_radius: float = 130.0
 @export var heal_amount: float = 40.0
 @export var charge_time: float = 8.0
-# Som de cura (baixinho), toca quando o player pega a carga.
+# Sons gravados pelo Rafa (2 dos 3 de cura da gravação dele): o mais cheio/grave
+# quando o player pega a cura, o mais claro quando a carga fica pronta. Arquivos
+# com pico ~0 dB; volumes deixam o pico efetivo ~-19/-24 dB (moeda ~-21, maldição ~-17).
 @export var heal_sound: AudioStream
-@export var heal_sound_volume_db: float = -16.0
+@export var heal_sound_volume_db: float = -19.0
+@export var charged_sound: AudioStream
+@export var charged_sound_volume_db: float = -21.0
 
 @onready var area_ring: Node2D = $AreaRing
 # Partículas verdes subindo da bacia; ficam mais fortes com a cura carregada.
@@ -51,6 +55,9 @@ func _structure_process(delta: float) -> void:
 	# Carrega só durante a wave; a carga pronta fica guardada entre waves.
 	if _wave_active() and not is_charged():
 		_charge = minf(_charge + delta, charge_time)
+		if is_charged():
+			# Afinado: sem variação de pitch (é um acorde).
+			_play_sound(charged_sound, charged_sound_volume_db, 0.0)
 	if is_charged():
 		_try_give_heal()
 	charge_clock.visible = _wave_active() or is_charged()

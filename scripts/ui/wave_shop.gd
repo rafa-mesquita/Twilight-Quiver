@@ -1768,6 +1768,7 @@ const ESTRUTURA_TITLE_COLORS: Dictionary = {
 	"war_banner": Color(0x2a / 255.0, 0x16 / 255.0, 0x3f / 255.0),  # #2a163f
 	"frost_tower": Color(0x17 / 255.0, 0x3c / 255.0, 0x5e / 255.0),  # #173c5e
 	"healing_fountain": Color(0x14 / 255.0, 0x3d / 255.0, 0x69 / 255.0),  # #143d69
+	"swamp_totem": Color(0x2b / 255.0, 0x33 / 255.0, 0x18 / 255.0),  # #2b3318
 	"arrow_tower": Color(0x39 / 255.0, 0x2c / 255.0, 0x0e / 255.0),  # #392c0e (mesma do placeholder)
 }
 # Override de nome de arquivo por slot_id (status). Útil quando o asset não
@@ -3421,7 +3422,7 @@ func _show_structure_tooltip(card: Control) -> void:
 	# Estruturas que causam dano: os números são o valor base, que cresce com o
 	# atributo Dano do player.
 	var scales_line: String = ""
-	if id in ["arrow_tower", "lightning_obelisk", "thorn_barricade", "frost_tower"]:
+	if id in ["arrow_tower", "lightning_obelisk", "thorn_barricade", "frost_tower", "swamp_totem"]:
 		scales_line = "\n[color=#a890c8][i]%s[/i][/color]" % tr("SHOP_STRUCT_DAMAGE_SCALES")
 	_augment_tooltip_label.text = header + "\n" + tr(desc_key) + scales_line + "\n\n" + "\n".join(lines)
 	_augment_tooltip.visible = true

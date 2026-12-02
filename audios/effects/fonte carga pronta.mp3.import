@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://duet025ped4bj"
+path="res://.godot/imported/fonte carga pronta.mp3-75654714f8314f8330438cec9246764d.mp3str"
+
+[deps]
+
+source_file="res://audios/effects/fonte carga pronta.mp3"
+dest_files=["res://.godot/imported/fonte carga pronta.mp3-75654714f8314f8330438cec9246764d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

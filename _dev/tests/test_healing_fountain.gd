@@ -62,6 +62,12 @@ func _initialize() -> void:
 	check(f.get_node("ChargeClock").visible and is_equal_approx(f.get_node("ChargeClock")._ratio, 0.5), "relogio na metade")
 	f._structure_process(5.0)
 	check(is_equal_approx(player.healed, 25.0), "10s: carregou e curou 25 (player dentro e ferido)")
+	var played: Array = []
+	for ch in world.get_children():
+		if ch is AudioStreamPlayer2D:
+			played.append((ch as AudioStreamPlayer2D).stream)
+	check(f.charged_sound != null and played.has(f.charged_sound), "som de carga pronta tocou")
+	check(f.heal_sound != null and played.has(f.heal_sound) and f.charged_sound != f.heal_sound, "som de cura tocou (diferente do de carga)")
 	check(not f.is_charged(), "depois de pegar a cura: cooldown recomeca")
 	check(is_equal_approx(ally.healed, 0.0), "aliado nao pega a cura (so o player)")
 	f._structure_process(9.0)

@@ -11,6 +11,7 @@ const ENTRIES: Array[Dictionary] = [
 	{"id": "war_banner", "scene": "res://scenes/world/structures/war_banner.tscn", "name": "SHOP_STRUCT_WAR_BANNER_NAME", "desc": "SHOP_STRUCT_WAR_BANNER_DESC"},
 	{"id": "frost_tower", "scene": "res://scenes/world/structures/frost_tower.tscn", "name": "SHOP_STRUCT_FROST_TOWER_NAME", "desc": "SHOP_STRUCT_FROST_TOWER_DESC"},
 	{"id": "healing_fountain", "scene": "res://scenes/world/structures/healing_fountain.tscn", "name": "SHOP_STRUCT_HEALING_FOUNTAIN_NAME", "desc": "SHOP_STRUCT_HEALING_FOUNTAIN_DESC"},
+	{"id": "swamp_totem", "scene": "res://scenes/world/structures/swamp_totem.tscn", "name": "SHOP_STRUCT_SWAMP_TOTEM_NAME", "desc": "SHOP_STRUCT_SWAMP_TOTEM_DESC"},
 ]
 
 

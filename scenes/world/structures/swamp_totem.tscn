@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/swamp_totem.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/estruturas/totem do pantano.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/estruturas/totem do pantano quebrado.png" id="3_broken"]
+[ext_resource type="Script" path="res://scripts/world/tree_fade.gd" id="4_fade"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hp_bar.tscn" id="5_hpbar"]
+[ext_resource type="PackedScene" path="res://scenes/effects/damage_effect.tscn" id="6_dmg"]
+[ext_resource type="PackedScene" path="res://scenes/effects/damage_number.tscn" id="7_dmgnum"]
+[ext_resource type="PackedScene" path="res://scenes/effects/kill_effect.tscn" id="8_kill"]
+[ext_resource type="Script" path="res://scripts/world/structure_area_ring.gd" id="9_ring"]
+[ext_resource type="PackedScene" path="res://scenes/effects/totem_miasma.tscn" id="10_miasma"]
+[ext_resource type="Texture2D" path="res://assets/estruturas/totem do pantano olhos.png" id="11_eyes"]
+[ext_resource type="Script" path="res://scripts/ui/run_clock.gd" id="12_clock"]
+[ext_resource type="AudioStream" path="res://audios/effects/totem veneno.mp3" id="13_release_sfx"]
+[ext_resource type="AudioStream" path="res://audios/effects/estrutura desabando pantano.mp3" id="90_destroy_sfx"]
+
+[sub_resource type="AtlasTexture" id="A_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(64, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(128, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_3"]
+atlas = ExtResource("2_tex")
+region = Rect2(192, 0, 64, 75)
+
+[sub_resource type="SpriteFrames" id="SF"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("A_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_3")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_broken")
+}],
+"loop": false,
+"name": &"broken",
+"speed": 1.0
+}]
+
+[sub_resource type="RectangleShape2D" id="BodyShape"]
+size = Vector2(14, 8)
+
+[sub_resource type="RectangleShape2D" id="FadeShape"]
+size = Vector2(28, 66)
+
+[node name="SwampTotem" type="Node2D"]
+script = ExtResource("1_script")
+miasma_scene = ExtResource("10_miasma")
+release_sound = ExtResource("13_release_sfx")
+max_hp = 270.0
+damage_effect_scene = ExtResource("6_dmg")
+damage_number_scene = ExtResource("7_dmgnum")
+kill_effect_scene = ExtResource("8_kill")
+destroy_sound = ExtResource("90_destroy_sfx")
+destroy_sound_volume_db = -12.0
+
+[node name="AreaRing" type="Node2D" parent="."]
+script = ExtResource("9_ring")
+radius = 115.0
+color = Color(0.62, 0.86, 0.32, 0.4)
+
+[node name="Shadow" type="Polygon2D" parent="."]
+position = Vector2(0, -6)
+scale = Vector2(1.15, 1.3)
+color = Color(0, 0, 0, 0.25)
+polygon = PackedVector2Array(20, 0, 15, 3.5, 8, 4.2, 0, 5, -15.7, 3, -19.3, -1.5, -16, -4, 0, -5, 16, -4)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+sprite_frames = SubResource("SF")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -38)
+
+[node name="Eyes" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+texture = ExtResource("11_eyes")
+offset = Vector2(0, -38)
+
+[node name="Body" type="StaticBody2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -4)
+shape = SubResource("BodyShape")
+
+[node name="FadeArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 5
+script = ExtResource("4_fade")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FadeArea"]
+position = Vector2(0, -40)
+shape = SubResource("FadeShape")
+
+[node name="HpBar" parent="." instance=ExtResource("5_hpbar")]
+position = Vector2(-8, -86)
+fg_color = Color(0.4627451, 0.654902, 0.29803923, 1)
+
+[node name="ChargeClock" type="Node2D" parent="."]
+visible = false
+position = Vector2(0, -94)
+script = ExtResource("12_clock")

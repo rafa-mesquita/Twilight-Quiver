@@ -47,6 +47,7 @@ const SOURCE_LABELS: Dictionary = {
 	"lightning_obelisk": "DMG_PANEL_LIGHTNING_OBELISK",
 	"frost_tower": "DMG_PANEL_FROST_TOWER",
 	"thorn_barricade": "DMG_PANEL_THORN_BARRICADE",
+	"swamp_totem": "DMG_PANEL_SWAMP_TOTEM",
 	"ting_turret": "DMG_PANEL_TING",
 	"claudio_druida": "DMG_PANEL_CLAUDIO_DRUIDA",
 	"leno": "DMG_PANEL_LENO",

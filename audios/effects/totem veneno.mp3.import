@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cy042kqb216fv"
+path="res://.godot/imported/totem veneno.mp3-506b5c0d9f69b6e64792e41f87031c6f.mp3str"
+
+[deps]
+
+source_file="res://audios/effects/totem veneno.mp3"
+dest_files=["res://.godot/imported/totem veneno.mp3-506b5c0d9f69b6e64792e41f87031c6f.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

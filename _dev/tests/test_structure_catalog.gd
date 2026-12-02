@@ -10,7 +10,7 @@ func check(cond: bool, msg: String) -> void:
 		print("FAIL ", msg)
 
 func _initialize() -> void:
-	check(StructureCatalog.ENTRIES.size() == 6, "catalogo tem 6 estruturas")
+	check(StructureCatalog.ENTRIES.size() == 7, "catalogo tem 7 estruturas")
 	check(StructureCatalog.id_for_scene("res://scenes/world/structures/arrow_tower.tscn") == "arrow_tower", "id_for_scene acha a torre")
 	check(StructureCatalog.id_for_scene("res://scenes/allies/claudio_druida.tscn") == "", "claudio nao e estrutura do catalogo")
 	check(StructureCatalog.price_for_level(1) == 7, "preco nivel 1 = 7")
@@ -128,7 +128,7 @@ func _test_free_gift() -> void:
 			ok_empty = false
 			continue
 		seen[String(g["id"])] = true
-	check(ok_empty and seen.size() == 6, "pick_free_gift({}) sorteia os 6 ids, sem upgrade")
+	check(ok_empty and seen.size() == 7, "pick_free_gift({}) sorteia os 7 ids, sem upgrade")
 	var ok_owned: bool = true
 	for i in 300:
 		var g2: Dictionary = StructureCatalog.pick_free_gift({"arrow_tower": 1})

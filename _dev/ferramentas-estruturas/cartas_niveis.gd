@@ -12,7 +12,7 @@ extends SceneTree
 const Prop = preload("res://_dev/ferramentas-estruturas/propagar_edicao.gd")
 const Writer = preload("res://_dev/ferramentas-estruturas/aseprite_writer.gd")
 const DIR := "res://assets/Hud/shop/estrutura/"
-const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain", "arrow_tower"]
+const IDS := ["lightning_obelisk", "thorn_barricade", "war_banner", "frost_tower", "healing_fountain", "arrow_tower", "swamp_totem"]
 # A Torre de Flechas não tem .aseprite próprio: nasce do placeholder (camada Fundo).
 const PLACEHOLDER_PNG := DIR + "estrutura card placeholder.png"
 const LAYER_NAME := "Nível"

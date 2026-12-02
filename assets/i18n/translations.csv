@@ -194,6 +194,7 @@ DMG_PANEL_TOWER,Torre de Flechas,Arrow Tower,Torre de Flechas,Tour à Flèches
 DMG_PANEL_LIGHTNING_OBELISK,Obelisco de Raio,Lightning Obelisk,Obelisco de Rayo,Obélisque de Foudre
 DMG_PANEL_FROST_TOWER,Torre Glacial,Frost Tower,Torre Glacial,Tour Glaciale
 DMG_PANEL_THORN_BARRICADE,Barricada de Espinhos,Thorn Barricade,Barricada de Espinas,Barricade d'Épines
+DMG_PANEL_SWAMP_TOTEM,Totem Pantanoso,Swamp Totem,Tótem del Pantano,Totem des Marais
 DMG_PANEL_TING,Mecânico Ting,Ting,Ting,Ting
 DMG_PANEL_CLAUDIO_DRUIDA,Claudio o Druida,Claudio the Druid,Claudio el Druida,Claudio le Druide
 DMG_PANEL_LENO,Leno,Leno,Leno,Leno
@@ -390,6 +391,11 @@ SHOP_STRUCT_HEALING_FOUNTAIN_DESC,"Durante a wave, carrega uma cura. Quando esti
 SHOP_STRUCT_HEALING_FOUNTAIN_LV1,"Cura 25 de vida; carrega em 10s; área média; 150 de vida","Heals 25 HP; charges in 10s; medium area; 150 HP","Cura 25 de vida; carga en 10s; área mediana; 150 de vida","Soigne 25 PV ; charge en 10 s ; zone moyenne ; 150 PV"
 SHOP_STRUCT_HEALING_FOUNTAIN_LV2,"Cura 40 de vida; carrega em 8s; área maior; 200 de vida","Heals 40 HP; charges in 8s; larger area; 200 HP","Cura 40 de vida; carga en 8s; área mayor; 200 de vida","Soigne 40 PV ; charge en 8 s ; zone plus grande ; 200 PV"
 SHOP_STRUCT_HEALING_FOUNTAIN_LV3,"Cura 80 de vida; carrega em 5s; área grande; 260 de vida","Heals 80 HP; charges in 5s; large area; 260 HP","Cura 80 de vida; carga en 5s; área grande; 260 de vida","Soigne 80 PV ; charge en 5 s ; grande zone ; 260 PV"
+SHOP_STRUCT_SWAMP_TOTEM_NAME,Totem Pantanoso,Swamp Totem,Tótem del Pantano,Totem des Marais
+SHOP_STRUCT_SWAMP_TOTEM_DESC,"Carrega com o tempo (os olhos do crânio acendem) e, quando um inimigo entra na área, solta um miasma venenoso que causa dano a todos os inimigos dentro dele.","Charges over time (the skull's eyes light up) and, when an enemy enters its area, releases a poisonous miasma that damages every enemy inside it.","Se carga con el tiempo (los ojos del cráneo se encienden) y, cuando un enemigo entra en su área, suelta un miasma venenoso que daña a todos los enemigos dentro.","Se charge avec le temps (les yeux du crâne s'allument) et, quand un ennemi entre dans sa zone, libère un miasme toxique qui blesse tous les ennemis à l'intérieur."
+SHOP_STRUCT_SWAMP_TOTEM_LV1,"Carrega em 10s; miasma por 4s; 11 de dano por segundo; área média; 200 de vida","Charges in 10s; miasma for 4s; 11 damage per second; medium area; 200 HP","Carga en 10s; miasma durante 4s; 11 de daño por segundo; área mediana; 200 de vida","Charge en 10 s ; miasme pendant 4 s ; 11 dégâts par seconde ; zone moyenne ; 200 PV"
+SHOP_STRUCT_SWAMP_TOTEM_LV2,"Carrega em 8s; miasma por 4s; 15 de dano por segundo; área maior; 270 de vida","Charges in 8s; miasma for 4s; 15 damage per second; larger area; 270 HP","Carga en 8s; miasma durante 4s; 15 de daño por segundo; área mayor; 270 de vida","Charge en 8 s ; miasme pendant 4 s ; 15 dégâts par seconde ; zone plus grande ; 270 PV"
+SHOP_STRUCT_SWAMP_TOTEM_LV3,"Carrega em 8s; miasma por 5s; 23 de dano por segundo; área grande; puxa os inimigos pro centro; 340 de vida","Charges in 8s; miasma for 5s; 23 damage per second; large area; pulls enemies toward the center; 340 HP","Carga en 8s; miasma durante 5s; 23 de daño por segundo; área grande; atrae a los enemigos al centro; 340 de vida","Charge en 8 s ; miasme pendant 5 s ; 23 dégâts par seconde ; grande zone ; attire les ennemis vers le centre ; 340 PV"
 SHOP_STRUCTURES_ALL_OWNED,Você já tem todas,You own them all,Ya las tienes todas,Vous les avez toutes
 SHOP_STRUCT_DAMAGE_SCALES,O dano cresce com o seu atributo Dano.,Its damage grows with your Damage stat.,Su daño crece con tu atributo Daño.,Ses dégâts augmentent avec ton attribut Dégâts.
 SHOP_FIRE_ARROW_NAME,FLECHA DE FOGO,FIRE ARROW,FLECHA DE FUEGO,FLÈCHE DE FEU
