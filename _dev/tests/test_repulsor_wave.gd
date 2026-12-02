@@ -38,12 +38,14 @@ func _make_source() -> Node:
 	return n
 
 
-func _wave(pos: Vector2, origin: Vector2, dmg: float, src: Node) -> Node2D:
+func _wave(pos: Vector2, origin: Vector2, dmg: float, src, free_src: bool = false) -> Node2D:
 	var w: Node2D = load("res://scenes/skills/repulsor_wave.tscn").instantiate()
 	w.position = pos
 	w.push_origin = origin
 	w.damage = dmg
 	w.source = src
+	if free_src:
+		src.free()
 	world.add_child(w)
 	return w
 
@@ -103,7 +105,14 @@ func _initialize() -> void:
 	e7.queue_free()
 
 	var e8 := _make_enemy(Vector2(100, 0))
-	_wave(Vector2(100, 0), Vector2(100, 0), 0.0, src)
-	check(e8.last_kb_dir == null, "em cima do origin e do centro: sem empurrão e sem erro")
+	_wave(Vector2(100, 0), Vector2(100, 0), 10.0, src)
+	check(e8.last_kb_dir == null and e8.taken == 10.0, "em cima do origin e do centro: sem empurrão, sem erro, toma dano")
+	e8.queue_free()
+
+	var dead_src := _make_source()
+	var e9 := _make_enemy(Vector2(110, 0))
+	_wave(Vector2(100, 0), Vector2.ZERO, 10.0, dead_src, true)
+	check(e9.taken == 10.0, "source liberado: dano ainda acerta")
+	check(e9.last_kb_dir != null and e9.last_kb_dir.distance_to(Vector2(1, 0)) < 0.01, "source liberado: empurrão ainda acontece")
 
 	quit(1 if failures > 0 else 0)

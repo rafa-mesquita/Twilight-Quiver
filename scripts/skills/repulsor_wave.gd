@@ -76,21 +76,23 @@ func _damage_enemy(e: Node2D, now: float) -> void:
 	if now < cd_until:
 		return
 	e.set_meta(DAMAGE_THROTTLE_META, now + DAMAGE_THROTTLE_SECONDS)
+	# Source pode ter sido liberado (player morto): normaliza uma vez.
+	var src: Node = source if is_instance_valid(source) else null
 	var dmg: float = damage
-	if source != null and source.has_method("roll_crit"):
-		var crit: Dictionary = source.roll_crit()
+	if src != null and src.has_method("roll_crit"):
+		var crit: Dictionary = src.roll_crit()
 		if bool(crit.get("crit", false)):
 			dmg *= float(crit.get("mult", 1.0))
 			CritFeedback.mark_next_hit_crit(e)
 	var was_alive: bool = (not ("hp" in e)) or float(e.hp) > 0.0
 	e.take_damage(dmg)
-	if source != null and source.has_method("notify_damage_dealt"):
-		source.notify_damage_dealt(dmg)
-	if source != null and source.has_method("notify_damage_dealt_by_source"):
-		source.notify_damage_dealt_by_source(dmg, DAMAGE_SOURCE_ID)
-	if was_alive and source != null and source.has_method("notify_kill_by_source"):
+	if src != null and src.has_method("notify_damage_dealt"):
+		src.notify_damage_dealt(dmg)
+	if src != null and src.has_method("notify_damage_dealt_by_source"):
+		src.notify_damage_dealt_by_source(dmg, DAMAGE_SOURCE_ID)
+	if was_alive and src != null and src.has_method("notify_kill_by_source"):
 		if ("hp" in e) and float(e.hp) <= 0.0:
-			source.notify_kill_by_source(DAMAGE_SOURCE_ID)
+			src.notify_kill_by_source(DAMAGE_SOURCE_ID)
 
 
 func _create_visuals(pushed: Array[Node2D]) -> void:
