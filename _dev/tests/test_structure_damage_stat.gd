@@ -38,7 +38,7 @@ func _initialize() -> void:
 	player.global_position = Vector2(-5000, -5000)
 	await process_frame
 
-	# Obelisco L2: raio de 20 → 40 com Dano x2.
+	# Obelisco L2: raio de 22 → 44 com Dano x2.
 	var ob: Node2D = load("res://scenes/world/structures/lightning_obelisk.tscn").instantiate()
 	world.add_child(ob)
 	ob.global_position = Vector2.ZERO
@@ -46,7 +46,7 @@ func _initialize() -> void:
 	var e1 := make_enemy(world, Vector2(100, 0))
 	await process_frame
 	ob._cast_bolt()
-	check(is_equal_approx(e1.taken, 40.0), "obelisco: raio 20 vira 40 com Dano x2 (veio %s)" % e1.taken)
+	check(is_equal_approx(e1.taken, 44.0), "obelisco: raio 22 vira 44 com Dano x2 (veio %s)" % e1.taken)
 	ob.queue_free()
 	e1.queue_free()
 	await process_frame

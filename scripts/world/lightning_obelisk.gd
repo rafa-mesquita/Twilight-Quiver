@@ -9,7 +9,7 @@ extends Structure
 @export var bolt_range: float = 200.0
 @export var chain_jumps: int = 2
 @export var chain_jump_range: float = 120.0
-@export var bolt_damage: float = 20.0
+@export var bolt_damage: float = 22.0
 
 const SOURCE_ID: String = "lightning_obelisk"
 # Cristal no topo do obelisco (de onde sai o raio), em coordenadas locais.
@@ -25,9 +25,9 @@ func _ready() -> void:
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 180.0, "bolt_interval": 4.0, "bolt_damage": 14.0, "chain_jumps": 1},
-		{"max_hp": 250.0, "bolt_interval": 3.2, "bolt_damage": 20.0, "chain_jumps": 2},
-		{"max_hp": 320.0, "bolt_interval": 2.4, "bolt_damage": 26.0, "chain_jumps": 3},
+		{"max_hp": 180.0, "bolt_interval": 4.0, "bolt_damage": 10.0, "chain_jumps": 1},
+		{"max_hp": 250.0, "bolt_interval": 3.2, "bolt_damage": 22.0, "chain_jumps": 2},
+		{"max_hp": 320.0, "bolt_interval": 2.4, "bolt_damage": 41.0, "chain_jumps": 3},
 	]
 
 
