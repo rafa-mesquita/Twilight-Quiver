@@ -2,7 +2,7 @@ extends Node2D
 
 # Prévia do Repulsor L4: player atira a cada 0.4s numa única fila de 6 macacos; a
 # cada 2 tiros a flecha libera a onda que empurra a fila junta. Dois macacos
-# atacando o Claudio (tank_ally) ficam dentro do raio da onda e não são empurrados,
+# atacando o Claudio (tank_ally) estão na linha de tiro (os primeiros tiros miram num deles), dentro do raio da onda, e não são empurrados,
 # só tomam dano. Rodar com --write-movie.
 
 const MONKEY := "res://scenes/enemies/monkey_enemy.tscn"
@@ -10,6 +10,7 @@ const CLAUDIO := "res://scenes/enemies/claudio_druida.tscn"
 const DURATION := 10.0
 const SHOT_INTERVAL := 0.4
 const COLUMN_SIZE := 6
+const AIM_CLAUDIO_UNTIL := 3.0
 const Y_OFFSETS := [-3.0, 2.0, 0.0, 3.0, -2.0, 1.0]
 
 var _ents: Node2D
@@ -17,6 +18,8 @@ var _player: Node2D
 var _t := 0.0
 var _next_shot := 0.9
 var _column: Array = []
+var _claudio_monkeys: Array = []
+var _seen_waves := {}
 
 
 func _ready() -> void:
@@ -40,19 +43,20 @@ func _ready() -> void:
 	_player.set_physics_process(false)
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(4.0, 4.0)
-	cam.position = Vector2(-10, 10)
+	cam.position = Vector2(-30, -10)
 	add_child(cam)
-	# Claudio parado perto do player (mais longe da fila que o player, então a fila
-	# não mira nele), com 2 macacos nele dentro do raio da onda.
+	# Claudio parado ao lado do player (a fila fica mais perto do player, então não
+	# mira nele), com 2 macacos nele. Os primeiros tiros miram num desses macacos:
+	# a onda nasce em cima deles (dentro do raio), e eles não são empurrados.
 	var c: Node2D = load(CLAUDIO).instantiate()
-	c.position = Vector2(-55, 44)
+	c.position = Vector2(-65, -35)
 	_ents.add_child(c)
 	c.set_physics_process(false)
-	for p in [Vector2(-48, 50), Vector2(-60, 52)]:
-		_spawn_monkey(p)
+	for p in [Vector2(-58, -40), Vector2(-72, -42)]:
+		_claudio_monkeys.append(_spawn_monkey(p))
 	# Uma única fila de 6, sem respawn.
 	for i in COLUMN_SIZE:
-		_column.append(_spawn_monkey(Vector2(-20 + i * 17, Y_OFFSETS[i])))
+		_column.append(_spawn_monkey(Vector2(-30 + i * 14, Y_OFFSETS[i])))
 
 
 func _spawn_monkey(pos: Vector2) -> Node2D:
@@ -65,6 +69,8 @@ func _spawn_monkey(pos: Vector2) -> Node2D:
 
 
 func _aim_dir() -> Vector2:
+	if _t < AIM_CLAUDIO_UNTIL:
+		return (_claudio_monkeys[0].position - _player.position).normalized()
 	# Mira no macaco da fila mais perto do player.
 	var best: Node2D = null
 	for m in _column:
@@ -83,3 +89,17 @@ func _process(delta: float) -> void:
 		_player._spawn_arrow(_aim_dir(), 1.0, false, true, true, false, false, Vector2.INF, "", false, rep)
 	if _t >= DURATION:
 		get_tree().quit()
+	_log_waves()
+
+
+func _log_waves() -> void:
+	# Debug: distância do centro de cada onda aos 2 macacos do Claudio.
+	for n in get_tree().get_nodes_in_group("world")[0].get_parent().find_children("*", "RepulsorWave", true, false):
+		if _seen_waves.has(n.get_instance_id()):
+			continue
+		_seen_waves[n.get_instance_id()] = true
+		var d: Array = []
+		for m in _claudio_monkeys:
+			var tgt = m.current_target
+			d.append("%.1f(target=%s)" % [m.global_position.distance_to(n.global_position), tgt.name if tgt != null else "null"])
+		print("[REPULSOR] t=%.2f centro=%s raio=%.0f dist_macacos_claudio=%s" % [_t, n.global_position, n.radius, d])
