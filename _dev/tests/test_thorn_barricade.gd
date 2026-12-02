@@ -30,7 +30,7 @@ func _initialize() -> void:
 	world.add_child(bar)
 	bar.global_position = Vector2.ZERO
 	await process_frame
-	check(is_equal_approx(bar.max_hp, 600.0) and is_equal_approx(bar.taunt_radius, 120.0) and is_equal_approx(bar.thorn_dps, 5.0), "L1: vida 600, taunt 120, espinho 5")
+	check(is_equal_approx(bar.max_hp, 500.0) and is_equal_approx(bar.taunt_radius, 120.0) and is_equal_approx(bar.thorn_dps, 5.0), "L1: vida 500, taunt 120, espinho 5")
 	var l1_enemy := make_enemy(world, Vector2(20, 0))
 	bar._structure_process(0.5)
 	check(l1_enemy.get_children().filter(func(c): return c is SlowDebuff).is_empty(), "L1 sem lentidao")
@@ -40,7 +40,7 @@ func _initialize() -> void:
 	bar._structure_process(0.5)
 	check(l2_enemy.get_children().filter(func(c): return c is SlowDebuff).is_empty(), "L2 sem lentidao")
 	l2_enemy.queue_free()
-	check(is_equal_approx(bar.max_hp, 900.0), "vida 900")
+	check(is_equal_approx(bar.max_hp, 750.0), "vida 750")
 	check(StructureTaunt.pick(self, Vector2(150, 0)) == bar, "puxa quem esta a 150px")
 	check(StructureTaunt.pick(self, Vector2(200, 0)) == null, "nao puxa a 200px")
 	var touching := make_enemy(world, Vector2(20, 0))
@@ -54,7 +54,7 @@ func _initialize() -> void:
 	check(is_equal_approx(side.taken, 8.0), "espinho pega quem ataca de lado (42px)")
 	check(is_equal_approx(above.taken, 0.0), "espinho nao pega acima da margem")
 	bar.set_level(3)
-	check(is_equal_approx(bar.max_hp, 1300.0) and is_equal_approx(bar.taunt_radius, 200.0) and is_equal_approx(bar.thorn_dps, 12.0), "L3: 1300/200/12")
+	check(is_equal_approx(bar.max_hp, 1100.0) and is_equal_approx(bar.taunt_radius, 200.0) and is_equal_approx(bar.thorn_dps, 12.0), "L3: 1100/200/12")
 	var l3_enemy := make_enemy(world, Vector2(20, 0))
 	bar._structure_process(0.5)
 	var sl: Array = l3_enemy.get_children().filter(func(c): return c is SlowDebuff)

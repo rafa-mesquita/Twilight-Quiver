@@ -31,9 +31,9 @@ var thorn_slow: bool = false
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 600.0, "taunt_radius": 120.0, "thorn_dps": 5.0, "thorn_slow": false},
-		{"max_hp": 900.0, "taunt_radius": 160.0, "thorn_dps": 8.0, "thorn_slow": false},
-		{"max_hp": 1300.0, "taunt_radius": 200.0, "thorn_dps": 12.0, "thorn_slow": true},
+		{"max_hp": 500.0, "taunt_radius": 120.0, "thorn_dps": 5.0, "thorn_slow": false},
+		{"max_hp": 750.0, "taunt_radius": 160.0, "thorn_dps": 8.0, "thorn_slow": false},
+		{"max_hp": 1100.0, "taunt_radius": 200.0, "thorn_dps": 12.0, "thorn_slow": true},
 	]
 
 
