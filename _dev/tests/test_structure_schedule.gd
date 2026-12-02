@@ -39,4 +39,21 @@ func _initialize() -> void:
 	check(no_13, "roll: wave 13 nunca aparece")
 	check(ascending, "roll: waves em ordem crescente")
 	check(seen_first.has(3) and seen_first.has(4) and seen_first.has(5) and seen_first.has(6), "roll: 3, 4, 5 e 6 aparecem na 1a janela (aleatorio)")
+	# Lojas antes de wave de boss (6, 13, 20) ficam de fora; a janela sorteia nas outras.
+	var excluded: Array[int] = [6, 13, 20]
+	var no_boss_shop: bool = true
+	var still_one_per_window: bool = true
+	var seen_18_19: Dictionary = {}
+	for run in 200:
+		var waves: Array[int] = StructureSchedule.roll(40, rng, excluded)
+		if waves.size() != windows.size():
+			still_one_per_window = false
+			continue
+		for w in waves:
+			if excluded.has(w):
+				no_boss_shop = false
+		seen_18_19[waves[3]] = true
+	check(no_boss_shop, "roll: nunca cai na loja antes de wave de boss (6, 13, 20)")
+	check(still_one_per_window, "roll: continua 1 loja por janela com exclusoes")
+	check(seen_18_19.keys().size() == 2 and seen_18_19.has(18) and seen_18_19.has(19), "roll: janela 18-20 sorteia so 18 ou 19")
 	quit(1 if failures > 0 else 0)

@@ -155,7 +155,11 @@ func _ready() -> void:
 	add_to_group("wave_manager")
 	var sched_rng := RandomNumberGenerator.new()
 	sched_rng.randomize()
-	structure_shop_waves = StructureSchedule.roll(STRUCTURE_SCHEDULE_MAX_WAVE, sched_rng)
+	var pre_boss_shops: Array[int] = []
+	for w in range(1, STRUCTURE_SCHEDULE_MAX_WAVE + 1):
+		if is_pre_boss_shop(w):
+			pre_boss_shops.append(w)
+	structure_shop_waves = StructureSchedule.roll(STRUCTURE_SCHEDULE_MAX_WAVE, sched_rng, pre_boss_shops)
 	# HUD e Cursor são instanciados em runtime (não estão no main.tscn) pra editor
 	# do mapa ficar limpo — sem CanvasLayers cobrindo a view de edição.
 	_instantiate_overlays()
@@ -1396,6 +1400,12 @@ func structure_levels() -> Dictionary:
 
 func is_structure_shop(wave: int) -> bool:
 	return structure_shop_waves.has(wave)
+
+
+# Loja que abre depois da `wave` e antes de uma wave de boss (6, 13, 20): nunca
+# vende estrutura.
+func is_pre_boss_shop(wave: int) -> bool:
+	return _is_boss_wave(wave + 1)
 
 
 # Próxima wave (> wave) cuja loja vende estrutura; -1 se não houver.
