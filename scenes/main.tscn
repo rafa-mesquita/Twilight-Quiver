@@ -693,3 +693,150 @@ position = Vector2(625, 415)
 
 [node name="Wall26" parent="." unique_id=1733040983 instance=ExtResource("19_fv21b")]
 position = Vector2(656, 415)
+
+[node name="CercaBorda" type="Node2D" parent="Entities"]
+y_sort_enabled = true
+
+[node name="Sul1" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-179, 401)
+
+[node name="Sul2" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(685, 401)
+
+[node name="Norte1" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-179, -86)
+
+[node name="Norte2" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-147, -86)
+
+[node name="Norte3" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-115, -86)
+
+[node name="Norte4" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-83, -86)
+
+[node name="Norte5" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-51, -86)
+
+[node name="Norte6" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(-19, -86)
+
+[node name="Norte7" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(13, -86)
+
+[node name="Norte8" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(45, -86)
+
+[node name="Norte9" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(62, -86)
+
+[node name="Norte10" parent="Entities/CercaBorda" instance=ExtResource("14_cerca")]
+position = Vector2(685, -86)
+
+[node name="OesteTopo" parent="Entities/CercaBorda" instance=ExtResource("13_muem4")]
+position = Vector2(-195, -45)
+
+[node name="Oeste1" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, -19)
+
+[node name="Oeste2" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 7)
+
+[node name="Oeste3" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 33)
+
+[node name="Oeste4" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 59)
+
+[node name="Oeste5" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 85)
+
+[node name="Oeste6" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 111)
+
+[node name="Oeste7" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 137)
+
+[node name="Oeste8" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 163)
+
+[node name="Oeste9" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 189)
+
+[node name="Oeste10" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 215)
+
+[node name="Oeste11" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 241)
+
+[node name="Oeste12" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 267)
+
+[node name="Oeste13" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 293)
+
+[node name="Oeste14" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 319)
+
+[node name="Oeste15" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 345)
+
+[node name="Oeste16" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(-195, 371)
+
+[node name="OesteBase" parent="Entities/CercaBorda" instance=ExtResource("13_muem4")]
+position = Vector2(-195, 401)
+
+[node name="LesteTopo" parent="Entities/CercaBorda" instance=ExtResource("13_muem4")]
+position = Vector2(701, -45)
+
+[node name="Leste1" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, -19)
+
+[node name="Leste2" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 7)
+
+[node name="Leste3" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 33)
+
+[node name="Leste4" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 59)
+
+[node name="Leste5" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 85)
+
+[node name="Leste6" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 111)
+
+[node name="Leste7" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 137)
+
+[node name="Leste8" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 163)
+
+[node name="Leste9" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 189)
+
+[node name="Leste10" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 215)
+
+[node name="Leste11" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 241)
+
+[node name="Leste12" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 267)
+
+[node name="Leste13" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 293)
+
+[node name="Leste14" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 319)
+
+[node name="Leste15" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 345)
+
+[node name="Leste16" parent="Entities/CercaBorda" instance=ExtResource("14_dp3eg")]
+position = Vector2(701, 371)
+
+[node name="LesteBase" parent="Entities/CercaBorda" instance=ExtResource("13_muem4")]
+position = Vector2(701, 401)
