@@ -41,10 +41,15 @@ var _last_hit_sound_msec: int = -100000
 # Nível 1..MAX_LEVEL. Pode ser setado antes do add_child (o _ready aplica a tabela).
 const MAX_LEVEL: int = 3
 var level: int = 1
+# Escala do sprite definida na cena (padrão SPRITE_SCALE). Guardada no _ready pra
+# escombro/revive voltarem pro tamanho da cena (o Estandarte é menor que as outras).
+var _sprite_scale: Vector2 = SPRITE_SCALE
 
 
 func _ready() -> void:
 	_join_target_groups()
+	if sprite != null:
+		_sprite_scale = sprite.scale
 	level = clampi(level, 1, MAX_LEVEL)
 	_apply_level_table()
 	hp = max_hp
@@ -176,7 +181,7 @@ func _destroy() -> void:
 		_flash_tween.kill()
 	if sprite != null:
 		sprite.modulate = Color.WHITE
-		sprite.scale = SPRITE_SCALE
+		sprite.scale = _sprite_scale
 		sprite.play(&"broken")
 
 
@@ -187,7 +192,7 @@ func revive() -> void:
 	hp = max_hp
 	if sprite != null:
 		sprite.modulate = Color.WHITE
-		sprite.scale = SPRITE_SCALE
+		sprite.scale = _sprite_scale
 		sprite.play(&"idle")
 	if hp_bar != null:
 		hp_bar.set_ratio(1.0)
