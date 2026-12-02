@@ -1512,7 +1512,7 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 			var grav_scale: float = 1.0 if is_primary else 0.60
 			arrow.graviton_explosion_damage = _graviton_explosion_damage() * grav_scale
 	if is_repulsor:
-		_stamp_repulsor(arrow, 1.0 if is_primary else 0.60)
+		_stamp_repulsor(arrow)
 	# Fora do `if is_graviton:` — source e volley_id valem pra TODA flecha do
 	# player (não só as graviton). Bug pré-existente: estavam aninhados na
 	# graviton, impedindo notify_esquivando_hit em flechas normais.
@@ -1636,18 +1636,19 @@ func _stamp_spectral_effects(arrow: Node) -> void:
 		arrow.graviton_slow_factor = _graviton_slow_factor()
 		arrow.graviton_explosion_damage = _graviton_explosion_damage()
 	if repulsor_level > 0:
-		_stamp_repulsor(arrow, 1.0)
+		_stamp_repulsor(arrow)
 
 
 # Carimba o Repulsor na flecha. push_origin = player (empurra pra longe DELE, mesmo
-# em tiro do Tilisko/espectral). Dano é flat → scale explícito nas extras do volley.
-func _stamp_repulsor(arrow: Node, dmg_scale: float) -> void:
+# em tiro do Tilisko/espectral). Dano cheio em toda flecha (a trava de 1.5s por
+# inimigo já impede empilhar).
+func _stamp_repulsor(arrow: Node) -> void:
 	if not ("is_repulsor" in arrow):
 		return
 	arrow.is_repulsor = true
 	arrow.repulsor_radius = _repulsor_radius()
 	arrow.repulsor_strength = _repulsor_strength()
-	arrow.repulsor_damage = _repulsor_damage() * dmg_scale
+	arrow.repulsor_damage = _repulsor_damage()
 	arrow.repulsor_origin = global_position
 
 

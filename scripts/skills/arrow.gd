@@ -1520,10 +1520,13 @@ func _spawn_repulsor_wave() -> void:
 	if "push_origin" in wave:
 		wave.push_origin = repulsor_origin
 	if "source" in wave:
-		wave.source = source
-	_get_world().add_child(wave)
+		# source pode ter sido liberado: atribuir freed a var tipada dá erro.
+		wave.source = source if is_instance_valid(source) else null
+	# Posição ANTES do add_child: a onda aplica empurrão/dano no _ready (dentro do
+	# add_child). O mundo fica na origem, então position == global_position.
 	if wave is Node2D:
-		(wave as Node2D).global_position = global_position
+		(wave as Node2D).position = global_position
+	_get_world().add_child(wave)
 
 
 func _spawn_ricochet_hit_effect(is_last_hop: bool) -> void:

@@ -115,4 +115,5 @@ func _initialize() -> void:
 	check(e9.taken == 10.0, "source liberado: dano ainda acerta")
 	check(e9.last_kb_dir != null and e9.last_kb_dir.distance_to(Vector2(1, 0)) < 0.01, "source liberado: empurrão ainda acontece")
 
+	print("FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
