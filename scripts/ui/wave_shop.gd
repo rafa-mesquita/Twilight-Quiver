@@ -2942,12 +2942,45 @@ func _refresh_pets_box() -> void:
 				owned.append({"id": id, "lvl": lvl})
 	# Renderiza até o cap EFETIVO de slots (2 base, +1 com "Adote Mais Um"):
 	# comprados primeiro, depois padding vazio. Sem o item, o 3º slot nem aparece.
+	# Cada slot é uma coluna: chip + botão "Vender" embaixo (venda sempre visível;
+	# o clique direito no chip continua funcionando). Slot vazio ganha um espaço do
+	# mesmo tamanho pra manter os chips alinhados.
 	for i in _effective_pet_cap():
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
 		if i < owned.size():
 			var entry: Dictionary = owned[i]
-			pets_box.add_child(_build_mini_owned_chip(String(entry["id"]), int(entry["lvl"]), hud, true))
+			col.add_child(_build_mini_owned_chip(String(entry["id"]), int(entry["lvl"]), hud, true))
+			col.add_child(_build_pet_sell_button(String(entry["id"])))
 		else:
-			pets_box.add_child(_build_mini_owned_chip("", 0, hud, false))
+			col.add_child(_build_mini_owned_chip("", 0, hud, false))
+			var spacer := Control.new()
+			spacer.custom_minimum_size = _PET_SELL_BTN_SIZE
+			col.add_child(spacer)
+		pets_box.add_child(col)
+
+
+const _PET_SELL_BTN_SIZE: Vector2 = Vector2(60, 24)
+
+
+# Botão "Vender" embaixo do chip do pet → abre a mesma confirmação do clique direito.
+func _build_pet_sell_button(id: String) -> Button:
+	var btn := Button.new()
+	btn.text = "SHOP_SELL_PET_CONFIRM"
+	btn.custom_minimum_size = _PET_SELL_BTN_SIZE
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", load("res://font/Silver.ttf"))
+	btn.add_theme_font_size_override("font_size", 24)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.6, 1.0))
+	for state in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.32, 0.10, 0.14, 0.95) if state == "normal" else Color(0.45, 0.14, 0.18, 1.0)
+		sb.border_color = Color(0.62, 0.42, 0.18, 1.0)
+		sb.set_border_width_all(1)
+		btn.add_theme_stylebox_override(state, sb)
+	btn.pressed.connect(_show_sell_confirm.bind(id))
+	return btn
 
 
 # Mini chip versão menor do augment chip (60x60). Usado pra Pets/Structures.
