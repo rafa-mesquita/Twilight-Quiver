@@ -155,6 +155,9 @@ const FOUNTAIN_SHIELD_BUBBLE_SCRIPT: GDScript = preload("res://scripts/effects/f
 const FOUNTAIN_SHIELD_BLOCKED_COLOR: Color = Color(0.6, 1.0, 0.65, 1.0)
 var has_fountain_shield: bool = false
 var _fountain_shield_bubble: AnimatedSprite2D = null
+# Frame em que o escudo bloqueou um golpe. Veneno/lentidão/stun aplicados no MESMO
+# frame vêm do mesmo golpe (ex: tiro do inseto) e são bloqueados junto.
+var _fountain_shield_blocked_frame: int = -1
 # −16% → dano-base 21 (25×0.84). Com o debuff de Vulnerabilidade (+13%/stack, máx
 # 2 stacks): 21 / 21×1.13≈24 / 21×1.26≈26.
 const TIDE_DAMAGE_FACTOR: float = 0.84
@@ -870,6 +873,9 @@ func apply_stun(duration: float) -> void:
 	# Imune a stun durante o teleporte da Fenda / i-frames (atravessa vinhas etc).
 	if _fenda_teleporting or _iframes_remaining > 0.0:
 		return
+	# Golpe bloqueado pelo escudo da Fonte neste frame: o stun dele também.
+	if _fountain_shield_blocked_this_frame():
+		return
 	_stun_remaining = maxf(_stun_remaining, duration)
 	_ensure_stun_visual()
 
@@ -890,6 +896,9 @@ func apply_slow(multiplier: float, duration: float) -> void:
 		return
 	# Pega o slow mais forte ativo (multiplier mais baixo) e estende a duração se necessário.
 	if is_dead:
+		return
+	# Golpe bloqueado pelo escudo da Fonte neste frame: a lentidão dele também.
+	if _fountain_shield_blocked_this_frame():
 		return
 	# Armor reduz a intensidade do slow recebido: lerp do multiplier rumo a 1.0
 	# pela slow_resistance_pct. Ex: slow 50% (mult=0.5) com 10% res → mult final
@@ -917,6 +926,9 @@ func apply_poison(total_damage: float, duration: float, source_id: String = "ins
 	# tocado no meio do blink da Fenda aplicava o status e tickava o dano ao pousar.
 	if GameState.dev_godmode or _tide_shield_active_remaining > 0.0 \
 			or is_in_group("bush_hidden") or _iframes_remaining > 0.0:
+		return
+	# Golpe bloqueado pelo escudo da Fonte neste frame: o veneno dele também.
+	if _fountain_shield_blocked_this_frame():
 		return
 	var new_dps: float = total_damage / duration
 	if new_dps > _poison_dps or _poison_remaining <= 0.0:
@@ -2081,8 +2093,13 @@ func grant_fountain_shield() -> bool:
 	return true
 
 
+func _fountain_shield_blocked_this_frame() -> bool:
+	return _fountain_shield_blocked_frame == Engine.get_process_frames()
+
+
 func _consume_fountain_shield() -> void:
 	has_fountain_shield = false
+	_fountain_shield_blocked_frame = Engine.get_process_frames()
 	if _fountain_shield_bubble != null and is_instance_valid(_fountain_shield_bubble):
 		_fountain_shield_bubble.pop()
 	_fountain_shield_bubble = null

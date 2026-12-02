@@ -61,4 +61,22 @@ func _initialize() -> void:
 	await process_frame
 	check(p._fountain_shield_bubble == null, "bolha sai quando o escudo bloqueia")
 
+	# Golpe bloqueado leva junto os efeitos aplicados pelo MESMO golpe (tiro do
+	# inseto: take_damage → apply_slow → apply_poison na mesma chamada).
+	await process_frame
+	p.hp = 100.0
+	p.grant_fountain_shield()
+	p.take_damage(10.0, "insect")
+	p.apply_slow(0.5, 2.0)
+	p.apply_poison(30.0, 3.0)
+	p.apply_stun(1.0)
+	check(is_equal_approx(p.hp, 100.0) and p._poison_remaining <= 0.0, "veneno do golpe bloqueado nao gruda")
+	check(p._slow_remaining <= 0.0, "lentidao do golpe bloqueado nao pega")
+	check(p._stun_remaining <= 0.0, "stun do golpe bloqueado nao pega")
+	# Frame seguinte: efeitos voltam a funcionar normalmente.
+	await process_frame
+	p.apply_poison(30.0, 3.0)
+	p.apply_slow(0.5, 2.0)
+	check(p._poison_remaining > 0.0 and p._slow_remaining > 0.0, "proximo golpe (sem escudo) aplica veneno e lentidao")
+
 	quit(1 if failures > 0 else 0)
