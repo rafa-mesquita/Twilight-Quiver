@@ -572,7 +572,7 @@ const _UPGRADE_IDS: Array[String] = [
 	"life_steal", "fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow",
 	"claudio_druida", "leno", "tilisko", "capivara_joe", "ting", "arbusto", "mini_mago",
 	"gold_magnet", "dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow",
-	"graviton", "boomerang", "tiger_claws", "critical_chance",
+	"graviton", "repulsor", "boomerang", "tiger_claws", "critical_chance",
 ]
 const _KEY_DISTINCT_STATUS: String = "distinct_status_bought"
 const _KEY_DISTINCT_UPGRADE: String = "distinct_upgrade_bought"

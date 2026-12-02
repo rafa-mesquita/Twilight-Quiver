@@ -74,6 +74,7 @@ const UPGRADE_POOL: Array = [
 	{"id": "adrenalina", "name": "SHOP_UPG_ADRENALINA", "max_level": 4},
 	{"id": "ricochet_arrow", "name": "SHOP_UPG_RICOCHET", "max_level": 4},
 	{"id": "graviton", "name": "SHOP_UPG_GRAVITON", "max_level": 4},
+	{"id": "repulsor", "name": "SHOP_UPG_REPULSOR", "max_level": 4},
 	{"id": "fire_arrow", "name": "SHOP_UPG_FIRE_ARROW", "max_level": 4},
 	{"id": "curse_arrow", "name": "SHOP_UPG_CURSE_ARROW", "max_level": 4},
 	{"id": "ice_arrow", "name": "SHOP_UPG_ICE_ARROW", "max_level": 4},
@@ -102,6 +103,8 @@ const EXCLUSIVE_PAIRS: Array = [
 	# fenda (teleporte + corte) ou adrenalina (passivo + skill). Todos ocupam o
 	# slot do espaço / a mesma carta → escolhe um.
 	["dash", "esquivando", "fenda", "adrenalina"],
+	# Gráviton (puxa) e Repulsor (empurra): só um dos dois.
+	["graviton", "repulsor"],
 ]
 
 # Descrições por upgrade. Cada entry é uma translation key — resolvida via
@@ -205,6 +208,12 @@ const GRAVITON_DESCS: Array[String] = [
 	"SHOP_GRAVITON_DESC_2",
 	"SHOP_GRAVITON_DESC_3",
 	"SHOP_GRAVITON_DESC_4",
+]
+const REPULSOR_DESCS: Array[String] = [
+	"SHOP_REPULSOR_DESC_1",
+	"SHOP_REPULSOR_DESC_2",
+	"SHOP_REPULSOR_DESC_3",
+	"SHOP_REPULSOR_DESC_4",
 ]
 const CLAUDIO_DRUIDA_DESCS: Array[String] = [
 	"SHOP_CD_DESC_1",
@@ -1405,6 +1414,7 @@ func _get_upgrade_descs_array(id: String) -> Array:
 		"tiger_claws": return TIGER_CLAWS_DESCS
 		"ricochet_arrow": return RICOCHET_ARROW_DESCS
 		"graviton": return GRAVITON_DESCS
+		"repulsor": return REPULSOR_DESCS
 		"claudio_druida": return CLAUDIO_DRUIDA_DESCS
 		"leno": return LENO_DESCS
 		"tilisko": return TILISKO_DESCS
@@ -1795,6 +1805,7 @@ const UPGRADE_TITLE_COLORS: Dictionary = {
 	"mini_mago": Color.WHITE,  # branco — pedido pelo design da carta
 	"arbusto": Color(0x2d / 255.0, 0x55 / 255.0, 0x2d / 255.0),  # verde escuro
 	"graviton": Color.WHITE,
+	"repulsor": Color.WHITE,
 	"perfuracao": Color.WHITE,
 	"ricochet_arrow": Color.WHITE,
 	"gold_magnet": Color(0x6a / 255.0, 0x53 / 255.0, 0x0b / 255.0),  # #6a530b
@@ -1817,6 +1828,7 @@ const UPGRADE_DESC_COLORS: Dictionary = {
 	"mini_mago": Color.WHITE,  # mesmo do título — branco em todo o texto
 	"arbusto": Color(0x55 / 255.0, 0x7a / 255.0, 0x52 / 255.0),  # verde médio
 	"graviton": Color(0x61 / 255.0, 0x61 / 255.0, 0x61 / 255.0),  # #616161
+	"repulsor": Color(0x61 / 255.0, 0x61 / 255.0, 0x61 / 255.0),  # #616161 (igual ao Graviton)
 	"chain_lightning": Color(0xa7 / 255.0, 0x8f / 255.0, 0x24 / 255.0),  # #a78f24
 }
 # Path absoluto pra arte do card por slot_id. Usado quando o asset não segue
@@ -1829,6 +1841,7 @@ const CARD_PATH_OVERRIDES: Dictionary = {
 	"mini_mago": "res://assets/Hud/shop/aliado/mini mago/mini mago card.png",
 	"arbusto": "res://assets/Hud/shop/aliado/abursto carrara/arbusto.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
+	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
 	# id é "ricochet_arrow" mas o arquivo é "ricochete.png" (PT). Override pra
 	# o loader achar a arte certa.
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
@@ -4233,6 +4246,7 @@ func _augment_title_for(id: String) -> String:
 		"critical_chance": return "SHOP_UPG_CRITICAL_CHANCE"
 		"tiger_claws": return "SHOP_UPG_TIGER_CLAWS"
 		"graviton": return "SHOP_UPG_GRAVITON"
+		"repulsor": return "SHOP_UPG_REPULSOR"
 		"life_steal": return "SHOP_UPG_LIFE_STEAL"
 		"dash": return "SHOP_UPG_DASH"
 		"esquivando": return "SHOP_UPG_ESQUIVANDO"

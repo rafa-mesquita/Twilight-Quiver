@@ -181,6 +181,12 @@ theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 28
 text = "+1 Graviton"
 
+[node name="UpgRepulsorBtn" type="Button" parent="Content/Scroll/VBox/UpgPadraoSection/UpgPadraoContent/ArcoSection/ArcoContent"]
+custom_minimum_size = Vector2(0, 34)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 28
+text = "+1 Repulsor"
+
 [node name="UpgBoomerangBtn" type="Button" parent="Content/Scroll/VBox/UpgPadraoSection/UpgPadraoContent/ArcoSection/ArcoContent"]
 custom_minimum_size = Vector2(0, 34)
 theme_override_fonts/font = ExtResource("2_font")

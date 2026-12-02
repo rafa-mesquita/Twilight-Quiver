@@ -426,6 +426,8 @@ func _start_next_wave() -> void:
 			player.reset_ricochet_counter()
 		if player.has_method("reset_graviton_counter"):
 			player.reset_graviton_counter()
+		if player.has_method("reset_repulsor_counter"):
+			player.reset_repulsor_counter()
 		if player.has_method("reset_claudio_druidas_hp"):
 			player.reset_claudio_druidas_hp()
 		if player.has_method("reset_all_cooldowns"):
@@ -1647,6 +1649,7 @@ const FREE_UPGRADE_POOL: Array[Dictionary] = [
 	{"id": "adrenalina", "name": "SHOP_UPG_ADRENALINA"},
 	{"id": "ricochet_arrow", "name": "SHOP_UPG_RICOCHET"},
 	{"id": "graviton", "name": "SHOP_UPG_GRAVITON"},
+	{"id": "repulsor", "name": "SHOP_UPG_REPULSOR"},
 	{"id": "armor", "name": "SHOP_UPG_ARMOR"},
 	{"id": "fire_arrow", "name": "SHOP_UPG_FIRE_ARROW"},
 	{"id": "curse_arrow", "name": "SHOP_UPG_CURSE_ARROW"},
@@ -1768,6 +1771,7 @@ const _UPGRADE_MUTEX_GROUPS: Array = [
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],  # tipo-de-flecha
 	["multi_arrow", "double_arrows"],                    # volley
 	["dash", "esquivando", "fenda", "adrenalina"],       # mobilidade (slot espaço)
+	["graviton", "repulsor"],                            # puxa x empurra
 ]
 
 
@@ -1944,6 +1948,7 @@ const FREE_REWARD_CARD_PATHS: Dictionary = {
 	"arbusto": "res://assets/Hud/shop/aliado/abursto carrara/arbusto.png",
 	"tilisko": "res://assets/Hud/shop/aliado/tilisko/tilosko card.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
+	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
 	# Espectral: reusa a arte do ricochete até ter arte própria (igual à loja).
 	"spectral_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
