@@ -808,6 +808,11 @@ func _on_hit(body: Node) -> void:
 	# Sobe o parent chain pra achar quem tem take_damage — o body que entra na
 	# colisão pode ser um StaticBody2D filho (caso da torre).
 	var target: Node = _find_damageable(body)
+	# Escombro de estrutura (is_dead): já saiu dos grupos "structure"/"ally", então
+	# cairia no ramo de inimigo (som de acerto sem dano). Passa direto, em silêncio.
+	if target != null and "is_dead" in target and bool(target.is_dead) and not target.is_in_group("enemy"):
+		_hit_bodies.erase(body)
+		return
 	# Aliado móvel (claudio_druida tem "tank_ally"): flecha passa silenciosa pra não
 	# atrapalhar mira do player em inimigos atrás dele.
 	if target != null and target.is_in_group("tank_ally"):

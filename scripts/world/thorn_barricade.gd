@@ -47,6 +47,22 @@ func _extra_target_groups() -> Array[String]:
 	return [String(StructureTaunt.GROUP)]
 
 
+# Escombro da barricada é uma cerca no chão: não bloqueia mais a passagem (senão
+# os macacos que estavam batendo nela ficam travados contra o corpo).
+func _on_destroyed() -> void:
+	_set_body_blocking(false)
+
+
+func _on_revived() -> void:
+	_set_body_blocking(true)
+
+
+func _set_body_blocking(on: bool) -> void:
+	var shape := get_node_or_null("Body/CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", not on)
+
+
 func _structure_process(delta: float) -> void:
 	_thorn_sound_cd = maxf(_thorn_sound_cd - delta, 0.0)
 	_tick += delta
