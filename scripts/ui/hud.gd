@@ -200,7 +200,7 @@ const _UPG_PATHS: Dictionary = {
 	"double_arrows": "res://assets/Hud/shop/upgrade/multi_arrow.png",  # compartilha arte do multi_arrow (mesma família marrom)
 	"chain_lightning": "res://assets/Hud/shop/upgrade/chain_lightning.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
-	"repulsor": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
+	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
 	"perfuracao": "res://assets/Hud/shop/upgrade/perfuracao.png",
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
 	# Placeholder: reusa a arte do ricochete (mesma categoria tipo-de-flecha).

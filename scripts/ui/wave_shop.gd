@@ -1841,7 +1841,7 @@ const CARD_PATH_OVERRIDES: Dictionary = {
 	"mini_mago": "res://assets/Hud/shop/aliado/mini mago/mini mago card.png",
 	"arbusto": "res://assets/Hud/shop/aliado/abursto carrara/arbusto.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
-	"repulsor": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",  # provisória: arte do Graviton
+	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
 	# id é "ricochet_arrow" mas o arquivo é "ricochete.png" (PT). Override pra
 	# o loader achar a arte certa.
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",

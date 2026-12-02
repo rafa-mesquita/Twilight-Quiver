@@ -1948,7 +1948,7 @@ const FREE_REWARD_CARD_PATHS: Dictionary = {
 	"arbusto": "res://assets/Hud/shop/aliado/abursto carrara/arbusto.png",
 	"tilisko": "res://assets/Hud/shop/aliado/tilisko/tilosko card.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
-	"repulsor": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",  # provisória: arte do Graviton
+	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
 	# Espectral: reusa a arte do ricochete até ter arte própria (igual à loja).
 	"spectral_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
