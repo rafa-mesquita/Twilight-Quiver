@@ -59,7 +59,9 @@ func _initialize() -> void:
 		check(ResourceLoader.exists(m.get("image", "")), "imagem existe: %s" % m.get("image", ""))
 		keys.append(m.get("name_key", ""))
 		for b in m.get("bosses", []):
-			check(ResourceLoader.exists(b.get("sheet", "")), "sprite do boss existe: %s" % b.get("id", ""))
+			var sf: SpriteFrames = ms.boss_sprite_frames(b.get("scene", ""))
+			check(sf != null, "SpriteFrames do boss lido da cena: %s" % b.get("id", ""))
+			check(sf != null and sf.has_animation(&"idle") and sf.get_frame_count(&"idle") >= 2, "boss tem idle animado (>= 2 frames): %s" % b.get("id", ""))
 			keys.append(b.get("name_key", ""))
 	for k in keys:
 		var row: PackedStringArray = csv.get(k, PackedStringArray())

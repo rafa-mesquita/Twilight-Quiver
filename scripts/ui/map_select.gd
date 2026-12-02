@@ -36,14 +36,12 @@ const MAPS: Array = [
 			{
 				"id": "mage_monkey",
 				"name_key": "MENU_MAP_BOSS_MAGE_MONKEY",
-				"sheet": "res://assets/enemies/mage-monkey/monkey mage-Sheet.png",
-				"region": Rect2i(0, 0, 64, 64),
+				"scene": "res://scenes/enemies/mage_monkey.tscn",
 			},
 			{
 				"id": "duskrose",
 				"name_key": "MENU_MAP_BOSS_DUSKROSE",
-				"sheet": "res://assets/enemies/duskrose/duskrose-Sheet.png",
-				"region": Rect2i(0, 0, 40, 40),
+				"scene": "res://scenes/enemies/duskrose.tscn",
 			},
 		],
 	},
@@ -65,6 +63,23 @@ static func format_time(msec: int) -> String:
 		return "—"
 	var total_sec: int = msec / 1000
 	return "%d:%02d" % [total_sec / 60, total_sec % 60]
+
+
+# SpriteFrames do AnimatedSprite2D da cena do boss, lido do SceneState (sem
+# instanciar: nada de _ready/IA rodando no menu). Fica em sincronia com o idle
+# que o Rafa anima na cena do boss. null se a cena não tiver AnimatedSprite2D.
+static func boss_sprite_frames(scene_path: String) -> SpriteFrames:
+	var ps: PackedScene = load(scene_path) as PackedScene
+	if ps == null:
+		return null
+	var st: SceneState = ps.get_state()
+	for i in st.get_node_count():
+		if st.get_node_type(i) != &"AnimatedSprite2D":
+			continue
+		for p in st.get_node_property_count(i):
+			if st.get_node_property_name(i, p) == &"sprite_frames":
+				return st.get_node_property_value(i, p) as SpriteFrames
+	return null
 
 
 static func get_map(id: String) -> Dictionary:
@@ -89,7 +104,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	# not echo: segurar ESC não pode vazar repetição pro main menu (que fecha o jogo no ESC).
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		_on_back_pressed()
 
@@ -188,36 +204,65 @@ func _build_boss_icon(b: Dictionary) -> Control:
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.tooltip_text = "%s — %s" % [tr(String(b.get("name_key", ""))), tr("MENU_MAP_BOSS_DEFEATED" if killed else "MENU_MAP_BOSS_UNDEFEATED")]
 	var tex := TextureRect.new()
-	tex.texture = _boss_texture(b, killed)
 	tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(tex)
+	var frames: Array[ImageTexture] = _boss_idle_frames(b, killed)
+	if frames.is_empty():
+		return panel
+	tex.texture = frames[0]
+	# Derrotado = idle animado em loop; não derrotado = silhueta parada (frame 0).
+	if killed and frames.size() > 1:
+		var sf: SpriteFrames = boss_sprite_frames(String(b.get("scene", "")))
+		var fps: float = sf.get_animation_speed(&"idle") if sf != null else 5.0
+		var timer := Timer.new()
+		timer.wait_time = 1.0 / maxf(fps, 0.1)
+		timer.autostart = true
+		var idx: Array[int] = [0]
+		timer.timeout.connect(func() -> void:
+			idx[0] = (idx[0] + 1) % frames.size()
+			tex.texture = frames[idx[0]]
+		)
+		tex.add_child(timer)
 	return panel
 
 
-# 1º frame do idle do boss, recortado no conteúdo. Não derrotado = silhueta.
-func _boss_texture(b: Dictionary, killed: bool) -> Texture2D:
-	var sheet: Texture2D = load(String(b.get("sheet", ""))) as Texture2D
-	if sheet == null:
-		return null
-	var img: Image = sheet.get_image()
-	if img == null:
-		return null
-	if img.is_compressed():
-		img.decompress()
-	img = img.get_region(b.get("region", Rect2i(0, 0, img.get_width(), img.get_height())))
-	var used: Rect2i = img.get_used_rect()
-	if used.size.x > 0 and used.size.y > 0:
-		img = img.get_region(used)
-	if not killed:
-		for y in img.get_height():
-			for x in img.get_width():
-				var c: Color = img.get_pixel(x, y)
-				if c.a > 0.0:
-					img.set_pixel(x, y, Color(_COL_BOSS_SILHOUETTE, c.a))
-	return ImageTexture.create_from_image(img)
+# Frames do idle do boss, todos recortados no MESMO retângulo (união do conteúdo
+# de todos os frames) pra não "pular" de posição na animação. Não derrotado =
+# só o frame 0, em silhueta.
+func _boss_idle_frames(b: Dictionary, killed: bool) -> Array[ImageTexture]:
+	var out: Array[ImageTexture] = []
+	var sf: SpriteFrames = boss_sprite_frames(String(b.get("scene", "")))
+	if sf == null or not sf.has_animation(&"idle"):
+		return out
+	var count: int = sf.get_frame_count(&"idle") if killed else mini(1, sf.get_frame_count(&"idle"))
+	var images: Array[Image] = []
+	var union := Rect2i()
+	for i in count:
+		var ft: Texture2D = sf.get_frame_texture(&"idle", i)
+		if ft == null:
+			continue
+		var img: Image = ft.get_image()
+		if img == null:
+			continue
+		if img.is_compressed():
+			img.decompress()
+		var used: Rect2i = img.get_used_rect()
+		if used.size.x > 0 and used.size.y > 0:
+			union = used if images.is_empty() else union.merge(used)
+		images.append(img)
+	for img in images:
+		var cropped: Image = img.get_region(union) if union.size.x > 0 else img
+		if not killed:
+			for y in cropped.get_height():
+				for x in cropped.get_width():
+					var c: Color = cropped.get_pixel(x, y)
+					if c.a > 0.0:
+						cropped.set_pixel(x, y, Color(_COL_BOSS_SILHOUETTE, c.a))
+		out.append(ImageTexture.create_from_image(cropped))
+	return out
 
 
 func _stat_row(label_text: String, value_text: String) -> HBoxContainer:

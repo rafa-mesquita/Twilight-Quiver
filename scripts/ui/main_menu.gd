@@ -104,7 +104,8 @@ func _save_release_seen(version: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	# not echo: o ESC segurado vindo da escolha de mapa não pode fechar o jogo.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_tree().quit()
 
 
