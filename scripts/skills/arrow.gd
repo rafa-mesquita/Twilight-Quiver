@@ -291,7 +291,7 @@ const GLOW_COLORS: Dictionary = {
 	"chain": Color(1.0, 0.92, 0.4),
 }
 const GLOW_ENERGY: float = 0.75
-const GLOW_SCALE: float = 0.55
+const GLOW_SCALE: float = 0.28
 static var _glow_texture: GradientTexture2D
 
 
@@ -313,7 +313,7 @@ func _apply_elemental_glow() -> void:
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1, 1, 1, 1))
 		grad.set_color(1, Color(1, 1, 1, 0))
-		grad.add_point(0.45, Color(1, 1, 1, 0.45))
+		grad.add_point(0.3, Color(1, 1, 1, 0.5))
 		_glow_texture = GradientTexture2D.new()
 		_glow_texture.gradient = grad
 		_glow_texture.width = 96
