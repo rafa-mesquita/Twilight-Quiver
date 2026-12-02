@@ -50,6 +50,7 @@ const _CATEGORIES: Array = [
 			["adrenalina", "SHOP_UPG_ADRENALINA"],
 			["ricochet_arrow", "SHOP_UPG_RICOCHET"],
 			["graviton", "SHOP_UPG_GRAVITON"],
+			["repulsor", "SHOP_UPG_REPULSOR"],
 			["boomerang", "SHOP_UPG_BOOMERANG"],
 			["critical_chance", "SHOP_UPG_CRITICAL_CHANCE"],
 			["tiger_claws", "SHOP_UPG_TIGER_CLAWS"],

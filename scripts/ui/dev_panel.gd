@@ -34,6 +34,7 @@ const UPGRADE_BTNS: Array = [
 	{"id": "tide_arrow", "node": "UpgTideBtn", "max": 4, "base_text": "+1 Fúria da Maré"},
 	{"id": "ricochet_arrow", "node": "UpgRicochetBtn", "max": 4, "base_text": "+1 Flecha Ricochete"},
 	{"id": "graviton", "node": "UpgGravitonBtn", "max": 4, "base_text": "+1 Graviton"},
+	{"id": "repulsor", "node": "UpgRepulsorBtn", "max": 4, "base_text": "+1 Repulsor"},
 	{"id": "boomerang", "node": "UpgBoomerangBtn", "max": 4, "base_text": "+1 Boomerang Veloz"},
 	{"id": "critical_chance", "node": "UpgCriticalChanceBtn", "max": 4, "base_text": "+1 Flechas Criticas"},
 	{"id": "tiger_claws", "node": "UpgTigerClawsBtn", "max": 4, "base_text": "+1 Garras de Tigre"},
@@ -446,7 +447,7 @@ const _ALL_UPGRADE_IDS: Array[String] = [
 	"double_arrows", "chain_lightning", "move_speed", "life_steal",
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow", "claudio_druida", "leno", "tilisko",
 	"capivara_joe", "ting", "arbusto", "mini_mago", "gold_magnet",
-	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "boomerang",
+	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor", "boomerang",
 	"tiger_claws", "critical_chance",
 ]
 

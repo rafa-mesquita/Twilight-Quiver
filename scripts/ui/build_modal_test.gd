@@ -13,7 +13,7 @@ const _MODAL := preload("res://scripts/ui/run_build_modal.gd")
 const _UPGRADE_IDS: Array = [
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow",
 	"perfuracao", "multi_arrow", "double_arrows", "chain_lightning", "life_steal",
-	"gold_magnet", "dash", "esquivando", "fenda", "ricochet_arrow", "graviton",
+	"gold_magnet", "dash", "esquivando", "fenda", "ricochet_arrow", "graviton", "repulsor",
 	"boomerang", "critical_chance", "tiger_claws",
 	"claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto",
 ]

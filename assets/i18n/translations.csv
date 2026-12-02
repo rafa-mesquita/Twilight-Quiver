@@ -191,6 +191,7 @@ DMG_PANEL_CHAIN,Cadeia de Raios,Chain Lightning,Cadena Eléctrica,Chaîne d'Écl
 DMG_PANEL_CHAIN_AUTO,Auto-raio,Auto-bolt,Auto-rayo,Auto-éclair
 DMG_PANEL_CHAIN_SKILL,Skill de Raios,Lightning Skill,Habilidad Eléctrica,Compétence Foudre
 DMG_PANEL_GRAVITON,Gráviton,Graviton,Gravitón,Graviton
+DMG_PANEL_REPULSOR,Repulsor,Repulsor,Repulsor,Répulseur
 DMG_PANEL_TOWER,Torre de Flechas,Arrow Tower,Torre de Flechas,Tour à Flèches
 DMG_PANEL_LIGHTNING_OBELISK,Obelisco de Raio,Lightning Obelisk,Obelisco de Rayo,Obélisque de Foudre
 DMG_PANEL_FROST_TOWER,Torre Glacial,Frost Tower,Torre Glacial,Tour Glaciale
@@ -433,6 +434,7 @@ SHOP_UPG_FENDA,Fenda Crepuscular,Twilight Rift,Grieta Crepuscular,Faille Crépus
 SHOP_UPG_ADRENALINA,Adrenalina,Adrenaline,Adrenalina,Adrénaline
 SHOP_UPG_RICOCHET,Flecha Ricochete,Ricochet Arrow,Flecha Rebotadora,Flèche Ricochet
 SHOP_UPG_GRAVITON,Gráviton,Graviton,Gravitón,Graviton
+SHOP_UPG_REPULSOR,Repulsor,Repulsor,Repulsor,Répulseur
 SHOP_UPG_FIRE_ARROW,Flecha de Fogo,Fire Arrow,Flecha de Fuego,Flèche de Feu
 SHOP_UPG_CURSE_ARROW,Disparo Profano,Profane Shot,Disparo Profano,Tir Profane
 SHOP_UPG_ICE_ARROW,Fica Frio,Stay Frosty,Mantente Fresco,Reste Calme
@@ -540,6 +542,10 @@ SHOP_GRAVITON_DESC_1,A cada 3 ataques cria um campo gravitacional que puxa inimi
 SHOP_GRAVITON_DESC_2,"Agora a cada 2 ataques, slow sobe para 30% e dura mais","Now every 2 attacks, slow rises to 30% and lasts longer","Ahora cada 2 ataques, la ralentización sube a 30% y dura más","Désormais toutes les 2 attaques, le ralentissement passe à 30% et dure plus longtemps"
 SHOP_GRAVITON_DESC_3,Aumenta a área do campo gravitacional,Increases the gravity field's area,Aumenta el área del campo gravitatorio,Augmente la zone du champ gravitationnel
 SHOP_GRAVITON_DESC_4,"Ao acabar, o campo explode causando 20 de dano em área","When it ends, the field explodes dealing 20 area damage","Al terminar, el campo explota causando 20 de daño en área","À la fin, le champ explose en infligeant 20 dégâts de zone"
+SHOP_REPULSOR_DESC_1,A cada 3 ataques cria uma onda que empurra os inimigos pra longe de você,Every 3 attacks creates a wave that pushes enemies away from you,Cada 3 ataques crea una onda que empuja a los enemigos lejos de ti,Toutes les 3 attaques crée une onde qui repousse les ennemis loin de vous
+SHOP_REPULSOR_DESC_2,"Agora a cada 2 ataques, e o empurrão fica mais forte","Now every 2 attacks, and the push gets stronger","Ahora cada 2 ataques, y el empuje es más fuerte","Désormais toutes les 2 attaques, et la poussée devient plus forte"
+SHOP_REPULSOR_DESC_3,Aumenta a área da onda e ela passa a causar 10 de dano,Increases the wave's area and it now deals 10 damage,Aumenta el área de la onda y ahora causa 10 de daño,Augmente la zone de l'onde qui inflige désormais 10 dégâts
+SHOP_REPULSOR_DESC_4,A onda causa 20 de dano e empurra mais longe,The wave deals 20 damage and pushes farther,La onda causa 20 de daño y empuja más lejos,L'onde inflige 20 dégâts et repousse plus loin
 SHOP_LENO_DESC_1,Leno cospe causando 8 de dano por ataque e slow em área,"Leno spits, dealing 8 damage per attack and an area slow",Leno escupe causando 8 de daño por ataque y ralentización en área,"Leno crache, infligeant 8 dégâts par attaque et un ralentissement de zone"
 SHOP_LENO_DESC_2,Dano sobe para 18 e ganha velocidade de ataque,Damage rises to 18 and gains attack speed,El daño sube a 18 y gana velocidad de ataque,Les dégâts passent à 18 et gagne en vitesse d'attaque
 SHOP_LENO_DESC_3,+1 cópia do Leno (2 no total),+1 Leno copy (2 total),+1 copia de Leno (2 en total),+1 copie de Leno (2 au total)
@@ -633,6 +639,7 @@ SHOP_DIAMANTE_DESC_STONE_ARROW,💎 sem perda de alcance e +1s de stun,💎 no r
 SHOP_DIAMANTE_DESC_TIDE_ARROW,💎 sem o -15% de dano e +10% atk speed no L2,💎 no -15% damage penalty and +10% atk speed at L2,💎 sin el -15% de daño y +10% vel. ataque en L2,💎 sans le -15% de dégâts et +10% de cadence au N2
 SHOP_DIAMANTE_DESC_CHAIN_LIGHTNING,💎 +1 alvo por nível na cadeia e no raio,💎 +1 target per level on chain and bolt,💎 +1 objetivo por nivel en cadena y rayo,💎 +1 cible par niveau sur la chaîne et l'éclair
 SHOP_DIAMANTE_DESC_GRAVITON,💎 explosão já no L3 e +25% de dano no L4,💎 explosion from L3 and +25% damage at L4,💎 explosión desde L3 y +25% daño en L4,💎 explosion dès le N3 et +25% dégâts au N4
+SHOP_DIAMANTE_DESC_REPULSOR,💎 dano já no L2 e +25% de dano no L4,💎 damage from L2 and +25% damage at L4,💎 daño desde L2 y +25% daño en L4,💎 dégâts dès le N2 et +25% dégâts au N4
 SHOP_DIAMANTE_DESC_BOOMERANG,💎 +50% dano; -30% cooldown e 6 bumerangues no L4,💎 +50% damage; -30% cooldown and 6 boomerangs at L4,💎 +50% daño; -30% enfriamiento y 6 bumeranes en L4,💎 +50% dégâts; -30% recharge et 6 boomerangs au N4
 SHOP_DIAMANTE_DESC_TIGER_CLAWS,💎 +1 alvo por nível e +15% de dano,💎 +1 target per level and +15% damage,💎 +1 objetivo por nivel y +15% daño,💎 +1 cible par niveau et +15% dégâts
 SHOP_DIAMANTE_DESC_DASH,💎 -30% cooldown e rastro de dano já no L1,💎 -30% cooldown and damage trail from L1,💎 -30% enfriamiento y rastro de daño desde L1,💎 -30% recharge et traînée de dégâts dès le N1

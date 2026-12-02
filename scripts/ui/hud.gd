@@ -172,7 +172,7 @@ const UPGRADE_DISPLAY_ORDER: Array[String] = [
 	"hp", "armor", "damage", "attack_speed", "move_speed",
 	# Upgrades de gameplay
 	"perfuracao", "ricochet_arrow", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
-	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow", "graviton", "boomerang", "critical_chance", "life_steal", "dash", "esquivando", "fenda", "adrenalina",
+	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow", "graviton", "repulsor", "boomerang", "critical_chance", "life_steal", "dash", "esquivando", "fenda", "adrenalina",
 	"gold_magnet",
 	"tiger_claws",
 	# Aliados
@@ -181,7 +181,7 @@ const UPGRADE_DISPLAY_ORDER: Array[String] = [
 # Caps onde "MAX" substitui "Lx" no badge (status escala infinito → sem cap).
 const _UPG_CAPS: Dictionary = {
 	"perfuracao": 4, "spectral_arrow": 4, "ricochet_arrow": 4, "multi_arrow": 4, "double_arrows": 4, "chain_lightning": 4,
-	"fire_arrow": 4, "curse_arrow": 4, "ice_arrow": 4, "stone_arrow": 4, "tide_arrow": 4, "graviton": 4, "boomerang": 4, "critical_chance": 4, "life_steal": 4,
+	"fire_arrow": 4, "curse_arrow": 4, "ice_arrow": 4, "stone_arrow": 4, "tide_arrow": 4, "graviton": 4, "repulsor": 4, "boomerang": 4, "critical_chance": 4, "life_steal": 4,
 	"dash": 4, "esquivando": 4, "fenda": 4, "adrenalina": 4, "gold_magnet": 4, "tiger_claws": 4,
 	"claudio_druida": 4, "leno": 4, "capivara_joe": 4, "ting": 4, "mini_mago": 4, "arbusto": 4, "tilisko": 4,
 }
@@ -200,6 +200,7 @@ const _UPG_PATHS: Dictionary = {
 	"double_arrows": "res://assets/Hud/shop/upgrade/multi_arrow.png",  # compartilha arte do multi_arrow (mesma família marrom)
 	"chain_lightning": "res://assets/Hud/shop/upgrade/chain_lightning.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
+	"repulsor": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
 	"perfuracao": "res://assets/Hud/shop/upgrade/perfuracao.png",
 	"ricochet_arrow": "res://assets/Hud/shop/upgrade/ricochete.png",
 	# Placeholder: reusa a arte do ricochete (mesma categoria tipo-de-flecha).
@@ -1977,7 +1978,7 @@ const _DEV_RESPAWN_UPGRADE_IDS: Array[String] = [
 	"double_arrows", "chain_lightning", "move_speed", "life_steal",
 	"fire_arrow", "curse_arrow", "ice_arrow", "claudio_druida", "leno", "tilisko",
 	"capivara_joe", "ting", "arbusto", "mini_mago", "gold_magnet",
-	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "boomerang",
+	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor", "boomerang",
 	"tiger_claws", "critical_chance",
 ]
 
@@ -2171,7 +2172,7 @@ const _BUILD_UPGRADE_IDS: Array[String] = [
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow",
 	# Upgrades padrão
 	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning", "life_steal",
-	"gold_magnet", "dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton",
+	"gold_magnet", "dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor",
 	"boomerang", "critical_chance", "tiger_claws",
 	# Status
 	"hp", "damage", "attack_speed", "move_speed", "armor",

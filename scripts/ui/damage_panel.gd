@@ -41,6 +41,7 @@ const SOURCE_LABELS: Dictionary = {
 	"chain_auto_bolt": "DMG_PANEL_CHAIN_AUTO",
 	"chain_lightning_skill": "DMG_PANEL_CHAIN_SKILL",
 	"graviton": "DMG_PANEL_GRAVITON",
+	"repulsor": "DMG_PANEL_REPULSOR",
 	"boomerang": "DMG_PANEL_BOOMERANG",
 	"tiger_claws": "DMG_PANEL_TIGER_CLAWS",
 	"arrow_tower": "DMG_PANEL_TOWER",
