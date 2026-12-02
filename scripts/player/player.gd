@@ -703,6 +703,9 @@ var stats_kills_by_source: Dictionary = {}
 var stats_ally_heal: float = 0.0
 # Gold gasto nesta run (spend_gold) -> stat gold_spent.
 var stats_gold_spent: int = 0
+# Maior ouro EM MÃOS ao mesmo tempo nesta run (pico; gastar não baixa) ->
+# stat max_gold_held (unlock da skin Pirata, "Baú cheio": 150).
+var stats_max_gold_held: int = 0
 # Ouro concedido pelo Dividendo Arcano (item) NESTA run — mostrado no hover do
 # item na loja. Acumula em wave_manager ao conceder; reseta a cada run (novo player).
 var stats_arcane_dividend_gold: int = 0
@@ -4086,6 +4089,7 @@ func add_gold(amount: int) -> void:
 	if amount <= 0:
 		return
 	gold += amount
+	stats_max_gold_held = maxi(stats_max_gold_held, gold)
 	gold_changed.emit(gold)
 
 

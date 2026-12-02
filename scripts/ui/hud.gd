@@ -2147,6 +2147,8 @@ func _collect_run_stats(wave_num: int) -> Dictionary:
 		"ally_heal": int(round(float(p.get("stats_ally_heal")))) if p != null and "stats_ally_heal" in p else 0,
 		"ally_kills": ally_kills,
 		"gold_spent": int(p.get("stats_gold_spent")) if p != null and "stats_gold_spent" in p else 0,
+		# Pico de ouro em mãos nesta run (unlock da skin Pirata).
+		"max_gold_held": int(p.get("stats_max_gold_held")) if p != null and "stats_max_gold_held" in p else 0,
 		"waves_cleared": int(p.get("stats_waves_cleared")) if p != null and "stats_waves_cleared" in p else 0,
 		"elemental_roulette_buys": int(p.get("stats_roulette_buys")) if p != null and "stats_roulette_buys" in p else 0,
 		"joker_used": int(p.get("stats_joker_used")) if p != null and "stats_joker_used" in p else 0,

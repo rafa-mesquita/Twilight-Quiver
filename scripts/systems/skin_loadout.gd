@@ -71,6 +71,9 @@ const KIT_PART_OVERRIDE: Dictionary = {
 	# Nautica: legs/shirt/quiver/cape/hair/bow próprios; corpo/rosto = Default
 	# (cor de pele default, sem corpo próprio gateado na aba Corpo).
 	"Nautica":   {&"body": "Default"},
+	# Pirata: legs/shirt/quiver/cape(barba)/hair(tricórnio+bandana+tapa-olho)/bow
+	# próprios; corpo/rosto = Default (pele padrão).
+	"Pirata":    {&"body": "Default"},
 	# World_Cup: legs/shirt/quiver/cape/hair/bow próprios; corpo/rosto = a cor de
 	# pele do Hawk_Destiny (pedido do user).
 	"World_Cup": {&"body": "Hawk_Destiny"},
@@ -121,6 +124,7 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 #   no_arrow_round  — passar de um round sem disparo manual de flecha (flag)
 #   tide_vulnerable_kills — matar X inimigos vulneráveis pela Fúria da Maré (debuff ativo)
 #   dark_ball_kills — eliminar X Dark Balls (acumulado entre runs)
+#   gold_hoard      — ter X de ouro em mãos AO MESMO TEMPO numa run (stat = recorde/máximo)
 #   shop_petals    — NÃO desbloqueável por gameplay: comprada na loja por pétalas
 #                     (loja ainda não existe; fica como easter egg locked por enquanto)
 #
@@ -245,6 +249,15 @@ const SKIN_QUESTS: Dictionary = {
 		"label": "PLAYER_QUEST_GHOSTLY",
 		"hidden": false,
 	},
+	"Pirata": {
+		# "Baú cheio": ter 150 de ouro guardado ao mesmo tempo numa run. Pico
+		# rastreado no player.add_gold (stats_max_gold_held) → run stat
+		# "max_gold_held" → record_run guarda o MAIOR em STAT_GOLD_HOARD (não soma).
+		"type": "gold_hoard",
+		"value": 150,
+		"label": "PLAYER_QUEST_PIRATA",
+		"hidden": false,
+	},
 	"World_Cup": {
 		# Skin de loja (comprada por pétalas). A loja ainda não existe, então fica
 		# bloqueada como easter egg — o tipo shop_petals nunca satisfaz por gameplay.
@@ -320,6 +333,8 @@ const STAT_NO_ARROW_ROUND: StringName = &"no_arrow_round_done"
 const STAT_TIDE_KILLS: StringName = &"tide_vulnerable_kills_total"
 # Total de Dark Balls eliminadas. Acumula entre runs — unlock da skin Ghostly.
 const STAT_DARK_BALL_KILLS: StringName = &"dark_ball_kills_total"
+# Recorde de ouro em mãos ao mesmo tempo (MÁXIMO entre runs, não soma) — unlock Pirata.
+const STAT_GOLD_HOARD: StringName = &"max_gold_held"
 # Vida total curada POR ALIADO (capivara/arbusto). Acumula entre runs — unlock
 # do item Adote Mais Um (junto com STAT_ALLY_KILLS).
 const STAT_ALLY_HEAL: StringName = &"ally_heal_total"
@@ -629,6 +644,8 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 			return get_stat(STAT_TIDE_KILLS) >= int(raw_value)
 		"dark_ball_kills":
 			return get_stat(STAT_DARK_BALL_KILLS) >= int(raw_value)
+		"gold_hoard":
+			return get_stat(STAT_GOLD_HOARD) >= int(raw_value)
 		"shop_petals":
 			return false  # só desbloqueia comprando na loja (ainda não existe).
 	return true  # type desconhecido: assume desbloqueada (não bloqueia o jogo).
@@ -680,6 +697,8 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 			return get_stat(STAT_TIDE_KILLS) + int(rs.get("tide_vulnerable_kills", 0)) >= int(raw_value)
 		"dark_ball_kills":
 			return get_stat(STAT_DARK_BALL_KILLS) + int(rs.get("dark_ball_kills", 0)) >= int(raw_value)
+		"gold_hoard":
+			return maxi(get_stat(STAT_GOLD_HOARD), int(rs.get("max_gold_held", 0))) >= int(raw_value)
 		# runs_completed / no_damage_run: precisam fechar a run → não disparam toast.
 	return false
 
@@ -737,6 +756,7 @@ static func quest_progress_suffix(quest: Dictionary) -> String:
 		"active_skills_used": STAT_ACTIVE_SKILLS,
 		"tide_vulnerable_kills": STAT_TIDE_KILLS,
 		"dark_ball_kills": STAT_DARK_BALL_KILLS,
+		"gold_hoard": STAT_GOLD_HOARD,
 	}
 	var qtype: String = String(quest.get("type", ""))
 	if not stat_by_type.has(qtype):
@@ -889,6 +909,10 @@ static func record_run(run_stats: Dictionary) -> Array:
 		set_stat(STAT_TIDE_KILLS, get_stat(STAT_TIDE_KILLS) + run_tide_kills)
 	if run_dark_ball_kills > 0:
 		set_stat(STAT_DARK_BALL_KILLS, get_stat(STAT_DARK_BALL_KILLS) + run_dark_ball_kills)
+	# Recorde (máximo, não soma) de ouro em mãos ao mesmo tempo (unlock Pirata).
+	var run_max_gold_held: int = int(run_stats.get("max_gold_held", 0))
+	if run_max_gold_held > get_stat(STAT_GOLD_HOARD):
+		set_stat(STAT_GOLD_HOARD, run_max_gold_held)
 	# Itens desbloqueaveis: cura por aliado, kills de aliado, gold gasto.
 	var run_ally_heal: int = int(run_stats.get("ally_heal", 0))
 	if run_ally_heal > 0:
