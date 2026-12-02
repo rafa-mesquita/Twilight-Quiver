@@ -1056,6 +1056,11 @@ func _finish_wave() -> void:
 	_cleanup_ting_turrets()
 	# Wave 14 (Duskrose): limpa as rosas decorativas espalhadas pelo mapa.
 	_cleanup_duskrose_decoration()
+	# Fim de wave de boss (7, 14, 21): as estruturas guardadas durante a luta voltam
+	# JÁ, antes da loja — senão, ao colocar a estrutura nova (ex: a grátis da wave
+	# 7), o player não vê onde as outras estão.
+	if _is_boss_wave(wave_number):
+		_respawn_owned_structures()
 	# Pity de gold: se a wave rendeu menos que o mínimo garantido, completa
 	# AGORA (antes do magnet sugar pro player). Aplica em qualquer wave.
 	_top_up_min_coins()
