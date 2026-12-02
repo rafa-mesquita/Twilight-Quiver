@@ -67,7 +67,7 @@ func _structure_process(delta: float) -> void:
 func _fire_crystal(target: Node2D) -> void:
 	var crystal := crystal_scene.instantiate()
 	crystal.target = target
-	crystal.damage = crystal_damage
+	crystal.damage = crystal_damage * _player_damage_mult()  # atributo Dano do player
 	crystal.slow_factor = crystal_slow_factor
 	crystal.freeze_hits = crystal_freeze_hits
 	crystal.freeze_duration = crystal_freeze_duration

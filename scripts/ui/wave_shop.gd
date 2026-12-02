@@ -3418,7 +3418,12 @@ func _show_structure_tooltip(card: Control) -> void:
 			lines.append("[color=#6a5870]LV %d · %s[/color]" % [n, dt])
 		else:
 			lines.append("[color=#bfd4e8]LV %d · %s[/color]" % [n, dt])
-	_augment_tooltip_label.text = header + "\n" + tr(desc_key) + "\n\n" + "\n".join(lines)
+	# Estruturas que causam dano: os números são o valor base, que cresce com o
+	# atributo Dano do player.
+	var scales_line: String = ""
+	if id in ["arrow_tower", "lightning_obelisk", "thorn_barricade", "frost_tower"]:
+		scales_line = "\n[color=#a890c8][i]%s[/i][/color]" % tr("SHOP_STRUCT_DAMAGE_SCALES")
+	_augment_tooltip_label.text = header + "\n" + tr(desc_key) + scales_line + "\n\n" + "\n".join(lines)
 	_augment_tooltip.visible = true
 	_position_card_tooltip(card)
 

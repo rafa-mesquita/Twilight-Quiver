@@ -257,6 +257,8 @@ func _is_valid_enemy(e: Node) -> bool:
 # Dano direto creditado no painel de dano (TAB) sob `source_id`.
 func _deal_damage(target: Node, amount: float, source_id: String) -> void:
 	var p := get_tree().get_first_node_in_group("player")
+	# Atributo Dano do player vale pras estruturas (igual aos pets).
+	amount *= _player_damage_mult()
 	var was_alive: bool = (not ("hp" in target)) or float(target.hp) > 0.0
 	target.take_damage(amount)
 	if p == null:
@@ -265,6 +267,15 @@ func _deal_damage(target: Node, amount: float, source_id: String) -> void:
 		p.notify_damage_dealt_by_source(amount, source_id)
 	if was_alive and is_instance_valid(target) and ("hp" in target) and float(target.hp) <= 0.0 and p.has_method("notify_kill_by_source"):
 		p.notify_kill_by_source(source_id)
+
+
+# Multiplicador do atributo Dano do player (arrow_damage_multiplier, o mesmo
+# que os pets usam). Lido na hora de cada golpe/disparo. Sem player → 1.0.
+func _player_damage_mult() -> float:
+	var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	if p != null and "arrow_damage_multiplier" in p:
+		return float(p.arrow_damage_multiplier)
+	return 1.0
 
 
 # ---------- Feedback de dano ----------

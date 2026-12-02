@@ -119,7 +119,8 @@ func _fire_arrow(muzzle: Marker2D, target: Node2D) -> void:
 	_get_world().add_child(arrow)
 	arrow.global_position = muzzle.global_position
 	if "damage" in arrow:
-		arrow.damage = arrow.damage * damage_multiplier
+		# % do dano base da flecha × atributo Dano do player (como a flecha dele).
+		arrow.damage = arrow.damage * damage_multiplier * _player_damage_mult()
 	# Torre NÃO propaga curse on-hit — flecha da torre é dano puro, não pode
 	# converter inimigos em aliados (evita escalada de conversões via torre).
 	var target_pos: Vector2 = target.global_position + Vector2(0, -12)

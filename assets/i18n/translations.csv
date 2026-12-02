@@ -391,6 +391,7 @@ SHOP_STRUCT_HEALING_FOUNTAIN_LV1,"Área pequena; a cada 3s cura 3 de vida em voc
 SHOP_STRUCT_HEALING_FOUNTAIN_LV2,"Área média; a cada 3s cura 6 de vida em você e 12 nos aliados; 200 de vida","Medium area; every 3s heals you for 6 HP and allies for 12; 200 HP","Área mediana; cada 3s te cura 6 de vida y 12 a los aliados; 200 de vida","Zone moyenne ; toutes les 3 s, te soigne de 6 PV et les alliés de 12 ; 200 PV"
 SHOP_STRUCT_HEALING_FOUNTAIN_LV3,"Área grande; a cada 3s cura 9 de vida em você, 18 nos aliados e 30 nas outras estruturas; 260 de vida","Large area; every 3s heals you for 9 HP, allies for 18 and other structures for 30; 260 HP","Área grande; cada 3s te cura 9 de vida, 18 a los aliados y 30 a las otras estructuras; 260 de vida","Grande zone ; toutes les 3 s, te soigne de 9 PV, les alliés de 18 et les autres structures de 30 ; 260 PV"
 SHOP_STRUCTURES_ALL_OWNED,Você já tem todas,You own them all,Ya las tienes todas,Vous les avez toutes
+SHOP_STRUCT_DAMAGE_SCALES,O dano cresce com o seu atributo Dano.,Its damage grows with your Damage stat.,Su daño crece con tu atributo Daño.,Ses dégâts augmentent avec ton attribut Dégâts.
 SHOP_FIRE_ARROW_NAME,FLECHA DE FOGO,FIRE ARROW,FLECHA DE FUEGO,FLÈCHE DE FEU
 SHOP_HP_TITLE,+ HP MÁXIMO,+ MAX HP,+ HP MÁXIMO,+ PV MAX
 SHOP_HP_PLUS_18,+18 HP,+18 HP,+18 HP,+18 PV
