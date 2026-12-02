@@ -901,7 +901,7 @@ func _on_hit(body: Node) -> void:
 		if is_stone or is_tide:
 			_die()
 			return
-		_stick_in_place(stick_surface_duration)
+		_stick_in_place(stick_surface_duration, target)
 		return
 	# Outros aliados (futuros, ex: aliados convertidos pela maldição): passa também.
 	if target != null and target.is_in_group("ally"):
@@ -1056,12 +1056,27 @@ func _on_hit(body: Node) -> void:
 		if is_stone or is_tide:
 			_die()
 			return
-		_stick_in_place(stick_surface_duration)
+		_stick_in_place(stick_surface_duration, body)
 
 
-func _stick_in_place(visible_duration: float) -> void:
+func _stick_in_place(visible_duration: float, surface: Node = null) -> void:
 	_begin_stick()
 	_spawn_hit_effect()
+	# Flecha de gelo: mancha de gelo pintada no desenho do objeto (some com a flecha).
+	# Flecha de fogo: brasa que esfria até virar queimado.
+	# Disparo Profano: mancha roxa + fumaça roxa contínua.
+	# Prioridade se tiver mais de um elemento: gelo > fogo > profano.
+	if surface != null and is_instance_valid(surface):
+		if is_ice:
+			IceFrostMark.attach(surface, global_position, self)
+		elif is_fire:
+			FireScorchMark.attach(surface, global_position, self)
+		elif is_curse:
+			CurseStainMark.attach(surface, global_position, self)
+	# Flecha de fogo cravada em objeto apaga junto com a brasa. (Em inimigo não:
+	# ela vive só ~2,5s lá e ficaria transparente no meio do apagamento.)
+	if is_fire and not is_ice:
+		_start_fire_extinguish()
 	# Z-index direcional: se a flecha voava p/ sul (bateu na parede NORTE do objeto),
 	# fica atrás. Se voava p/ norte ou lateral (bateu na parede sul/leste/oeste),
 	# fica na frente do objeto. Threshold 0.5 = mais de ~30° de inclinação sul.
@@ -1094,6 +1109,29 @@ func _begin_stick() -> void:
 	set_deferred("monitoring", false)
 	if trail != null:
 		trail.clear_points()
+
+
+# Flecha de fogo cravada vai apagando junto com a brasa da marca
+# (FireScorchMark.COOL_TIME): a chama some devagar, o glow apaga e sobra a
+# flecha comum chamuscada.
+const FIRE_BURNT_TINT := Color(0.47, 0.35, 0.29)
+
+
+func _start_fire_extinguish() -> void:
+	var dur: float = FireScorchMark.COOL_TIME
+	var fire_sprite := get_node_or_null("FireSprite") as AnimatedSprite2D
+	var normal_sprite := get_node_or_null("Sprite2D") as Sprite2D
+	var glow := get_node_or_null("ElementGlow") as PointLight2D
+	var t := create_tween().set_parallel(true)
+	if fire_sprite != null and fire_sprite.visible:
+		t.tween_property(fire_sprite, "speed_scale", 0.35, dur)
+		t.tween_property(fire_sprite, "modulate", Color(FIRE_BURNT_TINT, 0.0), dur).set_ease(Tween.EASE_IN)
+	if normal_sprite != null:
+		normal_sprite.visible = true
+		normal_sprite.modulate = Color(FIRE_BURNT_TINT, 0.0)
+		t.tween_property(normal_sprite, "modulate:a", 1.0, dur * 0.6).set_delay(dur * 0.4)
+	if glow != null:
+		t.tween_property(glow, "energy", 0.0, dur)
 
 
 func _reparent_to(new_parent: Node) -> void:
