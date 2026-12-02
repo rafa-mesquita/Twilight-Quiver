@@ -51,12 +51,12 @@ func _initialize() -> void:
 	var f: Node2D = load("res://scenes/world/structures/healing_fountain.tscn").instantiate()
 	world.add_child(f)
 	f.global_position = Vector2.ZERO
-	var player := make_player(world, Vector2(150, 0))
+	var player := make_player(world, Vector2(80, 0))
 	var ally := make_ally(world, Vector2(50, 0))
 	await process_frame
 	f._charge = 0.0
-	check(is_equal_approx(f.heal_radius, 200.0) and is_equal_approx(f.heal_amount, 25.0) and is_equal_approx(f.charge_time, 10.0), "L1: raio 200, cura 25, carrega em 10s")
-	check(is_equal_approx(f.get_node("AreaRing").radius, 200.0), "L1: anel com raio 200")
+	check(is_equal_approx(f.heal_radius, 100.0) and is_equal_approx(f.heal_amount, 25.0) and is_equal_approx(f.charge_time, 10.0), "L1: raio 100, cura 25, carrega em 10s")
+	check(is_equal_approx(f.get_node("AreaRing").radius, 100.0), "L1: anel com raio 100")
 	f._structure_process(5.0)
 	check(is_equal_approx(player.healed, 0.0) and not f.is_charged(), "5s: ainda carregando, nao cura")
 	check(f.get_node("ChargeClock").visible and is_equal_approx(f.get_node("ChargeClock")._ratio, 0.5), "relogio na metade")
@@ -67,10 +67,10 @@ func _initialize() -> void:
 	f._structure_process(9.0)
 	check(is_equal_approx(player.healed, 25.0), "9s depois: ainda nao curou de novo")
 	# Carregada com o player fora: espera.
-	player.global_position = Vector2(400, 0)
+	player.global_position = Vector2(300, 0)
 	f._structure_process(2.0)
 	check(f.is_charged() and is_equal_approx(player.healed, 25.0), "carregada e player fora: espera")
-	player.global_position = Vector2(100, 0)
+	player.global_position = Vector2(60, 0)
 	f._structure_process(0.016)
 	check(is_equal_approx(player.healed, 50.0) and not f.is_charged(), "player passa por dentro: pega a cura")
 	# Player com vida cheia: não desperdiça a carga.
@@ -86,8 +86,8 @@ func _initialize() -> void:
 	check(not f.is_charged(), "fora da wave: nao carrega")
 	wm.wave_active = true
 	f.set_level(2)
-	check(is_equal_approx(f.heal_radius, 260.0) and is_equal_approx(f.heal_amount, 40.0) and is_equal_approx(f.charge_time, 8.0), "L2: raio 260, cura 40, a cada 8s")
+	check(is_equal_approx(f.heal_radius, 130.0) and is_equal_approx(f.heal_amount, 40.0) and is_equal_approx(f.charge_time, 8.0), "L2: raio 130, cura 40, a cada 8s")
 	f.set_level(3)
-	check(is_equal_approx(f.heal_radius, 300.0) and is_equal_approx(f.heal_amount, 80.0) and is_equal_approx(f.charge_time, 5.0), "L3: raio 300, cura 80, a cada 5s")
-	check(is_equal_approx(f.get_node("AreaRing").radius, 300.0), "L3: anel 300")
+	check(is_equal_approx(f.heal_radius, 150.0) and is_equal_approx(f.heal_amount, 80.0) and is_equal_approx(f.charge_time, 5.0), "L3: raio 150, cura 80, a cada 5s")
+	check(is_equal_approx(f.get_node("AreaRing").radius, 150.0), "L3: anel 150")
 	quit(1 if failures > 0 else 0)

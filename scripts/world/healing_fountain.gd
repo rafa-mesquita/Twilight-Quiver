@@ -6,7 +6,7 @@ extends Structure
 # recebe `heal_amount` de uma vez (onda no anel + som) e o cooldown recomeça.
 # Com a vida cheia a carga não é gasta. Só o player pega a cura.
 
-@export var heal_radius: float = 260.0
+@export var heal_radius: float = 130.0
 @export var heal_amount: float = 40.0
 @export var charge_time: float = 8.0
 # Som de cura (baixinho), toca quando o player pega a carga.
@@ -30,9 +30,9 @@ func _ready() -> void:
 
 func _level_table() -> Array:
 	return [
-		{"max_hp": 150.0, "heal_radius": 200.0, "heal_amount": 25.0, "charge_time": 10.0},
-		{"max_hp": 200.0, "heal_radius": 260.0, "heal_amount": 40.0, "charge_time": 8.0},
-		{"max_hp": 260.0, "heal_radius": 300.0, "heal_amount": 80.0, "charge_time": 5.0},
+		{"max_hp": 150.0, "heal_radius": 100.0, "heal_amount": 25.0, "charge_time": 10.0},
+		{"max_hp": 200.0, "heal_radius": 130.0, "heal_amount": 40.0, "charge_time": 8.0},
+		{"max_hp": 260.0, "heal_radius": 150.0, "heal_amount": 80.0, "charge_time": 5.0},
 	]
 
 
