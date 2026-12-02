@@ -333,6 +333,7 @@ SHOP_VER_MAIS,+ ver mais,+ see more,+ ver más,+ voir plus
 SHOP_SELL_PET_TITLE,Vender %s?,Sell %s?,¿Vender %s?,Vendre %s ?
 SHOP_SELL_PET_BODY,Você vai receber %d moedas (metade do total pago: %d).,You'll receive %d coins (half of total paid: %d).,Recibirás %d monedas (mitad del total pagado: %d).,Vous recevrez %d pièces (moitié du total payé : %d).
 SHOP_SELL_PET_CONFIRM,Vender,Sell,Vender,Vendre
+SHOP_SELL_PET_HOVER,Vender: +%d moedas (metade do que você pagou),Sell: +%d coins (half of what you paid),Vender: +%d monedas (la mitad de lo que pagaste),Vendre : +%d pièces (la moitié de ce que tu as payé)
 SHOP_SELL_PET_CANCEL,Cancelar,Cancel,Cancelar,Annuler
 SHOP_LOCK_TITLE_SINGULAR,"Desbloqueia em
 %d turno","Unlocks in

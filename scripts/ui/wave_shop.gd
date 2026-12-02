@@ -2980,7 +2980,26 @@ func _build_pet_sell_button(id: String) -> Button:
 		sb.set_border_width_all(1)
 		btn.add_theme_stylebox_override(state, sb)
 	btn.pressed.connect(_show_sell_confirm.bind(id))
+	btn.mouse_entered.connect(_on_pet_sell_hovered.bind(id, btn))
+	btn.mouse_exited.connect(_on_augment_unhovered)
 	return btn
+
+
+# Hover no "Vender": quanto de ouro volta (metade do que foi pago no pet).
+func _on_pet_sell_hovered(id: String, btn: Control) -> void:
+	var p := _get_player()
+	if p == null or not p.has_method("get_upgrade_count"):
+		return
+	var refund: int = _pet_total_paid(id, int(p.get_upgrade_count(id))) / 2
+	_ensure_augment_tooltip()
+	_augment_tooltip_label.text = "[b]%s[/b]\n[color=#ffd757]%s[/color]" % [
+		tr(_augment_title_for(id)), tr("SHOP_SELL_PET_HOVER") % refund
+	]
+	_augment_tooltip.visible = true
+	# Logo abaixo do botão, alinhado pela direita (não cobre os outros "Vender").
+	var rect: Rect2 = btn.get_global_rect()
+	var tip_size: Vector2 = await _await_tooltip_size()
+	_apply_tooltip_pos(Vector2(rect.end.x - tip_size.x, rect.end.y + 8.0), tip_size)
 
 
 # Mini chip versão menor do augment chip (60x60). Usado pra Pets/Structures.
