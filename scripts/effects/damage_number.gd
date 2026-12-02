@@ -14,6 +14,7 @@ var elapsed: float = 0.0
 
 
 func _ready() -> void:
+	DayCycle.make_unshaded(self)  # não escurece no crepúsculo
 	$Label.text = text_override if text_override != "" else str(amount)
 	if color_override != Color.WHITE:
 		$Label.add_theme_color_override("font_color", color_override)

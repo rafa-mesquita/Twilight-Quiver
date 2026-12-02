@@ -58,6 +58,8 @@ func _ready() -> void:
 		hp_bar.visible = true
 	# Conecta no HUD pra notificar quando levar hit (indicator off-screen).
 	tower_attacked.connect(_notify_hud_attacked)
+	# Crepúsculo: sombra projetada que segue o sol (se o DayCycle existir).
+	DayCycle.register_structure(self)
 
 
 func _physics_process(delta: float) -> void:

@@ -26,6 +26,7 @@ var _squash_tween: Tween
 
 
 func _ready() -> void:
+	DayCycle.make_unshaded(self)  # não escurece no crepúsculo
 	fg.color = fg_color
 	fg.scale.x = current_ratio
 	trail.scale.x = trail_ratio

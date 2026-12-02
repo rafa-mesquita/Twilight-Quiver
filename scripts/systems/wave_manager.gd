@@ -164,6 +164,7 @@ func _ready() -> void:
 	# do mapa ficar limpo — sem CanvasLayers cobrindo a view de edição.
 	_instantiate_overlays()
 	_collect_spawn_points()
+	_setup_day_cycle.call_deferred()
 	# Captura a stream default do node Music pra restaurar nas waves não-boss.
 	var music_node := get_tree().get_first_node_in_group("music") as AudioStreamPlayer
 	if music_node != null:
@@ -367,6 +368,10 @@ func _start_next_wave() -> void:
 	# isso os corações sobravam pra próxima wave e o player ganhava cura grátis.
 	_cleanup_remaining_hearts()
 	wave_number += 1
+	# Crepúsculo: o dia escurece aos poucos ao longo da run (neutro nas arenas).
+	var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
+	if dc != null:
+		dc.on_wave_started(wave_number, _uses_duskrose_arena(wave_number))
 	# Telemetria: emite run_start na wave 1, wave_reached em waves >= 2.
 	if wave_number == 1 and Engine.has_singleton("Telemetry") == false:
 		# Telemetry é autoload, não Engine singleton — só guard contra null.
@@ -1409,6 +1414,19 @@ func upgrade_structure(id: String) -> bool:
 
 func structure_levels() -> Dictionary:
 	return StructureCatalog.levels_by_id(owned_structures)
+
+
+# Crepúsculo do mapa 1 (tom do mundo + sombras projetadas + postes). Diferido pra
+# rodar com o Entities já pronto.
+func _setup_day_cycle() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	var scene := get_tree().current_scene
+	if world == null or scene == null:
+		return
+	var dc := DayCycle.new()
+	dc.name = "DayCycle"
+	scene.add_child(dc)
+	dc.setup(world)
 
 
 func is_structure_shop(wave: int) -> bool:

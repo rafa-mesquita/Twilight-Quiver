@@ -340,6 +340,14 @@ func _build_estruturas_section() -> void:
 		var b := _estrut_make_button(template, "", content)
 		b.pressed.connect(_on_estrutura_pressed.bind(String(e["id"])))
 		_estrut_buttons[String(e["id"])] = b
+	# Crepúsculo: pula direto pro visual de um momento da run (sem jogar até lá).
+	for moment in [["Dia: tarde (wave 1)", 1], ["Dia: pôr do sol (wave 7)", 7], ["Dia: crepúsculo (wave 14+)", 14]]:
+		var day_btn := _estrut_make_button(template, String(moment[0]), content)
+		day_btn.pressed.connect(func() -> void:
+			var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
+			if dc != null:
+				dc.reset_to_wave(int(moment[1]))
+		)
 	_estrut_calendar_label = Label.new()
 	_estrut_calendar_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estrut_calendar_label.add_theme_font_size_override("font_size", 18)
