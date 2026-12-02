@@ -5522,6 +5522,22 @@ func _flash_damage() -> void:
 	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.2)
 
 
+# Pisca o sprite nas cores do efeito de um pickup (ex: cogumelo da Capivara:
+# verde cura, ciano velocidade). Usa o mesmo tween do flash de dano.
+func flash_pickup(colors: Array[Color], duration: float = 0.3) -> void:
+	if sprite == null or colors.is_empty():
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	sprite.modulate = colors[0]
+	_flash_tween = create_tween()
+	var step: float = duration / float(colors.size() + 1)
+	for i in range(1, colors.size()):
+		_flash_tween.tween_interval(step)
+		_flash_tween.tween_callback(sprite.set.bind("modulate", colors[i]))
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, step * 2.0)
+
+
 func _spawn_damage_number(amount: float) -> void:
 	if damage_number_scene == null:
 		return
