@@ -467,6 +467,10 @@ var _ricochet_shot_counter: int = 0
 # Counter idem ricochete: L1 cada 3 ataques, L2+ cada 2. Volley compartilha.
 var graviton_level: int = 0
 var _graviton_shot_counter: int = 0
+# Repulsor (irmão do Graviton, empurra em vez de puxar). Mecânica em repulsor_wave.gd.
+# Counter idem Graviton: L1 cada 3 ataques, L2+ cada 2. Volley compartilha.
+var repulsor_level: int = 0
+var _repulsor_shot_counter: int = 0
 # Boomerang (skill passiva, 4 níveis). Cast automático no inimigo mais próximo
 # a cada CD do nível. L3 = 2 boomerangs (alvo + oposto). L4 = 4 boomerangs
 # (alvo + oposto + 2 perpendiculares).
@@ -1154,6 +1158,8 @@ func _release_arrow() -> void:
 		_graviton_shot_counter = 0
 	elif graviton_level > 0:
 		_graviton_shot_counter += 1
+	# Repulsor: mesma regra (volley compartilha o flag).
+	var is_repulsor: bool = _consume_repulsor_shot()
 	var volley: Array = _build_volley()
 	for i in volley.size():
 		var shot: Dictionary = volley[i]
@@ -1170,10 +1176,10 @@ func _release_arrow() -> void:
 				func() -> void:
 					if is_dead or not is_inside_tree():
 						return
-					_spawn_arrow(shot_dir, shot_mult, is_pierce, false, false, is_ricochet, is_graviton)
+					_spawn_arrow(shot_dir, shot_mult, is_pierce, false, false, is_ricochet, is_graviton, Vector2.INF, "", false, is_repulsor)
 			)
 		else:
-			_spawn_arrow(shot["dir"], shot["dmg_mult"], is_pierce, i == 0, i == 0, is_ricochet, is_graviton)
+			_spawn_arrow(shot["dir"], shot["dmg_mult"], is_pierce, i == 0, i == 0, is_ricochet, is_graviton, Vector2.INF, "", false, is_repulsor)
 	# Tilisko: dispara com um pequeno atraso após o seu tiro (0.7s). Captura a mira e as
 	# flags AGORA (locked_aim_dir muda no próximo tiro); locals já são capturados por valor.
 	if tilisko_level > 0:
@@ -1181,7 +1187,7 @@ func _release_arrow() -> void:
 		get_tree().create_timer(TILISKO_SHOT_DELAY).timeout.connect(func() -> void:
 			if is_dead or not is_inside_tree():
 				return
-			_fire_tilisko_shots(t_aim, is_pierce, is_ricochet, is_graviton, volley)
+			_fire_tilisko_shots(t_aim, is_pierce, is_ricochet, is_graviton, is_repulsor, volley)
 		)
 
 
@@ -1310,7 +1316,7 @@ func _build_double_arrows_volley(primary: Vector2) -> Array:
 	return shots
 
 
-func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false) -> void:
+func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false, is_repulsor: bool = false) -> void:
 	var arrow := arrow_scene.instantiate()
 	# Configura ANTES de add_child pra _ready() já enxergar os flags.
 	arrow.global_position = origin if origin != Vector2.INF else muzzle.global_position
@@ -1505,6 +1511,8 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 		if "graviton_explosion_damage" in arrow:
 			var grav_scale: float = 1.0 if is_primary else 0.60
 			arrow.graviton_explosion_damage = _graviton_explosion_damage() * grav_scale
+	if is_repulsor:
+		_stamp_repulsor(arrow, 1.0 if is_primary else 0.60)
 	# Fora do `if is_graviton:` — source e volley_id valem pra TODA flecha do
 	# player (não só as graviton). Bug pré-existente: estavam aninhados na
 	# graviton, impedindo notify_esquivando_hit em flechas normais.
@@ -1627,10 +1635,24 @@ func _stamp_spectral_effects(arrow: Node) -> void:
 		arrow.graviton_lifetime = _graviton_lifetime()
 		arrow.graviton_slow_factor = _graviton_slow_factor()
 		arrow.graviton_explosion_damage = _graviton_explosion_damage()
+	if repulsor_level > 0:
+		_stamp_repulsor(arrow, 1.0)
+
+
+# Carimba o Repulsor na flecha. push_origin = player (empurra pra longe DELE, mesmo
+# em tiro do Tilisko/espectral). Dano é flat → scale explícito nas extras do volley.
+func _stamp_repulsor(arrow: Node, dmg_scale: float) -> void:
+	if not ("is_repulsor" in arrow):
+		return
+	arrow.is_repulsor = true
+	arrow.repulsor_radius = _repulsor_radius()
+	arrow.repulsor_strength = _repulsor_strength()
+	arrow.repulsor_damage = _repulsor_damage() * dmg_scale
+	arrow.repulsor_origin = global_position
 
 
 # --- Tilisko Arqueiro (dispara junto com o player) ---
-func _fire_tilisko_shots(aim_dir: Vector2, is_pierce: bool, is_ricochet: bool, is_graviton: bool, volley: Array) -> void:
+func _fire_tilisko_shots(aim_dir: Vector2, is_pierce: bool, is_ricochet: bool, is_graviton: bool, is_repulsor: bool, volley: Array) -> void:
 	var mult: float = [0.2, 0.3, 0.6, 0.6][clampi(tilisko_level - 1, 0, 3)]
 	for t in get_tree().get_nodes_in_group("tilisko"):
 		if not is_instance_valid(t):
@@ -1653,6 +1675,7 @@ func _fire_tilisko_shots(aim_dir: Vector2, is_pierce: bool, is_ricochet: bool, i
 		# muzzle no momento do disparo (ele ficou parado durante o tiro).
 		var lvl: int = tilisko_level
 		var grav: bool = graviton_level > 0
+		var rep: bool = repulsor_level > 0
 		var shoot_cb: Callable = func() -> void:
 			if not is_instance_valid(t):
 				return
@@ -1660,14 +1683,14 @@ func _fire_tilisko_shots(aim_dir: Vector2, is_pierce: bool, is_ricochet: bool, i
 			if lvl < 4:
 				# L1-L3: 1 flecha via _spawn_arrow → herda speed/lifetime do elemental atual
 				# (pedra/maré lentos etc.), graviton incluso, sem pierce/ricochet/multi, espectral suprimido.
-				_spawn_arrow(dir, mult, false, true, true, false, grav, origin, "tilisko", true)
+				_spawn_arrow(dir, mult, false, true, true, false, grav, origin, "tilisko", true, rep)
 			else:
 				# L4: volley completa do player girada pra mirar no alvo (preserva o leque).
 				var rot: float = dir.angle() - aim_dir.angle()
 				for i in volley.size():
 					var shot: Dictionary = volley[i]
 					var d: Vector2 = (shot["dir"] as Vector2).rotated(rot)
-					_spawn_arrow(d, float(shot["dmg_mult"]) * mult, is_pierce, i == 0, i == 0, is_ricochet, is_graviton, origin, "tilisko")
+					_spawn_arrow(d, float(shot["dmg_mult"]) * mult, is_pierce, i == 0, i == 0, is_ricochet, is_graviton, origin, "tilisko", false, is_repulsor)
 		if t.has_method("shoot"):
 			t.shoot(dir, shoot_cb)
 		else:
@@ -1798,6 +1821,53 @@ func _is_graviton_shot() -> bool:
 	if graviton_level == 1:
 		return _graviton_shot_counter >= 2
 	return _graviton_shot_counter >= 1
+
+
+# Consome o contador do Repulsor (chamado 1x por ataque no _release_arrow):
+# dispara → zera; senão +1. Devolve se ESTE ataque é repulsor.
+func _consume_repulsor_shot() -> bool:
+	var fire: bool = _is_repulsor_shot()
+	if fire:
+		_repulsor_shot_counter = 0
+	elif repulsor_level > 0:
+		_repulsor_shot_counter += 1
+	return fire
+
+
+func _is_repulsor_shot() -> bool:
+	# L1: cada 3 ataques. L2+: cada 2 ataques.
+	if repulsor_level <= 0:
+		return false
+	if repulsor_level == 1:
+		return _repulsor_shot_counter >= 2
+	return _repulsor_shot_counter >= 1
+
+
+func _repulsor_radius() -> float:
+	# L1-L2 = 45, L3-L4 = 60.
+	return 45.0 if repulsor_level <= 2 else 60.0
+
+
+func _repulsor_strength() -> float:
+	match repulsor_level:
+		1: return 190.0
+		2: return 240.0
+		3: return 240.0
+		4: return 270.0
+	return 190.0
+
+
+func _repulsor_damage() -> float:
+	# Dano flat da onda (L3 = 10, L4 = 20). Diamante: já no L2, e +25% no L4.
+	# Passa por _apply_dmg_pct_to_dps como o Graviton.
+	var diamond: bool = is_diamond("repulsor")
+	var min_lvl: int = 2 if diamond else 3
+	if repulsor_level >= min_lvl:
+		var base: float = 20.0 if repulsor_level >= 4 else 10.0
+		if diamond and repulsor_level >= 4:
+			base *= 1.25
+		return _apply_dmg_pct_to_dps(base)
+	return 0.0
 
 
 func _graviton_radius() -> float:
@@ -2533,7 +2603,7 @@ const _MOBILITY_UPGRADE_IDS: Array[String] = ["dash", "esquivando", "fenda", "ad
 const DIAMOND_ELIGIBLE: Array[String] = [
 	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
 	"life_steal", "gold_magnet", "dash", "esquivando", "fenda", "adrenalina",
-	"ricochet_arrow", "graviton", "fire_arrow", "curse_arrow", "ice_arrow",
+	"ricochet_arrow", "graviton", "repulsor", "fire_arrow", "curse_arrow", "ice_arrow",
 	"stone_arrow", "tide_arrow", "boomerang", "critical_chance", "tiger_claws",
 ]
 
@@ -2545,6 +2615,7 @@ const _DIAMOND_EXCLUSIVE_GROUPS: Array = [
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],
 	["multi_arrow", "double_arrows"],
 	["dash", "esquivando", "fenda", "adrenalina"],
+	["graviton", "repulsor"],
 ]
 
 
@@ -4034,6 +4105,7 @@ func _dash_auto_attack_volley() -> void:
 	var is_pierce: bool = _is_piercing_shot()
 	var is_ricochet: bool = _is_ricochet_shot()
 	var is_graviton: bool = _is_graviton_shot()
+	var is_repulsor: bool = _is_repulsor_shot()
 	# Move muzzle pra direção do tiro pra spawn coerente.
 	if dir.x != 0.0:
 		muzzle.position.x = -muzzle_offset_x if dir.x < 0.0 else muzzle_offset_x
@@ -4053,10 +4125,10 @@ func _dash_auto_attack_volley() -> void:
 				func() -> void:
 					if is_dead or not is_inside_tree():
 						return
-					_spawn_arrow(shot_dir, shot_mult, is_pierce, false, false, is_ricochet, is_graviton)
+					_spawn_arrow(shot_dir, shot_mult, is_pierce, false, false, is_ricochet, is_graviton, Vector2.INF, "", false, is_repulsor)
 			)
 		else:
-			_spawn_arrow(shot["dir"], shot["dmg_mult"], is_pierce, i == 0, i == 0, is_ricochet, is_graviton)
+			_spawn_arrow(shot["dir"], shot["dmg_mult"], is_pierce, i == 0, i == 0, is_ricochet, is_graviton, Vector2.INF, "", false, is_repulsor)
 	# Restaura aim e muzzle pro estado atual do sprite (next _update_facing
 	# fixaria de qualquer forma, mas restaurar evita visual flicker).
 	locked_aim_dir = saved_aim
@@ -4310,6 +4382,9 @@ func apply_upgrade(upgrade_id: String) -> void:
 			# L1: cada 3 ataques cria pulso ao bater. L2: cada 2 + range maior.
 			# L3: pulso explode no fim (30 dano). L4: área e dano aumentados.
 			graviton_level = mini(graviton_level + 1, 4)
+		"repulsor":
+			# Lv1-4 do Repulsor. Mecânica em arrow.gd + repulsor_wave.gd.
+			repulsor_level = mini(repulsor_level + 1, 4)
 		"boomerang":
 			# Lv1-4. Skill passiva auto-cast — mecânica em boomerang.gd.
 			# L1: 1 boomerang cd 5s. L2: range +50. L3: 2 boomerangs (alvo + 180°).
@@ -4414,6 +4489,7 @@ func get_upgrade_count(upgrade_id: String) -> int:
 		"adrenalina": return adrenalina_level
 		"ricochet_arrow": return ricochet_arrow_level
 		"graviton": return graviton_level
+		"repulsor": return repulsor_level
 		"boomerang": return boomerang_level
 		"tiger_claws": return tiger_claws_level
 		"critical_chance": return critical_chance_level
@@ -5232,6 +5308,10 @@ func reset_ricochet_counter() -> void:
 func reset_graviton_counter() -> void:
 	# Graviton nao tem HUD counter (so contador interno); so zera o valor.
 	_graviton_shot_counter = 0
+
+
+func reset_repulsor_counter() -> void:
+	_repulsor_shot_counter = 0
 
 
 # Fator de cooldown (1.0 = sem redução, 0.5 = -50%). Essência Vital reduz 10% por

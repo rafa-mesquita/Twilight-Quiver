@@ -94,6 +94,14 @@ var graviton_lifetime: float = 3.0
 var graviton_slow_factor: float = 0.7
 var graviton_explosion_damage: float = 0.0
 const GRAVITON_PULSE_SCENE: PackedScene = preload("res://scenes/skills/graviton_pulse.tscn")
+# Repulsor: mesma regra de proc do Graviton (setado pelo player). Ao bater, spawna uma
+# RepulsorWave no ponto de impacto que empurra pra longe de repulsor_origin (= player).
+var is_repulsor: bool = false
+var repulsor_radius: float = 45.0
+var repulsor_strength: float = 190.0
+var repulsor_damage: float = 0.0
+var repulsor_origin: Vector2 = Vector2.ZERO
+const REPULSOR_WAVE_SCENE: PackedScene = preload("res://scenes/skills/repulsor_wave.tscn")
 # Elemental Pedra (Disparo de Pedra): troca o sprite por uma pedra, range curto
 # E lento, +dano direto, e estoura um AoE (dano + knockback + stun) ao acertar
 # inimigo / cravar em estrutura / cair no fim do range. Setado pelo player.
@@ -838,6 +846,8 @@ func _spectral_strike() -> void:
 		_spawn_stone_aoe(target if is_instance_valid(target) else null, STONE_SPLASH_PCT, do_stun)
 	if is_graviton:
 		_spawn_graviton_pulse()
+	if is_repulsor:
+		_spawn_repulsor_wave()
 	# Matou? → encadeia (contagem do nível, 60% do dano). Travas no _spawn_spectral_burst.
 	var killed: bool = was_alive and (not is_instance_valid(target) \
 		or (("hp" in target) and float(target.hp) <= 0.0))
@@ -886,6 +896,8 @@ func _on_hit(body: Node) -> void:
 		# cada estrutura atravessada (a flecha continua e pode bater em outra).
 		if is_graviton:
 			_spawn_graviton_pulse()
+		if is_repulsor:
+			_spawn_repulsor_wave()
 		# Pedra: cravar em estrutura também estoura o AoE (pega todos no raio).
 		if is_stone:
 			_spawn_stone_aoe(null, STONE_LAND_PCT, _consume_stone_stun_token())
@@ -1012,6 +1024,12 @@ func _on_hit(body: Node) -> void:
 					_spawn_graviton_pulse()
 			else:
 				_spawn_graviton_pulse()
+		if is_repulsor:
+			if is_piercing:
+				if not is_instance_valid(target) or (("hp" in target) and float(target.hp) <= 0.0):
+					_spawn_repulsor_wave()
+			else:
+				_spawn_repulsor_wave()
 		if is_piercing:
 			_pierce_hits += 1
 			_spawn_pierce_hit_effect(_pierce_hits == 3)
@@ -1041,6 +1059,8 @@ func _on_hit(body: Node) -> void:
 		# objeto atravessado (flecha continua viva).
 		if is_graviton:
 			_spawn_graviton_pulse()
+		if is_repulsor:
+			_spawn_repulsor_wave()
 		# Pedra: bater em parede/objeto também estoura o AoE.
 		if is_stone:
 			_spawn_stone_aoe(null, STONE_LAND_PCT, _consume_stone_stun_token())
@@ -1485,6 +1505,25 @@ func _spawn_graviton_pulse() -> void:
 	_get_world().add_child(pulse)
 	if pulse is Node2D:
 		(pulse as Node2D).global_position = global_position
+
+
+func _spawn_repulsor_wave() -> void:
+	if REPULSOR_WAVE_SCENE == null:
+		return
+	var wave: Node = REPULSOR_WAVE_SCENE.instantiate()
+	if "radius" in wave:
+		wave.radius = repulsor_radius
+	if "strength" in wave:
+		wave.strength = repulsor_strength
+	if "damage" in wave:
+		wave.damage = repulsor_damage
+	if "push_origin" in wave:
+		wave.push_origin = repulsor_origin
+	if "source" in wave:
+		wave.source = source
+	_get_world().add_child(wave)
+	if wave is Node2D:
+		(wave as Node2D).global_position = global_position
 
 
 func _spawn_ricochet_hit_effect(is_last_hop: bool) -> void:
