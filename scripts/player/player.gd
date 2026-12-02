@@ -149,6 +149,12 @@ var _tide_shield_cd_remaining: float = 0.0
 var _tide_shield_active_remaining: float = 0.0
 var _tide_shield_overlay: AnimatedSprite2D = null
 var _tide_shield_clock: Node2D = null
+# Escudo da Fonte de Cura (nv2+, vida cheia): anula por inteiro a PRÓXIMA instância
+# de dano (golpe ou tick). Um por vez, sem expiração. Sprite do Escudo de Água em verde.
+const FOUNTAIN_SHIELD_BUBBLE_SCRIPT: GDScript = preload("res://scripts/effects/fountain_shield_bubble.gd")
+const FOUNTAIN_SHIELD_BLOCKED_COLOR: Color = Color(0.6, 1.0, 0.65, 1.0)
+var has_fountain_shield: bool = false
+var _fountain_shield_bubble: AnimatedSprite2D = null
 # −16% → dano-base 21 (25×0.84). Com o debuff de Vulnerabilidade (+13%/stack, máx
 # 2 stacks): 21 / 21×1.13≈24 / 21×1.26≈26.
 const TIDE_DAMAGE_FACTOR: float = 0.84
@@ -966,6 +972,10 @@ func _apply_poison_tick(amount: float) -> void:
 		return
 	# I-frames de Dash/Fenda: DoT também não deve furar (mesmo gate da take_damage).
 	if _iframes_remaining > 0.0:
+		return
+	# Escudo da Fonte: um tick também é uma instância de dano — anula e gasta.
+	if has_fountain_shield:
+		_consume_fountain_shield()
 		return
 	hp = maxf(hp - amount, 0.0)
 	# Mesmo clamp da take_damage — ticks de poison costumam ser fracionários
@@ -2055,6 +2065,33 @@ func _spawn_tide_shield_visual() -> void:
 	if clock.has_method("set_ratio"):
 		clock.set_ratio(1.0)
 	_tide_shield_clock = clock
+
+
+## Fonte de Cura nv2+ com vida cheia. Devolve false se já tinha escudo (a fonte
+## então guarda a carga).
+func grant_fountain_shield() -> bool:
+	if has_fountain_shield or is_dead:
+		return false
+	has_fountain_shield = true
+	var bubble: AnimatedSprite2D = FOUNTAIN_SHIELD_BUBBLE_SCRIPT.new()
+	bubble.position = Vector2(0, -15)
+	bubble.z_index = 9
+	add_child(bubble)
+	_fountain_shield_bubble = bubble
+	return true
+
+
+func _consume_fountain_shield() -> void:
+	has_fountain_shield = false
+	if _fountain_shield_bubble != null and is_instance_valid(_fountain_shield_bubble):
+		_fountain_shield_bubble.pop()
+	_fountain_shield_bubble = null
+	if damage_number_scene != null:
+		var num := damage_number_scene.instantiate()
+		num.text_override = tr("HUD_SHIELD_BLOCKED")
+		num.color_override = FOUNTAIN_SHIELD_BLOCKED_COLOR
+		num.position = global_position + Vector2(0, -26)
+		get_tree().current_scene.add_child(num)
 
 
 func _remove_tide_shield_visual() -> void:
@@ -5296,6 +5333,10 @@ func take_damage(amount: float, source_id: String = "") -> void:
 	var dodge_chance: float = _esquivando_dodge_chance() + _capacete_dodge_chance()
 	if dodge_chance > 0.0 and randf() < dodge_chance:
 		_spawn_miss_number()
+		return
+	# Escudo da Fonte: anula este golpe inteiro (depois da esquiva, que não gasta o escudo).
+	if has_fountain_shield:
+		_consume_fountain_shield()
 		return
 	# Armor: reduz dano antes de aplicar — número/notify usam o valor reduzido,
 	# pra a UI mostrar o que de fato saiu do HP do player.

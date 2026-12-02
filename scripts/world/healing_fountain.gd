@@ -4,7 +4,8 @@ extends Structure
 # segundos (relógio verde em cima enchendo). Carregada, a cura fica esperando:
 # quando o player está dentro do raio — parado ou só passando — e ferido, ele
 # recebe `heal_amount` de uma vez (onda no anel + som) e o cooldown recomeça.
-# Com a vida cheia a carga não é gasta. Só o player pega a cura.
+# Com a vida cheia: nv1 não gasta a carga; nv2+ gasta e dá um escudo que anula o
+# próximo dano (player.grant_fountain_shield). Só o player pega a cura.
 
 @export var heal_radius: float = 130.0
 @export var heal_amount: float = 40.0
@@ -71,8 +72,13 @@ func _try_give_heal() -> void:
 		return
 	if p.global_position.distance_to(global_position) > heal_radius:
 		return
-	# Vida cheia: não desperdiça a carga.
+	# Vida cheia: nv1 não desperdiça a carga; nv2+ vira escudo que anula o próximo
+	# dano (se o player já tem escudo, guarda a carga do mesmo jeito).
 	if "hp" in p and "max_hp" in p and float(p.hp) >= float(p.max_hp):
+		if level >= 2 and p.has_method("grant_fountain_shield") and p.grant_fountain_shield():
+			_play_sound(heal_sound, heal_sound_volume_db)
+			area_ring.pulse()
+			_charge = 0.0
 		return
 	p.heal(heal_amount)
 	_play_sound(heal_sound, heal_sound_volume_db)

@@ -15,7 +15,7 @@ func check(cond: bool, msg: String) -> void:
 
 func make_player(world: Node, pos: Vector2) -> Node2D:
 	var s := GDScript.new()
-	s.source_code = "extends Node2D\nvar hp: float = 50.0\nvar max_hp: float = 200.0\nvar healed: float = 0.0\nvar is_dead: bool = false\nfunc heal(a: float, _by_ally: bool = false) -> void:\n\thealed += a\n\thp = minf(hp + a, max_hp)\n"
+	s.source_code = "extends Node2D\nvar hp: float = 50.0\nvar max_hp: float = 200.0\nvar healed: float = 0.0\nvar is_dead: bool = false\nvar has_fountain_shield: bool = false\nfunc heal(a: float, _by_ally: bool = false) -> void:\n\thealed += a\n\thp = minf(hp + a, max_hp)\nfunc grant_fountain_shield() -> bool:\n\tif has_fountain_shield:\n\t\treturn false\n\thas_fountain_shield = true\n\treturn true\n"
 	s.reload()
 	var n := Node2D.new()
 	n.set_script(s)
@@ -83,6 +83,7 @@ func _initialize() -> void:
 	player.hp = player.max_hp
 	f._structure_process(10.0)
 	check(f.is_charged() and is_equal_approx(player.healed, 50.0), "vida cheia: nao gasta a carga")
+	check(not player.has_fountain_shield, "nv1 com vida cheia: sem escudo")
 	player.hp = 100.0
 	f._structure_process(0.016)
 	check(is_equal_approx(player.healed, 75.0), "tomou dano: pega a carga guardada")
@@ -93,6 +94,20 @@ func _initialize() -> void:
 	wm.wave_active = true
 	f.set_level(2)
 	check(is_equal_approx(f.heal_radius, 130.0) and is_equal_approx(f.heal_amount, 40.0) and is_equal_approx(f.charge_time, 8.0), "L2: raio 130, cura 40, a cada 8s")
+	# Nv2+: vida cheia vira escudo (gasta a carga); já com escudo, guarda a carga.
+	player.global_position = Vector2(60, 0)
+	player.hp = player.max_hp
+	var healed_before: float = player.healed
+	f._charge = f.charge_time
+	f._structure_process(0.016)
+	check(player.has_fountain_shield and not f.is_charged(), "nv2 vida cheia: ganha escudo e a carga e gasta")
+	check(is_equal_approx(player.healed, healed_before), "escudo nao conta como cura")
+	f._charge = f.charge_time
+	f._structure_process(0.016)
+	check(f.is_charged(), "nv2 vida cheia ja com escudo: guarda a carga")
+	player.hp = 100.0
+	f._structure_process(0.016)
+	check(is_equal_approx(player.healed, healed_before + 40.0) and not f.is_charged(), "nv2 ferido: cura normal")
 	f.set_level(3)
 	check(is_equal_approx(f.heal_radius, 150.0) and is_equal_approx(f.heal_amount, 80.0) and is_equal_approx(f.charge_time, 5.0), "L3: raio 150, cura 80, a cada 5s")
 	check(is_equal_approx(f.get_node("AreaRing").radius, 150.0), "L3: anel 150")
