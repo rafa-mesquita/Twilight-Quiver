@@ -439,8 +439,12 @@ func _start_next_wave() -> void:
 	# Renasce torres/aliados destruídos na wave anterior na mesma posição.
 	# Wave 14 (Duskrose): luta acontece em arena temática; estruturas compradas
 	# ficam "estocadas" e voltam automaticamente no próximo round.
+	# Wave 7 (boss no mapa normal): estruturas da loja também ficam guardadas.
 	if _uses_duskrose_arena(wave_number):
 		_clear_alive_structures_for_boss_wave()
+	elif _is_boss_wave(wave_number):
+		_respawn_owned_structures()  # aliados destruídos voltam normalmente
+		_stash_shop_structures_for_boss_wave()
 	else:
 		_respawn_owned_structures()
 
@@ -1441,7 +1445,12 @@ func _check_structure_respawns(delta: float) -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	if world == null:
 		return
+	var boss_wave: bool = _is_boss_wave(wave_number)
 	for entry in owned_structures:
+		# Wave de boss no mapa normal (wave 7): as estruturas da loja ficam
+		# guardadas a luta inteira (não voltam pelo timer).
+		if boss_wave and _is_shop_structure_entry(entry):
+			continue
 		var inst_ref: Variant = entry.get("instance", null)
 		var valid: bool = inst_ref != null and is_instance_valid(inst_ref) and (inst_ref as Node).is_inside_tree()
 		# Escombro: instância viva no tree mas marcada is_dead (torre quebrada que
@@ -1493,6 +1502,28 @@ func _clear_alive_structures_for_boss_wave() -> void:
 	for n in get_tree().get_nodes_in_group("structure"):
 		if is_instance_valid(n):
 			(n as Node).queue_free()
+
+
+# Estrutura comprada na loja (Torre, Obelisco, Barricada...), não aliado.
+func _is_shop_structure_entry(entry: Dictionary) -> bool:
+	return StructureCatalog.id_for_scene(String(entry.get("scene_path", ""))) != ""
+
+
+# Wave de boss no mapa normal (wave 7): as estruturas da loja saem do mapa
+# durante a luta e voltam no round seguinte (_respawn_owned_structures), no
+# mesmo lugar e nível. Aliados (ex: Claudio) ficam. Nas arenas da Duskrose
+# (14 e 21) quem cuida é _clear_alive_structures_for_boss_wave.
+func _stash_shop_structures_for_boss_wave() -> void:
+	for entry in owned_structures:
+		if not _is_shop_structure_entry(entry):
+			continue
+		var inst_ref: Variant = entry.get("instance", null)
+		if inst_ref != null and is_instance_valid(inst_ref) and inst_ref is Node:
+			if inst_ref is Node2D:
+				entry["position"] = (inst_ref as Node2D).global_position
+			(inst_ref as Node).queue_free()
+		entry["instance"] = null
+		entry["dead_for"] = 0.0
 
 
 func _respawn_owned_structures() -> void:
