@@ -763,12 +763,13 @@ func _status_price_for(id: String, current_level: int) -> int:
 func _roll_estrutura_slots() -> void:
 	estrutura_slots.clear()
 	var wn: int = _current_wave_number()
-	# Loja pré-boss da Duskrose (wave 13) nunca vende estrutura (exceto na loja de
-	# teste do dev panel, que abre as vagas em qualquer wave).
-	if wn == 13 and not dev_force_structures:
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	# Loja antes de wave de boss (6, 13, 20) nunca vende estrutura (exceto na loja
+	# de teste do dev panel, que abre as vagas em qualquer wave).
+	var pre_boss: bool = wm != null and wm.has_method("is_pre_boss_shop") and wm.is_pre_boss_shop(wn)
+	if pre_boss and not dev_force_structures:
 		_fill_estrutura_locked("SHOP_BOSS_NO_STRUCTURES")
 		return
-	var wm := get_tree().get_first_node_in_group("wave_manager")
 	# Calendário da run: só as lojas sorteadas (1 por janela) vendem estrutura.
 	var on_schedule: bool = wm != null and wm.has_method("is_structure_shop") and wm.is_structure_shop(wn)
 	if not on_schedule and not dev_force_structures:
@@ -3288,6 +3289,10 @@ func _show_card_tooltip(card: Control) -> void:
 	if card_id == ROULETTE_ID:
 		_show_roulette_tooltip(card)
 		return
+	# Estruturas: carta sem descrição — o que ela faz + os 3 níveis vão no tooltip.
+	if String(card.get_meta("aug_category", "")) == "estrutura":
+		_show_structure_tooltip(card)
+		return
 	var descs: Array = _get_upgrade_descs_array(card_id)
 	if descs.is_empty():
 		return  # Estrutura/Tower sem array de descs — tooltip não aplicável.
@@ -3331,6 +3336,37 @@ func _show_card_tooltip(card: Control) -> void:
 		diamond_line = "[color=#9ad7ff]%s[/color]\n" % (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff_d)
 	var body: String = header + "\n" + cat_line + diamond_line + "\n" + "\n".join(lines)
 	_augment_tooltip_label.text = body
+	_augment_tooltip.visible = true
+	_position_card_tooltip(card)
+
+
+# Tooltip das cartas de estrutura: o que ela faz (key `desc` do catálogo) + os 3
+# níveis (keys `<desc sem _DESC>_LV1..3`), com as mesmas cores dos upgrades:
+# níveis que você já tem em cinza, o que está comprando em verde, futuros em azul.
+func _show_structure_tooltip(card: Control) -> void:
+	var id: String = String(card.get_meta("aug_id", ""))
+	var entry: Dictionary = StructureCatalog.by_id(id)
+	if entry.is_empty():
+		return
+	var desc_key: String = String(entry["desc"])
+	var level_prefix: String = desc_key.trim_suffix("_DESC")
+	var target_level: int = int(card.get_meta("aug_target_level", 1))
+	var current_lvl: int = 0
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	if wm != null and wm.has_method("structure_levels"):
+		current_lvl = int(wm.structure_levels().get(id, 0))
+	_ensure_augment_tooltip()
+	var header: String = "[b]%s[/b]  [color=#9fffa9]→ ★ %d[/color]" % [tr(String(entry["name"])), target_level]
+	var lines: Array[String] = []
+	for n in range(1, Structure.MAX_LEVEL + 1):
+		var dt: String = tr("%s_LV%d" % [level_prefix, n])
+		if n == target_level:
+			lines.append("[color=#9fffa9]LV %d ▸ %s[/color]" % [n, dt])
+		elif n <= current_lvl:
+			lines.append("[color=#6a5870]LV %d · %s[/color]" % [n, dt])
+		else:
+			lines.append("[color=#bfd4e8]LV %d · %s[/color]" % [n, dt])
+	_augment_tooltip_label.text = header + "\n" + tr(desc_key) + "\n\n" + "\n".join(lines)
 	_augment_tooltip.visible = true
 	_position_card_tooltip(card)
 
