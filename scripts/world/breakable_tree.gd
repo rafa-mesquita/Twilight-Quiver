@@ -5,16 +5,18 @@ extends "res://scripts/world/tree_anim.gd"
 # fonte: player, torre, aliado, inimigo). Cada tiro treme a árvore e solta
 # folhas; no último, a copa tomba e some numa explosão de folhas, o tronco vira
 # toco (animação "broken" do Trunk, mesmo enquadramento) e desaba como as
-# estruturas. Fica quebrada até o fim da partida (a cena é recarregada na run nova).
+# estruturas. Renasce no início do próximo round (wave_manager chama regrow_all).
 # Os projéteis avisam via BreakableTree.notify_hit(body, pos) no ramo de "bateu
 # em corpo sólido" — o TrunkBody (layer 2) já era parede pra eles.
 
 const GROUP: StringName = &"breakable_tree"
-const HITS_TO_BREAK: int = 6
+const HITS_TO_BREAK: int = 5
 # Duração da sequência de quebra inteira (copa tombando + toco assentando).
 const BREAK_ANIM_TIME: float = 0.55
 const SQUASH_TIME: float = 0.4
 const CANOPY_FALL_TIME: float = 0.5
+const REGROW_TIME: float = 0.5
+const REGROW_STAGGER: float = 0.4
 # Colisão do toco: menor que a do tronco (8x5), só a base quebrada.
 const STUMP_BODY_SIZE: Vector2 = Vector2(6, 4)
 const STUMP_BODY_POS: Vector2 = Vector2(1, -3)
@@ -34,6 +36,10 @@ var _canopy_base_pos: Vector2
 var _hit_tween: Tween
 var _anim_tween: Tween
 var _shake_tween: Tween
+var _fall_tween: Tween
+var _regrow_tween: Tween
+var _body_shape: Shape2D
+var _body_pos: Vector2
 
 
 func _ready() -> void:
@@ -43,6 +49,10 @@ func _ready() -> void:
 	_canopy = get_node_or_null("Canopy") as AnimatedSprite2D
 	if _canopy != null:
 		_canopy_base_pos = _canopy.position
+	var cs := get_node_or_null("TrunkBody/CollisionShape2D") as CollisionShape2D
+	if cs != null:
+		_body_shape = cs.shape
+		_body_pos = cs.position
 
 
 # Chamado pelos projéteis com o corpo que eles acertaram. Sobe alguns pais
@@ -89,6 +99,68 @@ func break_tree() -> void:
 	_fell_canopy()
 
 
+# Início do round: todas as árvores quebradas renascem, cada uma com um
+# atrasinho aleatório pra não brotarem todas no mesmo frame.
+static func regrow_all(tree: SceneTree) -> void:
+	for n in tree.get_nodes_in_group(GROUP):
+		var bt := n as BreakableTree
+		if bt == null or not bt.is_broken:
+			continue
+		var delay := randf_range(0.0, REGROW_STAGGER)
+		if delay <= 0.0:
+			bt.regrow()
+		else:
+			tree.create_timer(delay).timeout.connect(func() -> void:
+				if is_instance_valid(bt):
+					bt.regrow())
+
+
+# Volta inteira: copa brota do tronco (achatada → passa do tamanho → normal),
+# toco vira tronco, colisão/fade/sombra originais, folhas e poeira no pé.
+func regrow() -> void:
+	if not is_broken:
+		return
+	is_broken = false
+	hits_left = HITS_TO_BREAK
+	for t in [_fall_tween, _anim_tween, _shake_tween, _hit_tween, _regrow_tween]:
+		if t != null and (t as Tween).is_valid():
+			(t as Tween).kill()
+	var cs := get_node_or_null("TrunkBody/CollisionShape2D") as CollisionShape2D
+	if cs != null and _body_shape != null:
+		cs.set_deferred("shape", _body_shape)
+		cs.set_deferred("position", _body_pos)
+	var fade := get_node_or_null("FadeArea") as Area2D
+	if fade != null:
+		if "entities_inside" in fade:
+			fade.set("entities_inside", 0)
+		fade.set_deferred("monitoring", true)
+	modulate.a = 1.0
+	var shadow := get_node_or_null("Shadow") as Node2D
+	_regrow_tween = create_tween().set_parallel(true)
+	if shadow != null:
+		_regrow_tween.tween_property(shadow, "scale", Vector2.ONE, REGROW_TIME)
+	if _trunk != null:
+		_trunk.play(&"idle")
+		_trunk.position = Vector2.ZERO
+		_trunk.modulate = Color.WHITE
+		_trunk.scale = Vector2(1.1, 0.7)
+		_regrow_tween.tween_property(_trunk, "scale", Vector2.ONE, REGROW_TIME * 0.6) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _canopy != null:
+		_canopy.visible = true
+		_canopy.rotation = 0.0
+		_canopy.position = _canopy_base_pos
+		_canopy.modulate = Color(1.5, 1.5, 1.4, 1.0)
+		_canopy.scale = Vector2(0.3, 0.1)
+		_regrow_tween.tween_property(_canopy, "scale", Vector2.ONE, REGROW_TIME) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_regrow_tween.tween_property(_canopy, "modulate", Color.WHITE, REGROW_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_spawn_leaves(8, Vector2(0, -24), Vector2(12, 8), 30.0)
+	for i in 2:
+		_spawn_dust(Vector2(randf_range(-8.0, 8.0), randf_range(-3.0, 2.0)), randf_range(0.35, 0.45))
+
+
 # Tiro: tremidinha + algumas folhas caindo da copa.
 func _play_hit_feedback() -> void:
 	if _hit_tween != null and _hit_tween.is_valid():
@@ -132,7 +204,8 @@ func _fell_canopy() -> void:
 	if _canopy == null:
 		return
 	var side: float = 1.0 if randf() < 0.5 else -1.0
-	var t := create_tween()
+	_fall_tween = create_tween()
+	var t := _fall_tween
 	t.tween_property(_canopy, "rotation", side * 1.35, CANOPY_FALL_TIME) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(_canopy, "modulate:a", 0.0, CANOPY_FALL_TIME * 0.4) \

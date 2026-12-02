@@ -13,6 +13,7 @@ const TREES := [
 var _trees: Array = []
 var _t := 0.0
 var _shot := 0
+var _regrown := false
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	# Uma flecha a cada 0.22s, alternando as árvores; começa em 0.5s.
-	if _t > 0.5 + _shot * 0.22 and _shot < 6 * _trees.size():
+	if _t > 0.5 + _shot * 0.22 and _shot < BreakableTree.HITS_TO_BREAK * _trees.size():
 		var tree: Node2D = _trees[_shot % _trees.size()]
 		_shot += 1
 		var arrow: Node2D = load("res://scenes/skills/arrow.tscn").instantiate()
@@ -51,3 +52,7 @@ func _process(delta: float) -> void:
 		arrow.direction = (target - from).normalized()
 		arrow.rotation = arrow.direction.angle()
 		get_child(1).add_child(arrow)
+	# Depois de todas quebrarem: "próximo round" → renascem.
+	if _t > 6.0 and not _regrown:
+		_regrown = true
+		BreakableTree.regrow_all(get_tree())

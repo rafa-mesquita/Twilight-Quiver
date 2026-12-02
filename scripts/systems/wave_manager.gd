@@ -372,6 +372,8 @@ func _start_next_wave() -> void:
 	var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
 	if dc != null:
 		dc.on_wave_started(wave_number, _uses_duskrose_arena(wave_number))
+	# Árvores quebradas no round anterior renascem.
+	BreakableTree.regrow_all(get_tree())
 	# Telemetria: emite run_start na wave 1, wave_reached em waves >= 2.
 	if wave_number == 1 and Engine.has_singleton("Telemetry") == false:
 		# Telemetry é autoload, não Engine singleton — só guard contra null.

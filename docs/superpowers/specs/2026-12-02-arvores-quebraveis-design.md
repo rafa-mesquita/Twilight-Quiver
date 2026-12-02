@@ -5,10 +5,10 @@ coerente com as estruturas, que já quebram. Aprovado pelo Rafa em 2026-12-02.
 
 ## O que muda pro jogador
 - Todo projétil que bate no tronco conta 1 tiro, de qualquer fonte (player, torre, aliado, inimigo).
-- Vida da árvore em tiros = `40 × escala da árvore` (arredondado). Árvore 1.69× aguenta ~68.
+- Vida da árvore: 5 tiros, igual pra qualquer tamanho (Rafa, 2026-12-02; começou 40×escala → 6 → 5).
 - Cada tiro: tremidinha curta + algumas folhas soltando (cor da copa).
 - Ao zerar: copa some numa explosão de folhas, animação de desabar das estruturas (achata/treme/poeira)
-  + som de madeira rachando. Fica só o toco até o fim da partida (não renasce; run nova = árvores novas).
+  + som de madeira rachando. Fica só o toco até o fim do round — renasce no início do próximo round (Rafa, 2026-12-02).
 - Toco: sombra encolhe pro toco, sem fade de transparência; bloqueia tiro/passagem só no tamanho dele
   (ou nada, se o desenho ficar rente ao chão — decisão pela arte).
 - Vale nos dois mapas que usam `arvore.tscn` / `arvore_2.tscn` (main e wave14_map).
