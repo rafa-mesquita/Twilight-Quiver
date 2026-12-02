@@ -1081,6 +1081,22 @@ func notify_coin_dropped(amount: int = 1) -> void:
 	_coins_dropped_this_wave += amount
 
 
+# Gold ainda no chão (soma de `value`). Ignora moedas já coletadas que estão só
+# na animação de sumir (_picked): o valor delas já entrou no gold do player, e
+# contar de novo fazia o pity achar que a wave rendeu mais do que rendeu (ex:
+# 3 coletadas + 1 sumindo = "4", pity não completava e o player ficava com 3).
+static func ground_gold_not_picked(tree: SceneTree) -> int:
+	var total: int = 0
+	for c in tree.get_nodes_in_group("gold"):
+		if not is_instance_valid(c):
+			continue
+		if bool(c.get("_picked")):
+			continue
+		var v: Variant = c.get("value")
+		total += int(v) if v != null else 1
+	return total
+
+
 func _top_up_min_coins() -> void:
 	if wave1_min_guaranteed_drops <= 0:
 		return
@@ -1091,12 +1107,7 @@ func _top_up_min_coins() -> void:
 	var collected_this_wave: int = 0
 	if player != null and "gold" in player:
 		collected_this_wave = int(player.gold) - _player_gold_at_wave_start
-	var ground_gold: int = 0
-	for c in get_tree().get_nodes_in_group("gold"):
-		if not is_instance_valid(c):
-			continue
-		var v: Variant = c.get("value")
-		ground_gold += int(v) if v != null else 1
+	var ground_gold: int = ground_gold_not_picked(get_tree())
 	var total_so_far: int = collected_this_wave + ground_gold
 	var missing: int = wave1_min_guaranteed_drops - total_so_far
 	if missing <= 0:
