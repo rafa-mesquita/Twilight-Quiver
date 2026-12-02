@@ -405,6 +405,8 @@ var _fenda_frozen_aim: Vector2 = Vector2.ZERO
 #   stacka (pierce/ricochet/multi-arrow individual).
 const ESQUIVANDO_LEVEL_MAX: int = 4
 const ESQUIVANDO_STACK_DURATION: float = 2.0
+# Depois que o 1º stack cai (2s sem acertar), os outros caem um a cada 1s.
+const ESQUIVANDO_STACK_DECAY_STEP: float = 1.0
 const ESQUIVANDO_STACK_PCT_BY_LEVEL: Array[float] = [0.05, 0.06, 0.09, 0.11]
 const ESQUIVANDO_MAX_STACKS_BY_LEVEL: Array[int] = [3, 3, 4, 5]
 const ESQUIVANDO_DODGE_BY_LEVEL: Array[float] = [0.02, 0.02, 0.05, 0.05]
@@ -3791,14 +3793,20 @@ func _try_start_esquivando_ability() -> void:
 func _update_esquivando(delta: float) -> void:
 	if esquivando_level <= 0:
 		return
-	# Duração dos stacks: se acabar, zera tudo (perde os stacks acumulados).
+	# Duração dos stacks: 2s sem acertar → perde 1 stack; depois perde mais 1 a
+	# cada ESQUIVANDO_STACK_DECAY_STEP. Acertar de novo reinicia os 2s.
 	if _esquivando_stacks > 0:
 		_esquivando_stack_remaining -= delta
-		if _esquivando_stack_remaining <= 0.0:
-			_esquivando_stacks = 0
-			_esquivando_stack_remaining = 0.0
-			_esquivando_last_stack_volley = -1
-			esquivando_stacks_changed.emit(0, _esquivando_max_stacks())
+		var dropped: bool = false
+		while _esquivando_stacks > 0 and _esquivando_stack_remaining <= 0.0:
+			_esquivando_stacks -= 1
+			_esquivando_stack_remaining += ESQUIVANDO_STACK_DECAY_STEP
+			dropped = true
+		if dropped:
+			if _esquivando_stacks == 0:
+				_esquivando_stack_remaining = 0.0
+				_esquivando_last_stack_volley = -1
+			esquivando_stacks_changed.emit(_esquivando_stacks, _esquivando_max_stacks())
 	# Skill do espaço: tick do buff temporário + cooldown. Quando o buff
 	# terminar, sinaliza HUD pra apagar o "glow" do ícone.
 	if _esquivando_ability_buff_remaining > 0.0:
