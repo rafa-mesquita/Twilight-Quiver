@@ -23,6 +23,7 @@ const _MENU_SCENES: Array[String] = [
 	"res://scenes/ui/loja_petalas.tscn",
 	"res://scenes/ui/leaderboard.tscn",
 	"res://scenes/ui/settings_menu.tscn",
+	"res://scenes/ui/map_select.tscn",
 ]
 
 var _music: AudioStreamPlayer

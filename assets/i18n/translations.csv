@@ -31,6 +31,17 @@ MENU_LEADERBOARD,Leaderboard,Leaderboard,Clasificación,Classement
 MENU_SETTINGS,Configurações,Settings,Ajustes,Paramètres
 MENU_DEV_MODE,Dev Mode,Dev Mode,Modo Dev,Mode Dev
 MENU_QUIT,Quit,Quit,Salir,Quitter
+MENU_MAP_SELECT_TITLE,ESCOLHA O MAPA,CHOOSE A MAP,ELIGE UN MAPA,CHOISISSEZ UNE CARTE
+MENU_MAP_DUSKHOLLOW,Duskhollow,Duskhollow,Duskhollow,Duskhollow
+MENU_MAP_RUNEVAULT,Runevault,Runevault,Runevault,Runevault
+MENU_MAP_BEST_WAVE,Wave máxima,Max raid,Raid máximo,Raid max
+MENU_MAP_BEST_TIME21,Recorde até a 21,Best time to 21,Récord hasta el 21,Record jusqu'au 21
+MENU_MAP_COMING_SOON,EM BREVE,COMING SOON,PRÓXIMAMENTE,BIENTÔT
+MENU_MAP_COMING_SOON_DESC,Um novo lugar está chegando...,A new place is on its way...,Un nuevo lugar está por llegar...,Un nouveau lieu arrive bientôt...
+MENU_MAP_BOSS_MAGE_MONKEY,Mage Monkey,Mage Monkey,Mago Mono,Singe Mage
+MENU_MAP_BOSS_DUSKROSE,Duskrose,Duskrose,Duskrose,Duskrose
+MENU_MAP_BOSS_DEFEATED,derrotado,defeated,derrotado,vaincu
+MENU_MAP_BOSS_UNDEFEATED,ainda não derrotado,not defeated yet,aún no derrotado,pas encore vaincu
 NICKNAME_TITLE,BEM-VINDO,WELCOME,BIENVENIDO,BIENVENUE
 NICKNAME_SUBTITLE,Qual o seu nick?,What's your nickname?,¿Cuál es tu nick?,Quel est votre pseudo ?
 NICKNAME_PLACEHOLDER,Digite seu nick,Enter your nickname,Escribe tu nick,Entrez votre pseudo

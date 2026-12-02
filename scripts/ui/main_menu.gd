@@ -151,8 +151,8 @@ func _save_nickname(nick: String) -> void:
 
 
 func _on_start_pressed() -> void:
-	GameState.dev_mode = false
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	# Abre a escolha de mapa; o card do mapa liberado é quem inicia a partida.
+	get_tree().change_scene_to_file("res://scenes/ui/map_select.tscn")
 
 
 func _on_skins_pressed() -> void:
