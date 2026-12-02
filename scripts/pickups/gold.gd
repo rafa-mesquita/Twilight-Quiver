@@ -51,7 +51,9 @@ const SLOW_PULSE_FACTOR: float = 0.4  # 0.4 = 60% slow
 # Tempo que o ring leva pra expandir até o raio máximo. Slow é aplicado
 # progressivamente conforme o pulso alcança cada inimigo (não tudo de uma vez).
 const SLOW_PULSE_EXPAND_DURATION: float = 1.2
-const SLOW_PULSE_VISUAL_COLOR: Color = Color(1.0, 0.92, 0.35, 0.55)
+const SLOW_PULSE_VISUAL_COLOR: Color = Color(1.0, 0.92, 0.35, 0.35)
+const SLOW_PULSE_LINE_WIDTH: float = 1.0
+const SLOW_PULSE_SEGMENTS: int = 32
 
 
 func _ready() -> void:
@@ -277,15 +279,15 @@ func _emit_slow_pulse() -> void:
 	var world: Node = get_tree().get_first_node_in_group("world")
 	if world == null:
 		world = get_tree().current_scene
-	# Visual: ring que expande e fade.
-	var ring := Polygon2D.new()
-	var pts := PackedVector2Array()
-	var segs: int = 28
-	for i in segs:
-		var ang: float = TAU * float(i) / float(segs)
-		pts.append(Vector2(cos(ang), sin(ang)) * 8.0)
-	ring.polygon = pts
-	ring.color = SLOW_PULSE_VISUAL_COLOR
+	# Visual: só o contorno do anel, translúcido, expandindo e sumindo (antes era
+	# um disco amarelo cheio — com muitas moedas virava poluição visual). O raio
+	# é redesenhado a cada passo (escalar o Line2D engrossaria a linha).
+	var ring := Line2D.new()
+	ring.closed = true
+	ring.width = SLOW_PULSE_LINE_WIDTH
+	ring.default_color = SLOW_PULSE_VISUAL_COLOR
+	ring.antialiased = false
+	_set_ring_radius(ring, 4.0)
 	ring.global_position = global_position
 	ring.z_as_relative = false
 	ring.z_index = 2
@@ -297,6 +299,7 @@ func _emit_slow_pulse() -> void:
 	var apply_at_radius := func(current_radius: float) -> void:
 		if not is_instance_valid(ring):
 			return
+		_set_ring_radius(ring, maxf(current_radius, 4.0))
 		var sq: float = current_radius * current_radius
 		for e in ring.get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e) or not (e is Node2D):
@@ -308,13 +311,21 @@ func _emit_slow_pulse() -> void:
 			slowed_set[e] = true
 			_apply_slow_static(e)
 	var tw := ring.create_tween().set_parallel(true)
-	tw.tween_property(ring, "scale", Vector2(SLOW_PULSE_RADIUS / 8.0, SLOW_PULSE_RADIUS / 8.0), SLOW_PULSE_EXPAND_DURATION)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_method(apply_at_radius, 0.0, SLOW_PULSE_RADIUS, SLOW_PULSE_EXPAND_DURATION)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(ring, "modulate:a", 0.0, SLOW_PULSE_EXPAND_DURATION)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_callback(ring.queue_free)
+
+
+# Redesenha o contorno do pulso no raio pedido (estático: roda pela lambda do
+# tween mesmo depois da moeda ser liberada).
+static func _set_ring_radius(ring: Line2D, radius: float) -> void:
+	var pts := PackedVector2Array()
+	for i in SLOW_PULSE_SEGMENTS:
+		var ang: float = TAU * float(i) / float(SLOW_PULSE_SEGMENTS)
+		pts.append(Vector2(cos(ang), sin(ang)) * radius)
+	ring.points = pts
 
 
 static func _apply_slow_static(target: Node) -> void:

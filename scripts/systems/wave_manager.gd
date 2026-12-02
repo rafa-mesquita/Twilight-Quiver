@@ -1987,7 +1987,7 @@ func _grant_free_owned_upgrade() -> void:
 	var pick: Dictionary = pool[randi() % pool.size()]
 	player.apply_upgrade(pick["id"])
 	var lvl: int = int(player.get_upgrade_count(pick["id"]))
-	await _show_card_reward_popup(pick["id"], lvl, "HUD_FREE_UPGRADE_TITLE", pick["name"])
+	await _show_card_reward_popup(pick["id"], lvl, "HUD_BOSS_REWARD_TITLE", pick["name"])
 
 
 func _grant_free_random_pet() -> void:
