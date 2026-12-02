@@ -46,7 +46,6 @@ const PETS_DISPLAY_SLOTS: int = 3
 # Sufixo do título da carta de melhoria de estrutura (índice = nível-alvo).
 const ROMAN := ["", "", "II", "III"]
 # Largura do TitleLabel da carta de estrutura: o sufixo só entra se couber.
-const ESTRUT_TITLE_MAX_WIDTH: float = 282.0
 
 # Pool dos cards de status (passive stats — escalonáveis ilimitadamente).
 # `name` é o título do card (descrição breve, já que a card paisagem não tem
@@ -372,6 +371,7 @@ var _global_rerolls_used: int = 0
 var _lucky_first_roll_free: bool = false
 @onready var global_reroll_btn: TextureButton = $Root/GlobalReroll/Btn
 @onready var global_reroll_cost: Label = $Root/GlobalReroll/CostLabel
+@onready var global_reroll_coin: TextureRect = $Root/GlobalReroll/CoinIcon
 
 # Augments column (right side): mostra os upgrades já comprados como slots.
 # Hover de cada slot abre tooltip com efeito atual + próximo nível.
@@ -1695,7 +1695,12 @@ func _estrutura_upgrade_title(title_label: Label, name_key: String, target_level
 	var full: String = "%s %s" % [base, ROMAN[target_level]]
 	var font: Font = title_label.get_theme_font("font")
 	var size: int = title_label.get_theme_font_size("font_size")
-	if font != null and font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= ESTRUT_TITLE_MAX_WIDTH:
+	# Largura disponível: do início do título até o início do preço do card.
+	var max_w: float = title_label.size.x
+	var price := title_label.get_parent().get_node_or_null("PriceLabel") as Control
+	if price != null:
+		max_w = price.offset_left - title_label.offset_left
+	if font != null and font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_w:
 		return full
 	return base
 
@@ -2514,6 +2519,8 @@ func _enter_placement_mode(slot: Dictionary) -> void:
 	_placement_ghosts.clear()
 	for pos in positions:
 		var ghost: Node2D = scene.instantiate()
+		if "level" in ghost:
+			ghost.level = int(slot.get("level", 1))
 		world.add_child(ghost)
 		ghost.global_position = pos
 		ghost.modulate = Color(1, 1, 1, 0.5)
@@ -2762,10 +2769,14 @@ func _refresh_global_reroll() -> void:
 		global_reroll_btn.visible = false
 		if global_reroll_cost != null:
 			global_reroll_cost.visible = false
+		if global_reroll_coin != null:
+			global_reroll_coin.visible = false
 		return
 	global_reroll_btn.visible = true
 	if global_reroll_cost != null:
 		global_reroll_cost.visible = true
+	if global_reroll_coin != null:
+		global_reroll_coin.visible = true
 	var maxed: bool = _global_rerolls_used >= MAX_GLOBAL_REROLLS
 	var cost: int = _next_global_reroll_cost()
 	var player := _get_player()
