@@ -129,8 +129,8 @@ func _on_body_entered(body: Node) -> void:
 		_die()
 		return
 	# Bateu em parede ou outra coisa não-relevante — só o hit FX e morre.
-	# Tronco de árvore conta 1 tiro (quebra no 5º).
-	BreakableTree.notify_hit(body, global_position)
+	# Tronco de árvore / poste conta 1 tiro (quebra no 5º).
+	BreakableProp.notify_hit(body, global_position)
 	_spawn_hit_effect()
 	_die()
 

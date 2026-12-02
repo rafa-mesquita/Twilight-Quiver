@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" uid="uid://top7hudux828" path="res://assets/obecjts map/poste.png" id="1_tex"]
 [ext_resource type="Script" uid="uid://c3p0eddeak72a" path="res://scripts/world/tree_fade.gd" id="2_fade"]
+[ext_resource type="Script" path="res://scripts/world/breakable_post.gd" id="3_post"]
+[ext_resource type="Texture2D" path="res://assets/obecjts map/poste quebrado.png" id="4_broken"]
 
 [sub_resource type="RectangleShape2D" id="RectShape_poste"]
 size = Vector2(6, 4)
@@ -22,6 +24,11 @@ fill_to = Vector2(1, 0.5)
 size = Vector2(16, 56)
 
 [node name="Poste" type="Node2D" unique_id=1699576214]
+script = ExtResource("3_post")
+body_shape_path = NodePath("StaticBody2D/CollisionShape2D")
+broken_body_size = Vector2(5, 3)
+broken_body_pos = Vector2(-6, -5)
+broken_texture = ExtResource("4_broken")
 
 [node name="Shadow" type="Node2D" parent="." unique_id=959555809]
 position = Vector2(-6, -1)

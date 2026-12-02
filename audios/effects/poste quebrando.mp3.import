@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://d30l0xvh1v2kt"
+path="res://.godot/imported/poste quebrando.mp3-b82efc64d6e6ae67d4647266c6994ab8.mp3str"
+
+[deps]
+
+source_file="res://audios/effects/poste quebrando.mp3"
+dest_files=["res://.godot/imported/poste quebrando.mp3-b82efc64d6e6ae67d4647266c6994ab8.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

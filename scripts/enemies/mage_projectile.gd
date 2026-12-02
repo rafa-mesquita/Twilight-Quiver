@@ -217,8 +217,8 @@ func _on_body_entered(body: Node) -> void:
 			if is_ally_source and player != null and player.has_method("notify_damage_dealt_by_source"):
 				player.notify_damage_dealt_by_source(damage, "curse_ally")
 	else:
-		# Parede / tronco de árvore (conta 1 tiro, quebra no 5º).
-		BreakableTree.notify_hit(body, global_position)
+		# Parede / árvore / poste (conta 1 tiro, quebra no 5º).
+		BreakableProp.notify_hit(body, global_position)
 	_spawn_hit_effect()
 	_die()
 

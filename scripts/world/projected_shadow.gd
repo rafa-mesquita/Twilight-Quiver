@@ -87,6 +87,8 @@ func _process(_delta: float) -> void:
 			c.flip_h = a.flip_h
 			c.visible = a.visible
 		elif src is Sprite2D:
+			if (copy as Sprite2D).texture != (src as Sprite2D).texture:
+				(copy as Sprite2D).texture = (src as Sprite2D).texture
 			(copy as Sprite2D).flip_h = (src as Sprite2D).flip_h
 			(copy as Sprite2D).frame = (src as Sprite2D).frame
 			(copy as Sprite2D).visible = (src as Sprite2D).visible
