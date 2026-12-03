@@ -39,6 +39,7 @@ func _initialize() -> void:
 	var icon: Control = hud.ricochete_counter_icon
 	hud._on_ricochet_counter_changed(0, 1)
 	check(icon.visible, "contador do Ricochete visível")
+	await _frames(1)  # a fileira de ícones se reorganiza no fim do frame
 	var r: Rect2 = icon.get_global_rect()
 
 	# Player longe do ícone: opaco.

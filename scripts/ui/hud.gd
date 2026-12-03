@@ -158,9 +158,9 @@ var _sanguinario_glow_tween: Tween = null
 # Perfurante/Ricochete) pra não sobrepor o cooldown do elemental nem o frame da
 # contagem de wave (canto superior esquerdo). Esquivando e elemental NÃO são
 # mutex (dá pra ter os dois ao mesmo tempo).
-const ESQUIVANDO_ICON_NO_ELEM_X: float = 126.0
-const ESQUIVANDO_ICON_ELEM_X: float = 306.0
-const ESQUIVANDO_ICON_WIDTH: float = 76.0
+const ICON_ROW_X0: float = 126.0   # 1º ícone começa onde a vinha começa
+const ICON_ROW_STEP: float = 90.0  # 76 de ícone + 14 de respiro
+var _icon_layout_queued: bool = false
 @onready var upgrade_column_vbox: VBoxContainer = $UpgradeColumn/VBox
 @onready var boss_hp_bar: Control = $BossHpBar
 @onready var boss_hp_fill: ColorRect = $BossHpBar/ArtScale/Fill
@@ -314,6 +314,9 @@ func _ready() -> void:
 	_build_hp_vine()
 	for bar in [boss_hp_bar, boss_hp_bar2]:
 		_install_boss_art(bar)
+	for icon: Control in _icon_row():
+		icon.visibility_changed.connect(_queue_icon_layout)
+	_layout_skill_icons()
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
 	# morte/pausa precisam receber input — esses estão em DeathTopLayer/pause_layer
@@ -1031,30 +1034,40 @@ func _on_esquivando_unlocked() -> void:
 		_show_space_hint_if_needed()
 
 
-# Esquivando ocupa o slot do elemental (x=150) quando o player ainda não tem
-# nenhum elemental no nível que ativa o ícone (Fire/Chain lv3+, Curse lv4+).
-# Quando ganha um elemental, o ícone do Esquivando desloca pra x=330.
-func _update_esquivando_icon_position(player: Node = null) -> void:
-	if player == null:
-		player = get_tree().get_first_node_in_group("player")
-	if player == null:
-		return
-	var has_any_elemental: bool = false
-	if "fire_arrow_level" in player and int(player.fire_arrow_level) >= 3:
-		has_any_elemental = true
-	elif "chain_lightning_level" in player and int(player.chain_lightning_level) >= 4:
-		has_any_elemental = true
-	elif "curse_arrow_level" in player and int(player.curse_arrow_level) >= 4:
-		has_any_elemental = true
-	elif "ice_arrow_level" in player and int(player.ice_arrow_level) >= 4:
-		has_any_elemental = true
-	elif "stone_arrow_level" in player and int(player.stone_arrow_level) >= 4:
-		has_any_elemental = true
-	elif "tide_arrow_level" in player and int(player.tide_arrow_level) >= 3:
-		has_any_elemental = true
-	var new_x: float = ESQUIVANDO_ICON_ELEM_X if has_any_elemental else ESQUIVANDO_ICON_NO_ELEM_X
-	esquivando_skill_icon.offset_left = new_x
-	esquivando_skill_icon.offset_right = new_x + ESQUIVANDO_ICON_WIDTH
+# Fileira de ícones de skill/contador: sem lugar fixo. Os visíveis se alinham
+# da esquerda pra direita, sem buraco, na ordem de _icon_row() (elemental →
+# mobilidade → contadores). Re-layout a cada mudança de visibilidade.
+# (Nome antigo mantido: vários pontos ainda chamam _update_esquivando_icon_position.)
+func _update_esquivando_icon_position(_player: Node = null) -> void:
+	_layout_skill_icons()
+
+
+func _icon_row() -> Array:
+	return [
+		fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon, ice_skill_icon,
+		stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
+		perfurante_counter_icon, ricochete_counter_icon,
+		graviton_counter_icon, repulsor_counter_icon,
+	]
+
+
+func _layout_skill_icons() -> void:
+	_icon_layout_queued = false
+	var slot: int = 0
+	for icon: Control in _icon_row():
+		if icon == null or not icon.visible:
+			continue
+		var x: float = ICON_ROW_X0 + float(slot) * ICON_ROW_STEP
+		var w: float = icon.offset_right - icon.offset_left
+		icon.offset_left = x
+		icon.offset_right = x + w
+		slot += 1
+
+
+func _queue_icon_layout() -> void:
+	if not _icon_layout_queued:
+		_icon_layout_queued = true
+		call_deferred("_layout_skill_icons")
 
 
 # Stack count do Esquivando: 0/3 ou 0/4 dependendo do level. Apaga (modulate
