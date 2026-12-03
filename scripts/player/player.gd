@@ -54,6 +54,8 @@ signal all_skills_reset
 # nos lv1-3; sempre ativo no lv4). Emitido em cada release_arrow e no apply_upgrade.
 signal perfuracao_counter_changed(counter: int, level: int)
 signal ricochet_counter_changed(counter: int, level: int)
+signal arrow_rain_counter_changed(counter: int, level: int)
+signal arrow_rain_cast(center: Vector2)
 signal graviton_counter_changed(counter: int, level: int)
 signal repulsor_counter_changed(counter: int, level: int)
 # Disparado a cada compra/aquisição de upgrade. HUD escuta pra atualizar a
@@ -114,6 +116,9 @@ var _spectral_kill_counter: int = 0
 var attack_speed_level: int = 0
 var multi_arrow_level: int = 0  # capa em 4 (níveis 1-4)
 var double_arrows_level: int = 0  # capa em 4 (níveis 1-4) — mutuamente exclusivo com multi_arrow
+var arrow_rain_level: int = 0  # Chuva de Flechas (níveis 1-4): a cada N ataques cai uma chuva na mira
+var _arrow_rain_counter: int = 0
+const ARROW_RAIN_TRIGGER: Array[int] = [5, 5, 4, 3]
 var chain_lightning_level: int = 0  # capa em 4 (níveis 1-4)
 var move_speed_level: int = 0
 var life_steal_level: int = 0  # +5% chance/stack; cura 15/20/25/25% por nível; pull de curas só no L4
@@ -1203,6 +1208,13 @@ func _release_arrow() -> void:
 	var is_repulsor: bool = _consume_repulsor_shot()
 	if repulsor_level > 0:
 		repulsor_counter_changed.emit(_repulsor_shot_counter, repulsor_level)
+	# Chuva de Flechas: a cada N ataques solta uma chuva na mira (Tilisko não passa aqui).
+	if arrow_rain_level > 0:
+		_arrow_rain_counter += 1
+		if _arrow_rain_counter >= _arrow_rain_threshold():
+			_arrow_rain_counter = 0
+			_cast_arrow_rain(_arrow_rain_center())
+		arrow_rain_counter_changed.emit(_arrow_rain_counter, arrow_rain_level)
 	var volley: Array = _build_volley()
 	for i in volley.size():
 		var shot: Dictionary = volley[i]
@@ -2693,7 +2705,7 @@ const _MOBILITY_UPGRADE_IDS: Array[String] = ["dash", "esquivando", "fenda", "ad
 
 # Os 21 upgrades de build que o Diamante pode sortear (espelha UPGRADE_POOL do shop).
 const DIAMOND_ELIGIBLE: Array[String] = [
-	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
+	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "arrow_rain", "chain_lightning",
 	"life_steal", "gold_magnet", "dash", "esquivando", "fenda", "adrenalina",
 	"ricochet_arrow", "graviton", "repulsor", "fire_arrow", "curse_arrow", "ice_arrow",
 	"stone_arrow", "tide_arrow", "boomerang", "critical_chance", "tiger_claws",
@@ -2705,7 +2717,7 @@ const DIAMOND_ELIGIBLE: Array[String] = [
 const _DIAMOND_EXCLUSIVE_GROUPS: Array = [
 	["fire_arrow", "curse_arrow", "chain_lightning", "ice_arrow", "stone_arrow", "tide_arrow"],
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],
-	["multi_arrow", "double_arrows"],
+	["multi_arrow", "double_arrows", "arrow_rain"],
 	["dash", "esquivando", "fenda", "adrenalina"],
 	["graviton", "repulsor"],
 ]
@@ -4510,6 +4522,9 @@ func apply_upgrade(upgrade_id: String) -> void:
 			multi_arrow_level = mini(multi_arrow_level + 1, 4)
 		"double_arrows":
 			double_arrows_level = mini(double_arrows_level + 1, 4)
+		"arrow_rain":
+			arrow_rain_level = mini(arrow_rain_level + 1, 4)
+			arrow_rain_counter_changed.emit(_arrow_rain_counter, arrow_rain_level)
 		"chain_lightning":
 			var prev_cl: int = chain_lightning_level
 			chain_lightning_level = mini(chain_lightning_level + 1, 4)
@@ -4732,6 +4747,7 @@ func get_upgrade_count(upgrade_id: String) -> int:
 		"attack_speed": return attack_speed_level
 		"multi_arrow": return multi_arrow_level
 		"double_arrows": return double_arrows_level
+		"arrow_rain": return arrow_rain_level
 		"chain_lightning": return chain_lightning_level
 		"move_speed": return move_speed_level
 		"life_steal": return life_steal_level
@@ -6096,3 +6112,23 @@ func set_run_timer_active(active: bool) -> void:
 	if active:
 		_wave_start_time_ms = int(_run_time_ms)
 	_run_timer_active = active
+
+
+func _arrow_rain_threshold() -> int:
+	return ARROW_RAIN_TRIGGER[clampi(arrow_rain_level - 1, 0, 3)]
+
+
+func _arrow_rain_center() -> Vector2:
+	# Task 3: mira limitada ao alcance máximo.
+	return get_global_mouse_position()
+
+
+func _cast_arrow_rain(center: Vector2) -> void:
+	# Task 3: corpo real da chuva. Aqui só avisa (HUD pisca).
+	arrow_rain_cast.emit(center)
+
+
+func reset_arrow_rain_counter() -> void:
+	_arrow_rain_counter = 0
+	if arrow_rain_level > 0:
+		arrow_rain_counter_changed.emit(0, arrow_rain_level)

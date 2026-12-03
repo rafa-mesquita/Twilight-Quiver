@@ -430,6 +430,8 @@ func _start_next_wave() -> void:
 			player.reset_ricochet_counter()
 		if player.has_method("reset_graviton_counter"):
 			player.reset_graviton_counter()
+		if player.has_method("reset_arrow_rain_counter"):
+			player.reset_arrow_rain_counter()
 		if player.has_method("reset_repulsor_counter"):
 			player.reset_repulsor_counter()
 		if player.has_method("reset_claudio_druidas_hp"):
