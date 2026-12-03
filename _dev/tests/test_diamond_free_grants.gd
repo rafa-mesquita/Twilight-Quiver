@@ -4,7 +4,7 @@ extends SceneTree
 # - nada da CATEGORIA exclusiva do upgrade do diamante vem de graça (boas-vindas,
 #   Mestre Elemental, Amuleto, recompensa de boss); o próprio upgrade do diamante
 #   pode vir de graça.
-# - com o No Limite (dá Chuva de Coins L2 no início) o diamante nunca sorteia a
+# - com o No Limite (dá Chuva de Coins L1 no início) o diamante nunca sorteia a
 #   Chuva de Coins.
 #
 # Equipa itens no settings.cfg real (InventoryItems usa user://settings.cfg fixo),
@@ -56,7 +56,7 @@ func _initialize() -> void:
 		quit(1))
 
 	InventoryItems.set_equipped(["no_limite", "diamante_primeira_classe"])
-	check(InventoryItems.start_granted_amount("gold_magnet") == 2, "No Limite equipado dá Chuva de Coins L2")
+	check(InventoryItems.start_granted_amount("gold_magnet") == 1, "No Limite equipado dá Chuva de Coins L1")
 
 	var world := Node2D.new()
 	world.add_to_group("world")
@@ -68,7 +68,7 @@ func _initialize() -> void:
 	await process_frame
 
 	# --- No Limite: Chuva de Coins nunca vira o upgrade do diamante ---
-	check(p.get_upgrade_count("gold_magnet") == 2, "player começou com Chuva de Coins L2")
+	check(p.get_upgrade_count("gold_magnet") == 1, "player começou com Chuva de Coins L1")
 	var rolled: Dictionary = {}
 	var coins_rolled: bool = false
 	for i in 400:

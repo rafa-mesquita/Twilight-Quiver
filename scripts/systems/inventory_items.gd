@@ -92,7 +92,7 @@ const ITEMS: Dictionary = {
 			{"type": "max_hp_override", "value": 50},
 			{"type": "disable_shop_hp"},
 			{"type": "start_status", "status": "move_speed", "amount": 1},
-			{"type": "start_status", "status": "gold_magnet", "amount": 2},
+			{"type": "start_status", "status": "gold_magnet", "amount": 1},
 		],
 		"unlock": {"type": "quest", "reqs": [
 			{"stat": &"low_hp_kills_total", "value": 500, "label": "ITEM_REQ_NO_LIMITE"},
