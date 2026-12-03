@@ -12,7 +12,7 @@ extends RefCounted
 # No settings.cfg fica o próprio código (não um "liberado = true"), conferido a
 # cada abertura — editar o arquivo à mão não libera sem saber o código.
 
-const CODE_HASH: String = "6ee2fe5fb91f5abf1b93e11592ab13cb7b65adbf70be18934cbd35ba4dbd5bc4"
+const CODE_HASH: String = "61bb56b901ef539f2189ea7127e2d18301f8f0d765af3fbfced24ced7eaa6b3c"
 const SETTINGS_PATH: String = "user://settings.cfg"
 const _SECTION: String = "dev"
 const _KEY: String = "code"
