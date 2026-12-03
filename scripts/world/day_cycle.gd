@@ -13,6 +13,13 @@ const TRANSITION_TIME: float = 20.0
 const LAMP_NODE_NAME: String = "LampLight"
 const HOUSE_SCENE: String = "res://scenes/world/props/casa.tscn"
 const HOUSE_SHADOW_MULT: float = 0.6
+# Cerca vertical: sombra em faixa por trecho contínuo (ver ProjectedShadow.attach_band).
+const FENCE_VERTICAL_SCENES: Array = [
+	"res://scenes/world/props/cerca_cima.tscn",
+	"res://scenes/world/props/cerca_cima_end.tscn",
+]
+# Peças na mesma coluna com folga até isso (px) contam como o mesmo trecho.
+const FENCE_JOIN_GAP: float = 2.0
 
 var current_state: Dictionary = {}
 var _from: Dictionary = {}
@@ -34,10 +41,17 @@ func setup(world: Node) -> void:
 	_cm = CanvasModulate.new()
 	_cm.name = "DayCycleTint"
 	add_child(_cm)
+	var vertical_fences: Array = []
 	for prop in _collect_props(world):
+		if FENCE_VERTICAL_SCENES.has(String(prop.scene_file_path)):
+			vertical_fences.append(prop)
+			continue
 		var mult: float = HOUSE_SHADOW_MULT if String(prop.scene_file_path) == HOUSE_SCENE else 1.0
 		var sh := ProjectedShadow.attach_to(prop, mult)
 		if sh != null and not _shadows.has(sh):
+			_shadows.append(sh)
+	for sh in _attach_fence_bands(vertical_fences):
+		if not _shadows.has(sh):
 			_shadows.append(sh)
 	for l in world.find_children(LAMP_NODE_NAME, "PointLight2D", true, false):
 		_lamps.append(l)
@@ -130,6 +144,46 @@ func _light_points() -> PackedVector2Array:
 		if is_instance_valid(l) and (l as Node2D).is_inside_tree() and (l as Node2D).is_visible_in_tree() and pts.size() < 16:
 			pts.append((l as Node2D).global_position)
 	return pts
+
+
+# Agrupa as peças de cerca vertical por coluna (mesmo x) e junta as que se tocam ou
+# se sobrepõem num trecho. Cada trecho ganha UMA faixa, presa na peça de cima. Uma
+# faixa só evita escurecer onde as peças se sobrepõem.
+func _attach_fence_bands(pieces: Array) -> Array:
+	var out: Array = []
+	var cols: Dictionary = {}
+	for p in pieces:
+		var n := p as Node2D
+		var spr := n.get_node_or_null("Sprite2D") as Sprite2D
+		if spr == null or spr.texture == null:
+			continue
+		var gy: float = n.global_position.y
+		var top: float = gy + spr.offset.y
+		var bottom: float = top + float(spr.texture.get_height())
+		var key: int = roundi(n.global_position.x)
+		if not cols.has(key):
+			cols[key] = []
+		cols[key].append({"node": n, "top": top, "bottom": bottom})
+	for key in cols:
+		var list: Array = cols[key]
+		list.sort_custom(func(a, b): return a["top"] < b["top"])
+		var run: Dictionary = {}
+		for item in list:
+			if not run.is_empty() and item["top"] <= run["bottom"] + FENCE_JOIN_GAP:
+				run["bottom"] = maxf(run["bottom"], item["bottom"])
+				continue
+			if not run.is_empty():
+				out.append(_band_for_run(run))
+			run = item.duplicate()
+		if not run.is_empty():
+			out.append(_band_for_run(run))
+	return out.filter(func(s): return s != null)
+
+
+func _band_for_run(run: Dictionary) -> ProjectedShadow:
+	var n: Node2D = run["node"]
+	var gy: float = n.global_position.y
+	return ProjectedShadow.attach_band(n, run["top"] - gy, run["bottom"] - gy)
 
 
 func _collect_props(world: Node) -> Array:
