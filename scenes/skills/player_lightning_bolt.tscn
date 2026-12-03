@@ -1,0 +1,175 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/lightning_bolt.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/effects/raio duplo/raio duplo-Sheet.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/effects/raio duplo/raio duplo brilho.png" id="3_glow"]
+[ext_resource type="AudioStream" path="res://audios/effects/mage/mage eletric bolt.mp3" id="4_bolt_sfx"]
+
+[sub_resource type="AtlasTexture" id="S_0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(33, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_2"]
+atlas = ExtResource("2_sheet")
+region = Rect2(66, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_3"]
+atlas = ExtResource("2_sheet")
+region = Rect2(99, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_4"]
+atlas = ExtResource("2_sheet")
+region = Rect2(132, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_5"]
+atlas = ExtResource("2_sheet")
+region = Rect2(165, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_6"]
+atlas = ExtResource("2_sheet")
+region = Rect2(198, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_7"]
+atlas = ExtResource("2_sheet")
+region = Rect2(231, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_8"]
+atlas = ExtResource("2_sheet")
+region = Rect2(264, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_9"]
+atlas = ExtResource("2_sheet")
+region = Rect2(297, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_10"]
+atlas = ExtResource("2_sheet")
+region = Rect2(330, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_11"]
+atlas = ExtResource("2_sheet")
+region = Rect2(363, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_12"]
+atlas = ExtResource("2_sheet")
+region = Rect2(396, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_13"]
+atlas = ExtResource("2_sheet")
+region = Rect2(429, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_14"]
+atlas = ExtResource("2_sheet")
+region = Rect2(462, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_15"]
+atlas = ExtResource("2_sheet")
+region = Rect2(495, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="S_16"]
+atlas = ExtResource("2_sheet")
+region = Rect2(528, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_0"]
+atlas = ExtResource("3_glow")
+region = Rect2(0, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_1"]
+atlas = ExtResource("3_glow")
+region = Rect2(33, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_2"]
+atlas = ExtResource("3_glow")
+region = Rect2(66, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_3"]
+atlas = ExtResource("3_glow")
+region = Rect2(99, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_4"]
+atlas = ExtResource("3_glow")
+region = Rect2(132, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_5"]
+atlas = ExtResource("3_glow")
+region = Rect2(165, 0, 33, 64)
+
+[sub_resource type="AtlasTexture" id="G_6"]
+atlas = ExtResource("3_glow")
+region = Rect2(198, 0, 33, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_bolt"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("S_0")},
+{"duration": 1.0, "texture": SubResource("S_1")},
+{"duration": 1.0, "texture": SubResource("S_2")},
+{"duration": 1.0, "texture": SubResource("S_3")},
+{"duration": 1.0, "texture": SubResource("S_4")},
+{"duration": 1.0, "texture": SubResource("S_5")},
+{"duration": 1.0, "texture": SubResource("S_6")}],
+"loop": false,
+"name": &"strike",
+"speed": 14.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("S_7")},
+{"duration": 1.0, "texture": SubResource("S_8")},
+{"duration": 1.0, "texture": SubResource("S_9")},
+{"duration": 1.0, "texture": SubResource("S_10")},
+{"duration": 1.0, "texture": SubResource("S_11")},
+{"duration": 1.0, "texture": SubResource("S_12")},
+{"duration": 1.0, "texture": SubResource("S_13")}],
+"loop": true,
+"name": &"idle_cloud",
+"speed": 8.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("S_14")},
+{"duration": 1.0, "texture": SubResource("S_15")},
+{"duration": 1.0, "texture": SubResource("S_16")}],
+"loop": false,
+"name": &"fade",
+"speed": 6.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_glow"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("G_0")},
+{"duration": 1.0, "texture": SubResource("G_1")},
+{"duration": 1.0, "texture": SubResource("G_2")},
+{"duration": 1.0, "texture": SubResource("G_3")},
+{"duration": 1.0, "texture": SubResource("G_4")},
+{"duration": 1.0, "texture": SubResource("G_5")},
+{"duration": 1.0, "texture": SubResource("G_6")}],
+"loop": false,
+"name": &"strike",
+"speed": 14.0
+}]
+
+[sub_resource type="CanvasItemMaterial" id="Mat_add"]
+blend_mode = 1
+
+[node name="PlayerLightningBolt" type="Node2D"]
+script = ExtResource("1_script")
+is_enemy_source = false
+idle_between_strikes = 0.25
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_bolt")
+animation = &"strike"
+offset = Vector2(0, -32)
+
+[node name="Glow" type="AnimatedSprite2D" parent="."]
+visible = false
+texture_filter = 1
+material = SubResource("Mat_add")
+sprite_frames = SubResource("SpriteFrames_glow")
+animation = &"strike"
+offset = Vector2(0, -32)
+
+[node name="StrikeSound" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("4_bolt_sfx")
+volume_db = -28.0
+bus = &"SFX"

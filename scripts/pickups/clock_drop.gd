@@ -25,7 +25,7 @@ const PICKUP_SPREAD: float = 16.0
 const ACTIVE_SKILL_REQS: Dictionary = {
 	"dash": 1, "esquivando": 2, "fenda": 1,
 	"fire_arrow": 3, "curse_arrow": 4, "stone_arrow": 3,
-	"chain_lightning": 3, "ice_arrow": 4,
+	"chain_lightning": 4, "ice_arrow": 4,
 }
 
 

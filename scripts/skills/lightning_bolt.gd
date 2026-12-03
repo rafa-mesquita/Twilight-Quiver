@@ -27,9 +27,18 @@ const FADE_ANIM_NAME: StringName = &"fade"
 # Source id pra telemetria quando target é o player. Default = "electric_mage"
 # (uso típico). mage_monkey/outros enemies que spawnam bolt sobrescrevem.
 @export var enemy_source_id: String = "electric_mage"
+# Pausa (nuvem parada) entre os dois golpes. Mago: 3s. Raio duplo do player: 0.25s.
+@export var idle_between_strikes: float = IDLE_BETWEEN_STRIKES
+# Source id de telemetria quando o raio é do player (painel de dano TAB).
+@export var player_source_id: String = "chain_lightning_skill"
+# Raio da Cadeia de Raios (raio duplo / Tempestade): com o Diamante, cada acerto
+# encadeia em inimigos próximos (player.chain_diamond_arc). False no mago.
+@export var chain_diamond_arcs: bool = false
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var strike_sound: AudioStreamPlayer2D = get_node_or_null("StrikeSound")
+# Brilho somado (opcional, só no raio do player): toca junto com o "strike".
+@onready var glow: AnimatedSprite2D = get_node_or_null("Glow")
 
 # Sombra de telegrafia em 3 camadas — mesmo estilo isométrico das sombras
 # dos inimigos do projeto (ex: fire_mage.tscn). Ratio de achatamento 8:3
@@ -108,6 +117,9 @@ func _start_strike() -> void:
 	# animation_finished é one-shot — reconecta a cada strike pra rodar o callback.
 	sprite.animation_finished.connect(_on_strike_finished, CONNECT_ONE_SHOT)
 	sprite.play("strike")
+	if glow != null:
+		glow.visible = true
+		glow.play("strike")
 
 
 func _on_frame_changed() -> void:
@@ -126,7 +138,9 @@ func _on_strike_finished() -> void:
 		# Entre strikes: cloud idle por IDLE_BETWEEN_STRIKES segundos, depois
 		# strike 2. Sombra continua visível pra telegrafar o próximo impacto.
 		sprite.play("idle_cloud")
-		get_tree().create_timer(IDLE_BETWEEN_STRIKES).timeout.connect(_start_strike)
+		if glow != null:
+			glow.visible = false
+		get_tree().create_timer(idle_between_strikes).timeout.connect(_start_strike)
 	else:
 		# Strike 2 acabou — toca fade-out (nuvem some gradualmente) e fadeia
 		# a sombra junto no mesmo ritmo, depois queue_free.
@@ -134,6 +148,8 @@ func _on_strike_finished() -> void:
 
 
 func _finalize() -> void:
+	if glow != null:
+		glow.visible = false
 	# Tenta tocar a animação de fade. Se a textura existir, retorna a duração.
 	# Senão, retorna 0 e cai no fallback (hide imediato).
 	var fade_duration: float = _try_play_fade()
@@ -186,6 +202,9 @@ func _apply_damage() -> void:
 	else:
 		groups = ["enemy"]
 	var seen: Dictionary = {}
+	# Acertos [alvo, posição, dano] pras faíscas do Diamante — disparadas depois
+	# do loop, pra não mexer em inimigos enquanto o golpe ainda está iterando.
+	var arcs: Array = []
 	for g in groups:
 		for body in get_tree().get_nodes_in_group(g):
 			if seen.has(body):
@@ -214,7 +233,16 @@ func _apply_damage() -> void:
 				else:
 					body.take_damage(dmg_final)
 				if not is_enemy_source:
-					_notify_player_dmg_kill(dmg_final, "chain_lightning_skill", was_alive_lb, body)
+					_notify_player_dmg_kill(dmg_final, player_source_id, was_alive_lb, body)
+					if chain_diamond_arcs:
+						arcs.append([body, b2d.global_position, dmg_final])
+	if arcs.is_empty():
+		return
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not p.has_method("chain_diamond_arc"):
+		return
+	for a in arcs:
+		p.chain_diamond_arc(a[0], a[1], a[2], player_source_id)
 
 
 func _notify_player_dmg_kill(amount: float, source_id: String, was_alive: bool, target: Node) -> void:

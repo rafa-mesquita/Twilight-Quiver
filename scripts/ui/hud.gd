@@ -393,7 +393,7 @@ func _connect_player_signals() -> void:
 		player.chain_lightning_skill_unlocked.connect(_on_chain_lightning_skill_unlocked)
 	if player.has_signal("chain_lightning_skill_cooldown_changed") and not player.chain_lightning_skill_cooldown_changed.is_connected(_on_chain_lightning_skill_cooldown_changed):
 		player.chain_lightning_skill_cooldown_changed.connect(_on_chain_lightning_skill_cooldown_changed)
-	if "chain_lightning_level" in player and int(player.chain_lightning_level) >= 3:
+	if "chain_lightning_level" in player and int(player.chain_lightning_level) >= 4:
 		_on_chain_lightning_skill_unlocked()
 	# Curse skill icon — só aparece quando player chega na Maldição lv4.
 	if player.has_signal("curse_skill_unlocked") and not player.curse_skill_unlocked.is_connected(_on_curse_skill_unlocked):
@@ -991,7 +991,7 @@ func _update_esquivando_icon_position(player: Node = null) -> void:
 	var has_any_elemental: bool = false
 	if "fire_arrow_level" in player and int(player.fire_arrow_level) >= 3:
 		has_any_elemental = true
-	elif "chain_lightning_level" in player and int(player.chain_lightning_level) >= 3:
+	elif "chain_lightning_level" in player and int(player.chain_lightning_level) >= 4:
 		has_any_elemental = true
 	elif "curse_arrow_level" in player and int(player.curse_arrow_level) >= 4:
 		has_any_elemental = true
@@ -1211,7 +1211,7 @@ func _refresh_elemental_skill_icons() -> void:
 	if p == null:
 		return
 	fire_skill_icon.visible = ("fire_arrow_level" in p) and int(p.fire_arrow_level) >= 3
-	chain_lightning_skill_icon.visible = ("chain_lightning_level" in p) and int(p.chain_lightning_level) >= 3
+	chain_lightning_skill_icon.visible = ("chain_lightning_level" in p) and int(p.chain_lightning_level) >= 4
 	curse_skill_icon.visible = ("curse_arrow_level" in p) and int(p.curse_arrow_level) >= 4
 	ice_skill_icon.visible = ("ice_arrow_level" in p) and int(p.ice_arrow_level) >= 4
 	stone_skill_icon.visible = ("stone_arrow_level" in p) and int(p.stone_arrow_level) >= 4

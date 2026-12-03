@@ -264,15 +264,39 @@ var joker_used: bool = false
 # wave_shop._joker_can_appear / _joker_max_uses.
 var joker_uses_this_run: int = 0
 
-# Chain Lightning lv3: skill ativa que invoca um raio (lightning_bolt do
-# electric_mage) no ponto alvo. Cast instantâneo na posição do cursor.
-# Lv4 buffa o dano do raio em +20%.
-const CHAIN_LIGHTNING_SKILL_COOLDOWN: float = 7.0
+# Cadeia de Raios L3+: RAIO DUPLO automático. A cada CHAIN_DOUBLE_BOLT_INTERVAL
+# uma nuvem (player_lightning_bolt: nuvem própria + brilho) cai numa zona com
+# inimigo dentro da tela, com chance um pouco maior nas zonas com mais inimigos,
+# e dá 2 golpes rápidos (0.25s de nuvem parada entre eles). L4: +20% de dano.
+# Sem inimigo na tela → não dispara e tenta de novo no próximo frame.
+const CHAIN_DOUBLE_BOLT_INTERVAL: float = 5.5
 const CHAIN_LIGHTNING_SKILL_AREA_RADIUS: float = 28.0
 const CHAIN_LIGHTNING_SKILL_BOLT_DAMAGE: float = 60.0
 const CHAIN_LIGHTNING_LV4_DAMAGE_MULT: float = 1.20
-const CHAIN_LIGHTNING_BOLT_SCENE: PackedScene = preload("res://scenes/skills/lightning_bolt.tscn")
+# Peso extra por inimigo a mais na zona (1 inimigo = peso 1; 3 = peso 1.5).
+const CHAIN_ZONE_EXTRA_WEIGHT: float = 0.25
+const CHAIN_LIGHTNING_BOLT_SCENE: PackedScene = preload("res://scenes/skills/player_lightning_bolt.tscn")
+var _chain_double_bolt_cd_remaining: float = 0.0
+# Cadeia de Raios L4: Q "Tempestade". Recarga CHAIN_LIGHTNING_SKILL_COOLDOWN;
+# solta CHAIN_STORM_CLOUDS nuvens de raio duplo sobre zonas de inimigos na tela
+# (sem repetir zona, com CHAIN_STORM_MIN_SPACING entre nuvens). Se não houver
+# zonas suficientes, as que faltam caem em pontos aleatórios da tela.
+const CHAIN_LIGHTNING_SKILL_COOLDOWN: float = 13.0
+const CHAIN_STORM_CLOUDS: int = 7
+const CHAIN_STORM_MIN_SPACING: float = 60.0
+# Intervalo entre uma nuvem e a próxima da Tempestade (cascata, não tudo junto).
+const CHAIN_STORM_STAGGER: float = 0.07
 var _chain_lightning_skill_cd_remaining: float = 0.0
+# Diamante da Cadeia de Raios (L2+): a estática do 1º alvo da flecha atordoa
+# (com trava por alvo pra não travar um inimigo pra sempre com atk speed alto) e
+# todo raio do elemental (faísca L2, raio duplo L3, Tempestade L4) encadeia em
+# CHAIN_DIAMOND_ARC_TARGETS inimigos próximos com CHAIN_DIAMOND_ARC_DMG_PCT do dano
+# do acerto. As faíscas encadeadas não encadeiam de novo.
+const CHAIN_DIAMOND_STUN: float = 0.4
+const CHAIN_DIAMOND_STUN_LOCKOUT_MS: int = 1500
+const CHAIN_DIAMOND_ARC_TARGETS: int = 2
+const CHAIN_DIAMOND_ARC_RADIUS: float = 130.0
+const CHAIN_DIAMOND_ARC_DMG_PCT: float = 0.5
 # Chain Lightning lv2+: poder passivo automático. A cada CHAIN_AUTO_BOLT_INTERVAL
 # segundos, uma faísca atinge um inimigo aleatório dentro de CHAIN_AUTO_BOLT_RADIUS
 # (mesma área das Garras de Tigre). Dano escala com o stat "Dano". Reusa o visual/
@@ -829,6 +853,7 @@ func _physics_process(delta: float) -> void:
 	_update_fire_skill(delta)
 	_update_chain_lightning_skill(delta)
 	_update_chain_auto_bolt(delta)
+	_update_chain_double_bolt(delta)
 	_update_boomerang(delta)
 	_update_tiger_claws(delta)
 	# Path B: replay agora grava FRAMES (em _capture_replay_frame via frame_post_draw);
@@ -1052,12 +1077,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_use_skill()
 	elif event.is_action_pressed("fire_cast"):
 		# Q dispatcha pra QUALQUER skill elemental ativa disponível, em ordem
-		# de prioridade: Fogo lv3+ → Chain Lightning lv3+ → Maldição lv4+.
+		# de prioridade: Fogo lv3+ → Cadeia de Raios lv4+ → Maldição lv4+.
 		# Como por design o player tem só 1 elemental por run, geralmente cai
 		# direto no que ele tem. Dev mode (com várias) usa essa ordem.
 		if fire_arrow_level >= 3:
 			_handle_fire_skill_press()
-		elif chain_lightning_level >= 3:
+		elif chain_lightning_level >= 4:
 			_handle_chain_lightning_skill_press()
 		elif curse_arrow_level >= 4:
 			_cast_curse_beam()
@@ -1068,8 +1093,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif tide_arrow_level >= 3:
 			_trigger_tide_shield()
 	elif event.is_action_pressed("lightning_cast"):
-		# E é atalho alternativo específico pra Chain Lightning (lv3+).
-		if chain_lightning_level >= 3:
+		# E é atalho alternativo específico pra Tempestade (Cadeia de Raios lv4).
+		if chain_lightning_level >= 4:
 			_handle_chain_lightning_skill_press()
 
 
@@ -3093,30 +3118,198 @@ func _update_fire_skill(delta: float) -> void:
 		fire_skill_cooldown_changed.emit(_fire_skill_cd_remaining, FIRE_SKILL_COOLDOWN)
 
 
-# ---------- Chain Lightning lv3+ skill ativa ----------
+# ---------- Cadeia de Raios lv4: Q "Tempestade" ----------
 
 func _handle_chain_lightning_skill_press() -> void:
-	# Cast direto na posição do cursor — sem range indicator, sem confirm.
-	# Cooldown padrão segura spam.
-	if _chain_lightning_skill_cd_remaining > 0.0:
+	# Solta CHAIN_STORM_CLOUDS nuvens de raio duplo em cascata sobre as zonas de
+	# inimigos da tela (as que faltarem caem em pontos aleatórios da tela).
+	if chain_lightning_level < 4 or _chain_lightning_skill_cd_remaining > 0.0:
 		return
 	_count_active_skill_use()
-	var target: Vector2 = get_global_mouse_position()
-	if CHAIN_LIGHTNING_BOLT_SCENE != null:
-		var bolt: Node = CHAIN_LIGHTNING_BOLT_SCENE.instantiate()
-		var dmg_mult: float = CHAIN_LIGHTNING_LV4_DAMAGE_MULT if chain_lightning_level >= 4 else 1.0
-		if "damage" in bolt:
-			# Skill do player escala com stat "Dano".
-			bolt.damage = _apply_dmg_pct_to_dps(CHAIN_LIGHTNING_SKILL_BOLT_DAMAGE, true) * dmg_mult
-		if "damage_radius" in bolt:
-			bolt.damage_radius = CHAIN_LIGHTNING_SKILL_AREA_RADIUS
-		if "is_enemy_source" in bolt:
-			bolt.is_enemy_source = false
-		_get_world().add_child(bolt)
-		if bolt is Node2D:
-			(bolt as Node2D).global_position = target
+	var zones: Array[Vector2] = chain_pick_zones(CHAIN_STORM_CLOUDS, CHAIN_STORM_MIN_SPACING, true)
+	for i in zones.size():
+		if i == 0:
+			_spawn_chain_bolt(zones[i], "chain_storm")
+		else:
+			var p: Vector2 = zones[i]
+			get_tree().create_timer(CHAIN_STORM_STAGGER * float(i)).timeout.connect(
+				func() -> void: _spawn_chain_bolt(p, "chain_storm"))
 	_chain_lightning_skill_cd_remaining = CHAIN_LIGHTNING_SKILL_COOLDOWN
 	chain_lightning_skill_cooldown_changed.emit(_chain_lightning_skill_cd_remaining, CHAIN_LIGHTNING_SKILL_COOLDOWN)
+
+
+# ---------- Cadeia de Raios lv3+: raio duplo automático ----------
+
+func _update_chain_double_bolt(delta: float) -> void:
+	if chain_lightning_level < 3 or is_dead:
+		return
+	if _chain_double_bolt_cd_remaining > 0.0:
+		_chain_double_bolt_cd_remaining = maxf(_chain_double_bolt_cd_remaining - delta * cooldown_drain_mult(), 0.0)
+		return
+	var zones: Array[Vector2] = chain_pick_zones(1, 0.0, false)
+	if zones.is_empty():
+		return
+	_spawn_chain_bolt(zones[0], "chain_lightning_skill")
+	_chain_double_bolt_cd_remaining = CHAIN_DOUBLE_BOLT_INTERVAL
+
+
+func _spawn_chain_bolt(pos: Vector2, source_id: String) -> Node2D:
+	if is_dead or not is_inside_tree() or CHAIN_LIGHTNING_BOLT_SCENE == null:
+		return null
+	var bolt: Node2D = CHAIN_LIGHTNING_BOLT_SCENE.instantiate()
+	var dmg_mult: float = CHAIN_LIGHTNING_LV4_DAMAGE_MULT if chain_lightning_level >= 4 else 1.0
+	# Poder do player: escala com o stat "Dano" (e com o Cajado, via is_skill).
+	bolt.damage = _apply_dmg_pct_to_dps(CHAIN_LIGHTNING_SKILL_BOLT_DAMAGE, true) * dmg_mult
+	bolt.damage_radius = CHAIN_LIGHTNING_SKILL_AREA_RADIUS
+	bolt.is_enemy_source = false
+	bolt.player_source_id = source_id
+	# Só o raio da Cadeia (não o do mago convertido pela Maldição) encadeia no Diamante.
+	bolt.chain_diamond_arcs = true
+	_get_world().add_child(bolt)
+	bolt.global_position = pos
+	return bolt
+
+
+# ---------- Diamante da Cadeia de Raios ----------
+
+func chain_diamond_active() -> bool:
+	return chain_lightning_level >= 2 and is_diamond("chain_lightning")
+
+
+# true = a estática deste acerto deve atordoar `target` (e marca a trava). Quem
+# chama aplica o stun (arrow._apply_stone_stun, que também põe o ícone).
+func try_chain_static_stun(target: Node) -> bool:
+	if not chain_diamond_active() or target == null or not is_instance_valid(target):
+		return false
+	if not target.has_method("apply_stun"):
+		return false
+	var now: int = Time.get_ticks_msec()
+	if target.has_meta(&"chain_stun_until") and now < int(target.get_meta(&"chain_stun_until")):
+		return false
+	target.set_meta(&"chain_stun_until", now + CHAIN_DIAMOND_STUN_LOCKOUT_MS)
+	return true
+
+
+# Faíscas do Diamante: a partir de um acerto de raio em `origin` (posição
+# `origin_pos`, capturada antes do dano), pula pra até CHAIN_DIAMOND_ARC_TARGETS
+# inimigos mais próximos no raio, com CHAIN_DIAMOND_ARC_DMG_PCT do dano do acerto.
+# Dano direto (take_damage) → não volta a encadear.
+func chain_diamond_arc(origin: Node, origin_pos: Vector2, hit_damage: float, source_id: String) -> void:
+	if not chain_diamond_active() or hit_damage <= 0.0 or not is_inside_tree():
+		return
+	var cands: Array = []
+	var rsq: float = CHAIN_DIAMOND_ARC_RADIUS * CHAIN_DIAMOND_ARC_RADIUS
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == origin or not is_instance_valid(e) or not (e is Node2D):
+			continue
+		if e.is_in_group("ally") or e.is_in_group("boss_shielded"):
+			continue
+		if not e.has_method("take_damage"):
+			continue
+		if "hp" in e and float(e.hp) <= 0.0:
+			continue
+		var d: float = (e as Node2D).global_position.distance_squared_to(origin_pos)
+		if d <= rsq:
+			cands.append({"node": e, "d": d})
+	if cands.is_empty():
+		return
+	cands.sort_custom(func(a, b): return a["d"] < b["d"])
+	var world := _get_world()
+	var dmg: float = hit_damage * CHAIN_DIAMOND_ARC_DMG_PCT
+	for i in mini(CHAIN_DIAMOND_ARC_TARGETS, cands.size()):
+		var t: Node2D = cands[i]["node"]
+		var tpos: Vector2 = t.global_position
+		var was_alive: bool = (not ("hp" in t)) or float(t.hp) > 0.0
+		t.take_damage(dmg)
+		notify_damage_dealt_by_source(dmg, source_id)
+		if was_alive and ("hp" in t) and float(t.hp) <= 0.0:
+			notify_kill_by_source(source_id)
+		ChainVfx.spark_between(world, origin_pos, tpos)
+		ChainVfx.static_on(t)
+	ChainVfx.play_chain_sound(world, origin_pos)
+
+
+# Retângulo do mundo visível pela câmera (campo de visão do player). Sem câmera,
+# um retângulo do tamanho da viewport centrado no player.
+func chain_view_rect() -> Rect2:
+	var vp := get_viewport()
+	var vr: Rect2 = vp.get_visible_rect()
+	var cam := vp.get_camera_2d()
+	if cam == null:
+		return Rect2(global_position - vr.size * 0.5, vr.size)
+	var inv: Transform2D = vp.get_canvas_transform().affine_inverse()
+	var a: Vector2 = inv * vr.position
+	var b: Vector2 = inv * vr.end
+	return Rect2(a, b - a).abs()
+
+
+# Escolhe até `count` pontos de queda de raio dentro da tela. Cada inimigo
+# visível define uma zona (centro = média dos inimigos a até o raio do golpe
+# dele); a zona é sorteada com peso 1 + CHAIN_ZONE_EXTRA_WEIGHT por inimigo a
+# mais nela. Zonas escolhidas ficam a pelo menos `min_spacing` umas das outras.
+# `fill_random`: completa com pontos aleatórios da tela quando faltam zonas.
+func chain_pick_zones(count: int, min_spacing: float, fill_random: bool) -> Array[Vector2]:
+	var view: Rect2 = chain_view_rect()
+	var on_screen: Array[Vector2] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		var en: Node2D = e as Node2D
+		if en.is_in_group("ally") or en.is_in_group("boss_shielded"):
+			continue
+		if not en.has_method("take_damage"):
+			continue
+		if "hp" in en and float(en.hp) <= 0.0:
+			continue
+		if view.has_point(en.global_position):
+			on_screen.append(en.global_position)
+	var zr: float = CHAIN_LIGHTNING_SKILL_AREA_RADIUS
+	var zones: Array = []  # [{pos, weight}]
+	for p in on_screen:
+		var sum := Vector2.ZERO
+		var n: int = 0
+		for q in on_screen:
+			if p.distance_to(q) <= zr:
+				sum += q
+				n += 1
+		zones.append({"pos": sum / float(n), "weight": 1.0 + CHAIN_ZONE_EXTRA_WEIGHT * float(n - 1)})
+	var picked: Array[Vector2] = []
+	while picked.size() < count and not zones.is_empty():
+		var total: float = 0.0
+		for z in zones:
+			total += float(z["weight"])
+		var roll: float = randf() * total
+		var idx: int = zones.size() - 1
+		for i in zones.size():
+			roll -= float(zones[i]["weight"])
+			if roll <= 0.0:
+				idx = i
+				break
+		var chosen: Vector2 = zones[idx]["pos"]
+		picked.append(chosen)
+		# Tira a zona escolhida e as que ficaram perto demais dela. Com
+		# min_spacing 0 sai pelo menos a própria (sem repetir zona).
+		var keep: Array = []
+		for z in zones:
+			if (z["pos"] as Vector2).distance_to(chosen) > maxf(min_spacing, 0.5):
+				keep.append(z)
+		zones = keep
+	if fill_random and picked.size() < count:
+		var inner: Rect2 = view.grow(-24.0)
+		if inner.size.x <= 0.0 or inner.size.y <= 0.0:
+			inner = view
+		var tries: int = 0
+		while picked.size() < count and tries < 200:
+			tries += 1
+			var p := Vector2(randf_range(inner.position.x, inner.end.x), randf_range(inner.position.y, inner.end.y))
+			var ok: bool = true
+			for q in picked:
+				if p.distance_to(q) < min_spacing:
+					ok = false
+					break
+			if ok:
+				picked.append(p)
+	return picked
 
 
 func _update_chain_lightning_skill(delta: float) -> void:
@@ -3173,12 +3366,15 @@ func _try_cast_chain_auto_bolt() -> bool:
 			dmg *= float(crit.get("mult", 1.0))
 			CritFeedback.mark_next_hit_crit(target)
 		var was_alive: bool = (not ("hp" in target)) or float(target.hp) > 0.0
+		var target_pos: Vector2 = target.global_position
 		target.take_damage(dmg)
 		notify_damage_dealt_by_source(dmg, "chain_auto_bolt")
 		if was_alive and ("hp" in target) and float(target.hp) <= 0.0:
 			notify_kill_by_source("chain_auto_bolt")
 		# Faísca do player até cada alvo (reusa o VFX do proc de cadeia).
-		ChainVfx.spark_between(world, global_position, target.global_position)
+		ChainVfx.spark_between(world, global_position, target_pos)
+		# Diamante: a faísca pula pra 2 inimigos perto do alvo.
+		chain_diamond_arc(target, target_pos, dmg, "chain_auto_bolt")
 	# Som único por cast (evita spam de áudio quando atinge vários alvos).
 	ChainVfx.play_chain_sound(world, global_position)
 	return true
@@ -4317,8 +4513,8 @@ func apply_upgrade(upgrade_id: String) -> void:
 		"chain_lightning":
 			var prev_cl: int = chain_lightning_level
 			chain_lightning_level = mini(chain_lightning_level + 1, 4)
-			# Lv3: destrava skill ativa (mesma lógica do Fogo). Só emite na 1ª transição.
-			if prev_cl < 3 and chain_lightning_level >= 3:
+			# Lv4: destrava o Q (Tempestade). O L3 é o raio duplo automático (sem Q).
+			if prev_cl < 4 and chain_lightning_level >= 4:
 				chain_lightning_skill_unlocked.emit()
 		"move_speed":
 			move_speed_level += 1
@@ -5325,6 +5521,7 @@ func _remove_elemental(id: String) -> void:
 		"chain_lightning":
 			chain_lightning_level = 0
 			_chain_lightning_skill_cd_remaining = 0.0
+			_chain_double_bolt_cd_remaining = 0.0
 		"ice_arrow":
 			ice_arrow_level = 0
 			_time_freeze_cd_remaining = 0.0
@@ -5418,9 +5615,10 @@ func reset_all_cooldowns() -> void:
 	if fire_arrow_level >= 3:
 		fire_skill_cooldown_changed.emit(0.0, FIRE_SKILL_COOLDOWN)
 	_chain_lightning_skill_cd_remaining = 0.0
-	if chain_lightning_level >= 3:
+	if chain_lightning_level >= 4:
 		chain_lightning_skill_cooldown_changed.emit(0.0, CHAIN_LIGHTNING_SKILL_COOLDOWN)
 	_chain_auto_bolt_cd_remaining = 0.0
+	_chain_double_bolt_cd_remaining = 0.0
 	_curse_skill_cd_remaining = 0.0
 	if curse_arrow_level >= 4:
 		curse_skill_cooldown_changed.emit(0.0, CURSE_SKILL_TOTAL_CYCLE)
@@ -5471,7 +5669,7 @@ func reduce_all_skill_cooldowns() -> void:
 	if fire_arrow_level >= 3:
 		fire_skill_cooldown_changed.emit(_fire_skill_cd_remaining, FIRE_SKILL_COOLDOWN)
 	_chain_lightning_skill_cd_remaining *= KEEP
-	if chain_lightning_level >= 3:
+	if chain_lightning_level >= 4:
 		chain_lightning_skill_cooldown_changed.emit(_chain_lightning_skill_cd_remaining, CHAIN_LIGHTNING_SKILL_COOLDOWN)
 	_curse_skill_cd_remaining *= KEEP
 	if curse_arrow_level >= 4:

@@ -1641,8 +1641,18 @@ func _apply_chain_first_target_bonus(target: Node) -> void:
 	_chain_first_bonus_used = true
 	if target.is_in_group("boss_shielded"):
 		return
+	# Estática amarela + som do raio no 1º alvo SEMPRE (mesmo sozinho, sem a
+	# cadeia pular, e mesmo se a flecha já matou): o jogador vê/ouve o raio pegar.
+	# O som tem throttle global, então não dobra quando a cadeia dispara junto.
+	ChainVfx.static_on(target)
+	if target is Node2D:
+		ChainVfx.play_chain_sound(_get_world(), (target as Node2D).global_position)
 	if "hp" in target and float(target.hp) <= 0.0:
 		return
+	# Diamante (L2+): a estática atordoa (trava de 1,5s por alvo no player).
+	var p_stun := get_tree().get_first_node_in_group("player")
+	if p_stun != null and p_stun.has_method("try_chain_static_stun") and p_stun.try_chain_static_stun(target):
+		_apply_stone_stun(target, p_stun.CHAIN_DIAMOND_STUN)
 	target.take_damage(CHAIN_FIRST_TARGET_BONUS)
 	_notify_player_dmg_kill(CHAIN_FIRST_TARGET_BONUS, "chain_lightning", true, target)
 
