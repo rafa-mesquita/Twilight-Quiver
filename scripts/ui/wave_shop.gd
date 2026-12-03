@@ -65,6 +65,7 @@ const UPGRADE_POOL: Array = [
 	{"id": "spectral_arrow", "name": "SHOP_UPG_SPECTRAL", "max_level": 4},
 	{"id": "multi_arrow", "name": "SHOP_UPG_MULTI_ARROW", "max_level": 4},
 	{"id": "double_arrows", "name": "SHOP_UPG_DOUBLE_ARROWS", "max_level": 4},
+	{"id": "arrow_rain", "name": "SHOP_UPG_ARROW_RAIN", "max_level": 4},
 	{"id": "chain_lightning", "name": "SHOP_UPG_CHAIN_LIGHTNING", "max_level": 4},
 	{"id": "life_steal", "name": "SHOP_UPG_LIFE_STEAL", "max_level": 4},
 	{"id": "gold_magnet", "name": "SHOP_UPG_GOLD_MAGNET", "max_level": 4},
@@ -98,7 +99,7 @@ const EXCLUSIVE_PAIRS: Array = [
 	# Tipo de flecha (modifier on-hit): perfuração, ricochete OU espectral.
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],
 	# Salva de flechas: multi (leque 30°) ou duplas (chance + apertado).
-	["multi_arrow", "double_arrows"],
+	["multi_arrow", "double_arrows", "arrow_rain"],
 	# Categoria movimentação: dash (espaço), esquivando (espaço + stacks + dodge),
 	# fenda (teleporte + corte) ou adrenalina (passivo + skill). Todos ocupam o
 	# slot do espaço / a mesma carta → escolhe um.
@@ -143,6 +144,13 @@ const MULTI_ARROW_DESCS: Array[String] = [
 	"SHOP_MULTI_ARROW_DESC_3",
 	"SHOP_MULTI_ARROW_DESC_4",
 ]
+const ARROW_RAIN_DESCS: Array[String] = [
+	"SHOP_ARROW_RAIN_DESC_1",
+	"SHOP_ARROW_RAIN_DESC_2",
+	"SHOP_ARROW_RAIN_DESC_3",
+	"SHOP_ARROW_RAIN_DESC_4",
+]
+
 const DOUBLE_ARROWS_DESCS: Array[String] = [
 	"SHOP_DOUBLE_ARROWS_DESC_1",
 	"SHOP_DOUBLE_ARROWS_DESC_2",
@@ -1401,6 +1409,7 @@ static func _get_upgrade_descs_array(id: String) -> Array:
 		"attack_speed": return ATTACK_SPEED_DESCS
 		"multi_arrow": return MULTI_ARROW_DESCS
 		"double_arrows": return DOUBLE_ARROWS_DESCS
+		"arrow_rain": return ARROW_RAIN_DESCS
 		"chain_lightning": return CHAIN_LIGHTNING_DESCS
 		"move_speed": return MOVE_SPEED_DESCS
 		"gold_magnet": return GOLD_MAGNET_DESCS
@@ -1568,6 +1577,7 @@ const UPGRADE_CATEGORIES: Dictionary = {
 	"ricochet_arrow": "SHOP_UPG_CAT_ARROW_MOD",
 	"multi_arrow": "SHOP_UPG_CAT_ARROW_VOLLEY",
 	"double_arrows": "SHOP_UPG_CAT_ARROW_VOLLEY",
+	"arrow_rain": "SHOP_UPG_CAT_ARROW_VOLLEY",
 	"dash": "SHOP_UPG_CAT_MOBILITY",
 	"esquivando": "SHOP_UPG_CAT_MOBILITY",
 	"fenda": "SHOP_UPG_CAT_MOBILITY",
@@ -1799,6 +1809,7 @@ const UPGRADE_TITLE_COLORS: Dictionary = {
 	"chain_lightning": Color(0xfb / 255.0, 0xdd / 255.0, 0x82 / 255.0),  # #fbdd82
 	"multi_arrow": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro)
 	"double_arrows": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro — mesma família do multi_arrow)
+	"arrow_rain": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro — mesma família do multi_arrow)
 	"fire_arrow": Color(0x77 / 255.0, 0x20 / 255.0, 0x00 / 255.0),  # #772000
 	"curse_arrow": Color.WHITE,  # texto branco no card do Disparo Profano
 	"ice_arrow": Color(0x1b / 255.0, 0x31 / 255.0, 0x6c / 255.0),  # #1b316c (azul escuro — combina com a arte do card)
@@ -1878,6 +1889,7 @@ const CARD_PATH_OVERRIDES: Dictionary = {
 	# double_arrows compartilha a arte do multi_arrow (mesma família — marrom).
 	# Quando tiver arte própria, trocar pra "res://assets/Hud/shop/upgrade/double_arrows.png".
 	"double_arrows": "res://assets/Hud/shop/upgrade/multi_arrow.png",
+	"arrow_rain": "res://assets/Hud/shop/upgrade/arrow_rain.png",
 	# Carta "Último Desejo" (joker): subpasta dedicada, sem desc na arte.
 	"joker": "res://assets/Hud/shop/upgrade/carta coringa/carta coringa.png",
 	# Carta "Roleta Elemental": arte única 38×47 (PNG exportado do .aseprite).
@@ -4251,6 +4263,7 @@ static func _augment_title_for(id: String) -> String:
 		"ricochet_arrow": return "SHOP_UPG_RICOCHET"
 		"multi_arrow": return "SHOP_UPG_MULTI_ARROW"
 		"double_arrows": return "SHOP_UPG_DOUBLE_ARROWS"
+		"arrow_rain": return "SHOP_UPG_ARROW_RAIN"
 		"chain_lightning": return "SHOP_UPG_CHAIN_LIGHTNING"
 		"fire_arrow": return "SHOP_UPG_FIRE_ARROW"
 		"curse_arrow": return "SHOP_UPG_CURSE_ARROW"

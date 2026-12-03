@@ -1672,6 +1672,7 @@ const FREE_UPGRADE_POOL: Array[Dictionary] = [
 	{"id": "attack_speed", "name": "SHOP_UPG_ATTACK_SPEED"},
 	{"id": "multi_arrow", "name": "SHOP_UPG_MULTI_ARROW"},
 	{"id": "double_arrows", "name": "SHOP_UPG_DOUBLE_ARROWS"},
+	{"id": "arrow_rain", "name": "SHOP_UPG_ARROW_RAIN"},
 	{"id": "chain_lightning", "name": "SHOP_UPG_CHAIN_LIGHTNING"},
 	{"id": "move_speed", "name": "SHOP_UPG_MOVE_SPEED"},
 	{"id": "life_steal", "name": "SHOP_UPG_LIFE_STEAL"},
@@ -1826,7 +1827,7 @@ const _UPGRADE_MUTEX_GROUPS: Array = [
 	# Elementais: só 1 por run (espelha wave_shop.EXCLUSIVE_PAIRS).
 	["fire_arrow", "curse_arrow", "chain_lightning", "ice_arrow", "stone_arrow", "tide_arrow"],
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],  # tipo-de-flecha
-	["multi_arrow", "double_arrows"],                    # volley
+	["multi_arrow", "double_arrows", "arrow_rain"],       # volley
 	["dash", "esquivando", "fenda", "adrenalina"],       # mobilidade (slot espaço)
 	["graviton", "repulsor"],                            # puxa x empurra
 ]
@@ -2028,6 +2029,7 @@ const FREE_REWARD_CARD_PATHS: Dictionary = {
 	"fenda": "res://assets/Hud/shop/upgrade/deslizando.png",
 	"adrenalina": "res://assets/Hud/shop/upgrade/deslizando.png",
 	"double_arrows": "res://assets/Hud/shop/upgrade/multi_arrow.png",
+	"arrow_rain": "res://assets/Hud/shop/upgrade/arrow_rain.png",
 	# Armadura: arte própria fora do sheet de 4 stats (arquivo em PT). Sem isso o
 	# card de boas-vindas/free-reward da Armadura saía sem imagem. Slice de status
 	# (65x17 por nível) é aplicado pelo fallback em _reward_load_card_texture.

@@ -9,6 +9,7 @@ extends SceneTree
 #   C trio    — flechas longas paralelas cruzando a carta na diagonal
 # Rodar (prévia): "$G" --headless --path . -s "$PWD/_dev/ferramentas-ui/desenhar_carta_flechas.gd" -- previa <saida.png>
 # Rodar (gravar): ... -- gravar A   (A = leque, escolhida pelo Rafa em 2026-12-03)
+# Chuva de Flechas: ... -- chuva  (grava arrow_rain.png a partir do multi_arrow.png + prévia 6× em _dev/ferramentas-ui/carta_chuva_previa.png; nunca toca o multi_arrow.png)
 # ⚠ "gravar" lê o PNG atual como base: rodar de novo empilha flechas — restaure antes (git checkout).
 
 const SRC := "res://assets/Hud/shop/upgrade/multi_arrow.png"
@@ -25,6 +26,8 @@ static func build(mode: String) -> Image:
 	var src := Image.load_from_file(ProjectSettings.globalize_path(SRC))
 	src.convert(Image.FORMAT_RGBA8)
 	var out := src.duplicate() as Image
+	if mode == "chuva":
+		return _build_chuva(src, out)
 	for lv in range(1, 5):
 		var frame := src.get_region(Rect2i((lv - 1) * FW, 0, FW, FH))
 		_banner(frame)
@@ -153,10 +156,51 @@ static func _trio(img: Image, lv: int) -> void:
 				img.set_pixel(clampi(int(p.x), 0, FW - 1), clampi(int(p.y), 0, FH - 1), FLETCH)
 
 
+## Carta da Chuva de Flechas: parte do multi_arrow.png ATUAL (faixa-flecha do título
+## já está nele), apaga as flechas do leque (viram fundo) e desenha flechas suaves
+## CAINDO (apontando pra baixo, curtas, colunas escalonadas): 3/5/7/9 por nível.
+const RAIN_DST := "res://assets/Hud/shop/upgrade/arrow_rain.png"
+
+static func _build_chuva(src: Image, out: Image) -> Image:
+	var spots := [[9, 18], [28, 22], [18, 15], [5, 29], [24, 30], [14, 27], [32, 14], [30, 32], [20, 25]]
+	for lv in range(1, 5):
+		var frame := src.get_region(Rect2i((lv - 1) * FW, 0, FW, FH))
+		for y in FH:
+			for x in FW:
+				var c := frame.get_pixel(x, y)
+				if c.is_equal_approx(SHAFT) or c.is_equal_approx(HEAD) or c.is_equal_approx(FLETCH):
+					frame.set_pixel(x, y, BG)
+		var layer := Image.create(FW, FH, false, Image.FORMAT_RGBA8)
+		var n: int = [3, 5, 7, 9][lv - 1]
+		for i in n:
+			var top := Vector2(spots[i][0], spots[i][1])
+			_arrow(layer, top, top + Vector2(0, 8))
+		for y in FH:
+			for x in FW:
+				var c := layer.get_pixel(x, y)
+				if c.a > 0.1 and frame.get_pixel(x, y).is_equal_approx(BG):
+					frame.set_pixel(x, y, c)
+		out.blit_rect(frame, Rect2i(0, 0, FW, FH), Vector2i((lv - 1) * FW, 0))
+	return out
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() >= 3 and args[0] == "salvar":
 		build(args[1]).save_png(args[2])
+		quit()
+		return
+	if args.size() >= 1 and args[0] == "chuva":
+		var img := build("chuva")
+		var sheet := Image.create(FW * 4 * 6 + 3 * 12, FH * 6, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color("201b26"))
+		for lv in 4:
+			var f := img.get_region(Rect2i(lv * FW, 0, FW, FH))
+			f.resize(FW * 6, FH * 6, Image.INTERPOLATE_NEAREST)
+			sheet.blend_rect(f, Rect2i(0, 0, FW * 6, FH * 6), Vector2i(lv * (FW * 6 + 12), 0))
+		sheet.save_png(ProjectSettings.globalize_path("res://_dev/ferramentas-ui/carta_chuva_previa.png"))
+		img.save_png(ProjectSettings.globalize_path(RAIN_DST))
+		print("carta da chuva gravada em ", RAIN_DST)
 		quit()
 		return
 	if args.size() >= 2 and args[0] == "gravar":
