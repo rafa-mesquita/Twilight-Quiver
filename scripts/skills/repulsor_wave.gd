@@ -63,6 +63,11 @@ func _apply_effect() -> Array[Node2D]:
 func _can_push(e: Node2D) -> bool:
 	if e.is_in_group("cc_immune"):
 		return false
+	# Mago mira no tank_ally a qualquer distância (prioridade incondicional), então
+	# empurrar não tira a atenção do tanque. Sem isso, com Claudio/Verde vivos
+	# nenhum mago era empurrado.
+	if e is MageEnemy:
+		return true
 	if "current_target" in e:
 		var t = e.current_target
 		if t != null and is_instance_valid(t) and (t is Node) and (t as Node).is_in_group("tank_ally"):

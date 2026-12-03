@@ -54,9 +54,14 @@ signal all_skills_reset
 # nos lv1-3; sempre ativo no lv4). Emitido em cada release_arrow e no apply_upgrade.
 signal perfuracao_counter_changed(counter: int, level: int)
 signal ricochet_counter_changed(counter: int, level: int)
+signal graviton_counter_changed(counter: int, level: int)
+signal repulsor_counter_changed(counter: int, level: int)
 # Disparado a cada compra/aquisição de upgrade. HUD escuta pra atualizar a
 # coluna de upgrades adquiridos.
 signal upgrade_applied(id: String, level: int)
+# Diamante de Eulária: o upgrade turbinado mudou depois do sorteio (hoje só via dev
+# panel). HUD escuta pra atualizar o selo no slot do item.
+signal diamond_target_changed(id: String)
 
 @export var speed: float = 61.0
 @export var attack_cooldown: float = 0.90  # ~+11% atk speed sobre o base 1.0
@@ -151,13 +156,15 @@ var _tide_shield_overlay: AnimatedSprite2D = null
 var _tide_shield_clock: Node2D = null
 # Escudo da Fonte de Cura (nv2+, vida cheia): anula por inteiro a PRÓXIMA instância
 # de dano (golpe ou tick). Um por vez; expira sozinho em FOUNTAIN_SHIELD_DURATION s
-# e no fim da rodada. Sprite do Escudo de Água em verde.
+# (relógio verde na cabeça, igual ao do Escudo de Água) e no fim da rodada.
+# Sprite do Escudo de Água em verde.
 const FOUNTAIN_SHIELD_BUBBLE_SCRIPT: GDScript = preload("res://scripts/effects/fountain_shield_bubble.gd")
 const FOUNTAIN_SHIELD_BLOCKED_COLOR: Color = Color(0.6, 1.0, 0.65, 1.0)
-const FOUNTAIN_SHIELD_DURATION: float = 8.0
+const FOUNTAIN_SHIELD_DURATION: float = 6.5
 var has_fountain_shield: bool = false
 var _fountain_shield_time_left: float = 0.0
 var _fountain_shield_bubble: AnimatedSprite2D = null
+var _fountain_shield_clock: Node2D = null
 # Frame em que o escudo bloqueou um golpe. Veneno/lentidão/stun aplicados no MESMO
 # frame vêm do mesmo golpe (ex: tiro do inseto) e são bloqueados junto.
 var _fountain_shield_blocked_frame: int = -1
@@ -1165,8 +1172,12 @@ func _release_arrow() -> void:
 		_graviton_shot_counter = 0
 	elif graviton_level > 0:
 		_graviton_shot_counter += 1
+	if graviton_level > 0:
+		graviton_counter_changed.emit(_graviton_shot_counter, graviton_level)
 	# Repulsor: mesma regra (volley compartilha o flag).
 	var is_repulsor: bool = _consume_repulsor_shot()
+	if repulsor_level > 0:
+		repulsor_counter_changed.emit(_repulsor_shot_counter, repulsor_level)
 	var volley: Array = _build_volley()
 	for i in volley.size():
 		var shot: Dictionary = volley[i]
@@ -2174,26 +2185,46 @@ func grant_fountain_shield() -> bool:
 	bubble.z_index = 9
 	add_child(bubble)
 	_fountain_shield_bubble = bubble
+	# Relógio "pizza" na cabeça (mesmo do Escudo de Água), no verde padrão do relógio.
+	_remove_fountain_shield_clock()
+	var clock: Node2D = RUN_CLOCK_SCRIPT.new()
+	clock.position = Vector2(0, -36)
+	clock.z_index = 12
+	if "radius" in clock:
+		clock.radius = 4.0
+	add_child(clock)
+	if clock.has_method("set_ratio"):
+		clock.set_ratio(1.0)
+	_fountain_shield_clock = clock
 	return true
 
 
 ## Escudo da Fonte acaba sem bloquear nada: passou FOUNTAIN_SHIELD_DURATION ou fim
-## da rodada (wave_manager._finish_wave). Estoura a bolha sem contar como bloqueio
-## (sem número "BLOQUEADO").
+## da rodada (wave_manager._finish_wave). A bolha só esmaece, sem contar como
+## bloqueio (sem número "BLOQUEADO").
 func clear_fountain_shield() -> void:
 	if not has_fountain_shield:
 		return
 	has_fountain_shield = false
 	if _fountain_shield_bubble != null and is_instance_valid(_fountain_shield_bubble):
-		_fountain_shield_bubble.pop()
+		_fountain_shield_bubble.fade_out()
 	_fountain_shield_bubble = null
+	_remove_fountain_shield_clock()
 
 
-## Conta a duração do escudo da Fonte; zerou → estoura (sem bloqueio).
+func _remove_fountain_shield_clock() -> void:
+	if _fountain_shield_clock != null and is_instance_valid(_fountain_shield_clock):
+		_fountain_shield_clock.queue_free()
+	_fountain_shield_clock = null
+
+
+## Conta a duração do escudo da Fonte; zerou → some (sem bloqueio).
 func _tick_fountain_shield(delta: float) -> void:
 	if not has_fountain_shield:
 		return
 	_fountain_shield_time_left -= delta
+	if _fountain_shield_clock != null and is_instance_valid(_fountain_shield_clock):
+		_fountain_shield_clock.set_ratio(_fountain_shield_time_left / FOUNTAIN_SHIELD_DURATION)
 	if _fountain_shield_time_left <= 0.0:
 		clear_fountain_shield()
 
@@ -2208,6 +2239,7 @@ func _consume_fountain_shield() -> void:
 	if _fountain_shield_bubble != null and is_instance_valid(_fountain_shield_bubble):
 		_fountain_shield_bubble.pop()
 	_fountain_shield_bubble = null
+	_remove_fountain_shield_clock()
 	if damage_number_scene != null:
 		var num := damage_number_scene.instantiate()
 		num.text_override = tr("HUD_SHIELD_BLOCKED")
@@ -4412,9 +4444,11 @@ func apply_upgrade(upgrade_id: String) -> void:
 			# L1: cada 3 ataques cria pulso ao bater. L2: cada 2 + range maior.
 			# L3: pulso explode no fim (30 dano). L4: área e dano aumentados.
 			graviton_level = mini(graviton_level + 1, 4)
+			graviton_counter_changed.emit(_graviton_shot_counter, graviton_level)
 		"repulsor":
 			# Lv1-4 do Repulsor. Mecânica em arrow.gd + repulsor_wave.gd.
 			repulsor_level = mini(repulsor_level + 1, 4)
+			repulsor_counter_changed.emit(_repulsor_shot_counter, repulsor_level)
 		"boomerang":
 			# Lv1-4. Skill passiva auto-cast — mecânica em boomerang.gd.
 			# L1: 1 boomerang cd 5s. L2: range +50. L3: 2 boomerangs (alvo + 180°).
@@ -4584,6 +4618,7 @@ func dev_set_diamond_upgrade(id: String) -> void:
 	_has_diamante = true
 	_diamond_upgrade_id = id
 	print("[dev][diamante] forcado: ", id)
+	diamond_target_changed.emit(id)
 
 
 # Sorteia o upgrade do Diamante: dos 21, exclui os que algum item equipado já dá de
@@ -5335,12 +5370,16 @@ func reset_ricochet_counter() -> void:
 
 
 func reset_graviton_counter() -> void:
-	# Graviton nao tem HUD counter (so contador interno); so zera o valor.
+	# Mesma lógica do reset_perf_counter, pro contador do Gráviton.
 	_graviton_shot_counter = 0
+	if graviton_level > 0:
+		graviton_counter_changed.emit(0, graviton_level)
 
 
 func reset_repulsor_counter() -> void:
 	_repulsor_shot_counter = 0
+	if repulsor_level > 0:
+		repulsor_counter_changed.emit(0, repulsor_level)
 
 
 # Fator de cooldown (1.0 = sem redução, 0.5 = -50%). Essência Vital reduz 10% por

@@ -1,25 +1,46 @@
 extends Area2D
 
-# Área de slow do projétil do Leno (sprite no chão, tipo dash_trail).
-# Aplica SlowDebuff em inimigos que entram, dura `lifetime` segundos.
+# Área de slow do projétil do Leno: 5 manchas rosas em cruz no chão (centro +
+# cima/baixo/esq/dir a 22px). Aplica SlowDebuff em inimigos que entram, dura
+# `lifetime` segundos.
+#
+# Visual = mesma animação da geada (FrostFloorFx, estilo STYLE_LENO): nasce do
+# centro pra fora, cintila, franja nas diagonais e derrete pelas pontas nos
+# últimos `fade_duration` segundos. Colisão = 5 círculos (raio 12), a mesma
+# cobertura das 5 áreas separadas de antes — só que numa área só.
 
 @export var slow_factor: float = 0.50  # 50% slow
 @export var lifetime: float = 7.0
 @export var fade_duration: float = 0.4
+
+const SAT_OFFSET: float = 22.0
+const CIRCLE_RADIUS: float = 12.0
+const VISUAL_ALPHA: float = 0.55
+const OFFSETS: Array[Vector2] = [
+	Vector2.ZERO,
+	Vector2(0, -SAT_OFFSET),
+	Vector2(0, SAT_OFFSET),
+	Vector2(-SAT_OFFSET, 0),
+	Vector2(SAT_OFFSET, 0),
+]
 
 var _life: float = 0.0
 
 
 func _ready() -> void:
 	_life = lifetime
+	for off in OFFSETS:
+		var shape := CircleShape2D.new()
+		shape.radius = CIRCLE_RADIUS
+		var col := CollisionShape2D.new()
+		col.shape = shape
+		col.position = off
+		add_child(col)
+	add_child(FrostFloorFx.create(OFFSETS, lifetime, fade_duration, VISUAL_ALPHA, FrostFloorFx.STYLE_LENO))
 	body_entered.connect(_on_body_entered)
 	# Aplica slow nos inimigos JÁ dentro do raio no spawn (overlap inicial).
 	for body in get_overlapping_bodies():
 		_on_body_entered(body)
-	# Fade nos últimos fade_duration segundos.
-	var tw := create_tween()
-	tw.tween_interval(maxf(lifetime - fade_duration, 0.0))
-	tw.tween_property(self, "modulate:a", 0.0, fade_duration)
 
 
 func _process(delta: float) -> void:

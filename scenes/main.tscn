@@ -297,6 +297,15 @@ tile_map_data = PackedByteArray("AAANAA4AAAACAAEAAAAOAA4AAAACAAEAAAAOAA8AAAACAAE
 tile_set = ExtResource("8_tiles")
 metadata/_edit_lock_ = true
 
+[node name="GroundPuddles" type="TileMapLayer" parent="Map" unique_id=1730442211]
+z_index = -1
+texture_filter = 1
+position = Vector2(-4, -4)
+rendering_quadrant_size = 4
+tile_map_data = PackedByteArray("AAAIAA4AAgABAAIAAAAGAAUAAgADAAAAAAAYAAcAAgABAAIAAAAaAAcAAgADAAQAAAAZAA8AAgADAAQAAAAYAA4AAgADAAQAAAAXAAIAAgADAAQAAAACAAYAAgABAAIAAAADABMAAgABAAIAAAAFABMAAgABAAIAAAAXABgAAgABAAIAAAD4/xcAAgABAAIAAAACABQAAgADAAQAAAAEABQAAgADAAQAAAAYAPv/AgADAAQAAAAjAPz/AgADAAAAAAAhAA4AAgADAAAAAAAlAAIAAgADAAAAAAAlAA8AAgABAAIAAAAGAPz/AgADAAQAAAA=")
+tile_set = ExtResource("8_tiles")
+metadata/_edit_lock_ = true
+
 [node name="Boundaries" type="Node2D" parent="Map" unique_id=419074568]
 
 [node name="WallTop" type="StaticBody2D" parent="Map/Boundaries" unique_id=589029442]

@@ -1679,12 +1679,34 @@ const _ELEMENTAL_IDS: Array[String] = ["fire_arrow", "curse_arrow", "chain_light
 
 func _grant_elemental_choice(player: Node) -> void:
 	# Sorteia 3 elementais distintos e deixa o player escolher 1 (aplica no L1).
-	var pool: Array = _ELEMENTAL_IDS.duplicate()
-	pool.shuffle()
-	var three: Array = pool.slice(0, 3)
+	var three: Array = _elemental_choice_options(player)
+	if three.is_empty():
+		return
 	var chosen: String = await _show_elemental_choice_popup(three)
 	if chosen != "" and player.has_method("apply_upgrade"):
 		player.apply_upgrade(chosen)
+
+
+# Até 3 elementais distintos pra escolha do Mestre Elemental. Diamante de Eulária
+# num elemental: os outros elementais não vêm de graça → sobra só o do diamante.
+func _elemental_choice_options(player: Node) -> Array:
+	var pool: Array = []
+	for eid in _ELEMENTAL_IDS:
+		if not _diamond_blocks_free(player, eid):
+			pool.append(eid)
+	pool.shuffle()
+	return pool.slice(0, 3)
+
+
+# Diamante de Eulária: nenhum upgrade da CATEGORIA exclusiva do upgrade do diamante
+# vem de graça (boas-vindas, Mestre Elemental, Amuleto, recompensa de boss) — senão
+# ocuparia a categoria e travaria o upgrade turbinado. O próprio upgrade do
+# diamante pode vir de graça normalmente.
+func _diamond_blocks_free(player: Node, id: String) -> bool:
+	if player == null or not player.has_method("get_diamond_exclusive_group"):
+		return false
+	var group: Array = player.get_diamond_exclusive_group()
+	return id in group and id != String(player.get_diamond_upgrade_id())
 
 
 func _show_elemental_choice_popup(ids: Array) -> String:
@@ -1711,7 +1733,9 @@ func _show_elemental_choice_popup(ids: Array) -> String:
 	var card_w: float = 260.0
 	var card_h: float = 322.0
 	var sep: float = 44.0
-	var total_w: float = card_w * 3.0 + sep * 2.0
+	# Largura pelo nº de cartas (pode vir 1 só quando o diamante é um elemental).
+	var n_cards: float = float(maxi(ids.size(), 1))
+	var total_w: float = card_w * n_cards + sep * (n_cards - 1.0)
 	var hb := HBoxContainer.new()
 	hb.set_anchors_preset(Control.PRESET_CENTER)
 	hb.add_theme_constant_override("separation", int(sep))
@@ -1810,18 +1834,7 @@ func _grant_free_random_upgrade() -> void:
 	# status (Adaga/Arco Dourado) já dão o status no L1 no início — o blocker de
 	# "já possui" cobre isso. Defensivo: roda após a wave 1 (player sem upgrade),
 	# mas via dev mode pode chegar com upgrades.
-	# Diamante de Eulária: o upgrade sorteado E toda a sua categoria exclusiva
-	# (ex: elementais) ficam fora do grant grátis — senão o boas-vindas ocuparia a
-	# categoria e o upgrade turbinado nunca apareceria na loja.
-	var diamond_group: Array = []
-	if player.has_method("get_diamond_exclusive_group"):
-		diamond_group = player.get_diamond_exclusive_group()
-	var pool: Array[Dictionary] = []
-	for entry in FREE_UPGRADE_POOL:
-		if String(entry.get("id", "")) in diamond_group:
-			continue
-		if not _player_blocks_upgrade(player, entry["id"]):
-			pool.append(entry)
+	var pool: Array[Dictionary] = _welcome_upgrade_pool(player)
 	if pool.is_empty():
 		return
 	var pick: Dictionary = pool[randi() % pool.size()]
@@ -1830,6 +1843,20 @@ func _grant_free_random_upgrade() -> void:
 	if player.has_method("get_upgrade_count"):
 		lvl = int(player.get_upgrade_count(pick["id"]))
 	await _show_card_reward_popup(pick["id"], lvl, "HUD_FREE_UPGRADE_TITLE", pick["name"])
+
+
+# Pool do presente de boas-vindas: tira o que o player já tem / grupos mutex e,
+# com o Diamante de Eulária, a categoria do upgrade do diamante (menos ele mesmo,
+# que pode vir de graça).
+func _welcome_upgrade_pool(player: Node) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	for entry in FREE_UPGRADE_POOL:
+		var id: String = String(entry.get("id", ""))
+		if _diamond_blocks_free(player, id):
+			continue
+		if not _player_blocks_upgrade(player, id):
+			pool.append(entry)
+	return pool
 
 
 # Amuleto da Descoberta (item): a cada N rounds presenteia 1 upgrade/status novo
@@ -1846,6 +1873,8 @@ func _grant_amulet_discovery() -> void:
 	for entry in FREE_UPGRADE_POOL:
 		var id: String = entry["id"]
 		if _player_blocks_upgrade(player, id):
+			continue
+		if _diamond_blocks_free(player, id):  # categoria do diamante não vem grátis
 			continue
 		# Pets só entram se ainda houver vaga de pet distinto (senão seria inútil).
 		if _AMULET_PET_IDS.has(id) and pet_cap_reached:
@@ -1999,6 +2028,8 @@ func _grant_free_owned_upgrade() -> void:
 		# No Limite/itens: nao sobe upgrade que so veio do item (sem investimento do
 		# player alem do baseline). Ex: gold_magnet L2 do No Limite nao vira L3.
 		if cur <= InventoryItems.start_granted_amount(id):
+			continue
+		if _diamond_blocks_free(player, id):  # categoria do diamante não vem grátis
 			continue
 		pool.append(entry)
 	if pool.is_empty():

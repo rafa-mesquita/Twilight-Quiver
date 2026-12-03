@@ -24,7 +24,8 @@ var _icon: TextureRect = null
 var _title_label: Label = null
 var _name_label: Label = null
 
-var _queue: Array[String] = []
+# String = id de item (toast de unlock); Dictionary = toast custom (enqueue_custom).
+var _queue: Array = []
 var _showing: bool = false
 
 
@@ -113,13 +114,27 @@ func enqueue(item_id: String) -> void:
 		_show_next()
 
 
+# Toast com ícone/título/texto livres (textos já traduzidos), mesma animação e fila.
+# Ex: aviso do upgrade sorteado pelo Diamante de Eulária no início da run.
+func enqueue_custom(icon: Texture2D, title: String, name_text: String) -> void:
+	_queue.append({"icon": icon, "title": title, "name": name_text})
+	if not _showing:
+		_show_next()
+
+
 func _show_next() -> void:
 	if _queue.is_empty():
 		_showing = false
 		return
 	_showing = true
-	var item_id: String = _queue.pop_front()
-	_populate(item_id)
+	var entry: Variant = _queue.pop_front()
+	if entry is Dictionary:
+		_title_label.text = String(entry.get("title", ""))
+		_name_label.text = String(entry.get("name", ""))
+		_icon.texture = entry.get("icon") as Texture2D
+	else:
+		_title_label.text = "HUD_ITEM_UNLOCK_TITLE"  # restaura (um custom pode ter trocado)
+		_populate(String(entry))
 	_root.modulate.a = 1.0
 	var tw := create_tween()
 	tw.tween_property(_panel, "position:x", 0.0, SHOW_IN)\

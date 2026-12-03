@@ -135,9 +135,11 @@ const TIDE_IMPACT_SHEET: Texture2D = preload("res://assets/effects/water/water_i
 const TIDE_AREA_SHEET: Texture2D = preload("res://assets/effects/water/area_debuff.png")
 const TIDE_HIT_SOUND: AudioStream = preload("res://assets/effects/water/water impact.mp3")
 const TIDE_SHOOT_SOUND: AudioStream = preload("res://assets/effects/water/sound atack water.mp3")
-const TIDE_PUDDLE_TEX: Texture2D = preload("res://assets/effects/water/poça chao.png")
+# Poça no chão: textura/escala ficam no FrostFloorFx.STYLE_TIDE.
 const TIDE_PUDDLE_DURATION: float = 2.5
-const TIDE_PUDDLE_SCALE: float = 1.4
+const TIDE_PUDDLE_FADE: float = 1.4  # evaporação (some aos poucos)
+const TIDE_PUDDLE_ALPHA: float = 0.9
+const TIDE_PUDDLE_OFFSETS: Array[Vector2] = [Vector2.ZERO]
 # Range do quique do ricochete (lifetime): quique CURTO, bem menor que o ataque
 # base (150 × 0.45 ≈ 67px vs ~105px base). Antes era 1.0 (150px), mais longo que
 # o tiro original — o quique voava longe demais. Atribuição fixa (não maxf), pra
@@ -472,17 +474,14 @@ func _spawn_tide_vfx(center: Vector2) -> void:
 
 
 func _spawn_tide_puddle(center: Vector2) -> void:
-	var sp := Sprite2D.new()
-	sp.texture = TIDE_PUDDLE_TEX
-	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sp.global_position = center
-	sp.scale = Vector2(TIDE_PUDDLE_SCALE, TIDE_PUDDLE_SCALE)
-	sp.z_index = -1  # decal no chão, abaixo dos inimigos/efeitos
-	get_tree().current_scene.add_child(sp)
-	# Fade gradual ao longo de toda a duração.
-	var tw := sp.create_tween()
-	tw.tween_property(sp, "modulate:a", 0.0, TIDE_PUDDLE_DURATION)
-	tw.tween_callback(sp.queue_free)
+	# Mesma animação da geada (FrostFloorFx, estilo STYLE_TIDE): a poça nasce do
+	# centro com um brilho azul, respingos em volta, gotas que saltam e caem,
+	# cintila e derrete pelas pontas no fim. Decal no z −1 absoluto (chão).
+	var fx := FrostFloorFx.create(TIDE_PUDDLE_OFFSETS, TIDE_PUDDLE_DURATION, TIDE_PUDDLE_FADE,
+		TIDE_PUDDLE_ALPHA, FrostFloorFx.STYLE_TIDE)
+	fx.position = center
+	get_tree().current_scene.add_child(fx)
+	fx.global_position = center
 
 
 func _spawn_oneshot_anim(sheet: Texture2D, fw: int, fh: int, frames: int, pos: Vector2, fps: float, z: int, scl: float, fade: bool = false) -> void:
@@ -1518,7 +1517,14 @@ func _spawn_repulsor_wave() -> void:
 	if "damage" in wave:
 		wave.damage = repulsor_damage
 	if "push_origin" in wave:
-		wave.push_origin = repulsor_origin
+		# Posição do player NO IMPACTO, não no disparo: ricochete/espectral demoram
+		# e, se o player andou, o inimigo entre as duas posições ia PRO LADO dele.
+		# Sem player na árvore → origem do disparo.
+		var origin: Vector2 = repulsor_origin
+		var p: Node = get_tree().get_first_node_in_group("player")
+		if p is Node2D and is_instance_valid(p):
+			origin = (p as Node2D).global_position
+		wave.push_origin = origin
 	if "source" in wave:
 		# source pode ter sido liberado: atribuir freed a var tipada dá erro.
 		wave.source = source if is_instance_valid(source) else null

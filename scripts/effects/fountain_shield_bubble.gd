@@ -32,3 +32,10 @@ func pop() -> void:
 	tw.tween_property(self, "scale", Vector2(1.6, 1.6), 0.18)
 	tw.tween_property(self, "modulate:a", 0.0, 0.18)
 	tw.chain().tween_callback(queue_free)
+
+
+# Escudo expirou sem bloquear: só desaparece (sem estourar).
+func fade_out() -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(queue_free)

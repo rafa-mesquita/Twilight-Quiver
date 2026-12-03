@@ -4440,6 +4440,16 @@ func _build_item_chip(id: String, hud: Node) -> Control:
 		icon.offset_bottom = -2.0
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(icon)
+	# Diamante de Eulária: selo com a carta do upgrade sorteado no canto do chip
+	# (mesmo selo da HUD), pra não depender do tooltip.
+	if id == "diamante_primeira_classe" and hud != null and hud.has_method("make_diamond_badge"):
+		var p_d := _get_player()
+		if p_d != null and p_d.has_method("get_diamond_upgrade_id"):
+			var dia: String = String(p_d.get_diamond_upgrade_id())
+			var badge: Control = hud.make_diamond_badge(dia, int(p_d.get_upgrade_count(dia)) if dia != "" else 0, Vector2(28, 34))
+			if badge != null:
+				badge.position = _MINI_CHIP_SIZE - badge.size + Vector2(2, 2)
+				chip.add_child(badge)
 	chip.mouse_entered.connect(_on_item_hovered.bind(id, chip))
 	chip.mouse_exited.connect(_on_augment_unhovered)
 	return chip

@@ -130,12 +130,18 @@ var _petal_deposit_label: Label = null
 @onready var ricochete_counter_icon: Control = $RicocheteCounterIcon
 @onready var ricochete_count_label: Label = $RicocheteCounterIcon/CountLabel
 @onready var ricochete_frame_ring: ColorRect = $RicocheteCounterIcon/FrameRing
+# Contadores do Gráviton e do Repulsor (exclusivos entre si → mesma posição, ao
+# lado do da Perfuração/Ricochete). Cinza, na cor das cartas deles.
+@onready var graviton_counter_icon: Control = $GravitonCounterIcon
+@onready var repulsor_counter_icon: Control = $RepulsorCounterIcon
 @onready var perfurante_inner: ColorRect = $PerfuranteCounterIcon/Inner
 # Glow ativo (skill do espaço): durante esse período, modulate do ícone é
 # sobrescrito pelo "active color" e ignora o estado de stacks.
 var _esquivando_ability_glow_active: bool = false
 # Sanguinário: ref do glow vermelho no slot do item (HUD equipados) + tween do pulso.
 var _sanguinario_slot_glow: ColorRect = null
+# Slot do Diamante de Eulária nos itens equipados — recebe o selo do upgrade sorteado.
+var _diamond_item_slot: Control = null
 var _sanguinario_glow_tween: Tween = null
 # Posições do ícone do Esquivando. SEM elemental ativo: ocupa o slot do elemental
 # (x=150, que está livre). COM um elemental (Fire/Chain lv3+, Curse/Ice/Stone
@@ -432,9 +438,23 @@ func _connect_player_signals() -> void:
 	if "ricochet_arrow_level" in player and int(player.ricochet_arrow_level) >= 1:
 		var rctr: int = int(player.get("_ricochet_shot_counter")) if "_ricochet_shot_counter" in player else 0
 		_on_ricochet_counter_changed(rctr, int(player.ricochet_arrow_level))
+	# Contadores do Gráviton e do Repulsor — mesmo padrão.
+	if player.has_signal("graviton_counter_changed") and not player.graviton_counter_changed.is_connected(_on_graviton_counter_changed):
+		player.graviton_counter_changed.connect(_on_graviton_counter_changed)
+	if "graviton_level" in player and int(player.graviton_level) >= 1:
+		_on_graviton_counter_changed(int(player.get("_graviton_shot_counter")), int(player.graviton_level))
+	if player.has_signal("repulsor_counter_changed") and not player.repulsor_counter_changed.is_connected(_on_repulsor_counter_changed):
+		player.repulsor_counter_changed.connect(_on_repulsor_counter_changed)
+	if "repulsor_level" in player and int(player.repulsor_level) >= 1:
+		_on_repulsor_counter_changed(int(player.get("_repulsor_shot_counter")), int(player.repulsor_level))
 	# Coluna de upgrades adquiridos: rebuild on signal.
 	if player.has_signal("upgrade_applied") and not player.upgrade_applied.is_connected(_on_upgrade_applied):
 		player.upgrade_applied.connect(_on_upgrade_applied)
+	# Diamante de Eulária: selo do upgrade sorteado no slot do item + aviso no início.
+	if player.has_signal("diamond_target_changed") and not player.diamond_target_changed.is_connected(_on_diamond_target_changed):
+		player.diamond_target_changed.connect(_on_diamond_target_changed)
+	_refresh_diamond_item_badge()
+	_announce_diamond_target()
 	# Estado inicial — caso já tenha algum upgrade aplicado (free upgrade da wave 1
 	# pode ter rolado antes do HUD conectar).
 	_refresh_upgrade_column()
@@ -445,6 +465,97 @@ func _connect_player_signals() -> void:
 
 func _on_upgrade_applied(_id: String, _level: int) -> void:
 	_refresh_upgrade_column()
+	_refresh_diamond_item_badge()  # a arte do selo acompanha o nível do upgrade
+
+
+# ---------- Diamante de Eulária: upgrade sorteado sempre visível ----------
+
+func _on_diamond_target_changed(_id: String) -> void:
+	_refresh_diamond_item_badge()
+
+
+func _diamond_target_and_level() -> Array:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not p.has_method("get_diamond_upgrade_id"):
+		return ["", 0]
+	var id: String = String(p.get_diamond_upgrade_id())
+	var lvl: int = int(p.get_upgrade_count(id)) if id != "" and p.has_method("get_upgrade_count") else 0
+	return [id, lvl]
+
+
+# Selo (mini carta do upgrade sorteado, moldura azul) no canto do slot do diamante.
+func _refresh_diamond_item_badge() -> void:
+	if _diamond_item_slot == null or not is_instance_valid(_diamond_item_slot):
+		return
+	var old := _diamond_item_slot.get_node_or_null("DiamondBadge")
+	if old != null:
+		_diamond_item_slot.remove_child(old)
+		old.queue_free()
+	var t: Array = _diamond_target_and_level()
+	var badge: Control = make_diamond_badge(String(t[0]), int(t[1]), Vector2(26, 32))
+	if badge == null:
+		return
+	# Canto inferior direito, vazando só um pouco (o gap entre slots é 8px).
+	badge.position = _diamond_item_slot.size - badge.size + Vector2(4, 6)
+	_diamond_item_slot.add_child(badge)
+
+
+# Selo do upgrade do diamante: carta do upgrade (arte do nível atual, mín. 1) numa
+# moldura azul-diamante. Público: a loja usa o mesmo selo no chip do item.
+func make_diamond_badge(upgrade_id: String, lvl: int, box: Vector2) -> Control:
+	if upgrade_id == "":
+		return null
+	var tex: Texture2D = _get_upgrade_icon_atlas(upgrade_id, maxi(lvl, 1))
+	if tex == null:
+		return null
+	var badge := Panel.new()
+	badge.name = "DiamondBadge"
+	badge.size = box
+	badge.custom_minimum_size = box
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.14, 0.95)
+	sb.border_color = Color(0.6, 0.85, 1.0, 1.0)  # mesmo azul do texto 💎 da loja (#9ad7ff)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	badge.add_theme_stylebox_override("panel", sb)
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.anchor_right = 1.0
+	icon.anchor_bottom = 1.0
+	icon.offset_left = 2.0
+	icon.offset_top = 2.0
+	icon.offset_right = -2.0
+	icon.offset_bottom = -2.0
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(icon)
+	return badge
+
+
+# Aviso no início da run: toast no canto com a carta + o nome do upgrade sorteado.
+# Delay curto pra não competir com a intro da wave 1.
+func _announce_diamond_target() -> void:
+	var id: String = String(_diamond_target_and_level()[0])
+	if id == "" or _item_unlock_toast == null:
+		return
+	var tex: Texture2D = _get_upgrade_icon_atlas(id, 1)
+	var name_text: String = tr(_upgrade_name_key(id))
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if is_instance_valid(_item_unlock_toast):
+			_item_unlock_toast.enqueue_custom(tex, tr("HUD_DIAMOND_START_TITLE"), name_text))
+
+
+# Key do nome do upgrade (mesma do card da loja, via UPGRADE_POOL do wave_shop).
+func _upgrade_name_key(id: String) -> String:
+	var shop_script: Script = load("res://scripts/ui/wave_shop.gd")
+	var pool: Array = shop_script.get_script_constant_map().get("UPGRADE_POOL", [])
+	for u in pool:
+		if String(u.get("id", "")) == id:
+			return String(u.get("name", id))
+	return id
 
 
 func _update_boss_hp_bar() -> void:
@@ -1024,6 +1135,33 @@ func _on_ricochet_counter_changed(counter: int, level: int) -> void:
 		ricochete_count_label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 
 
+# Gráviton e Repulsor: L1 a cada 3 ataques (label 1/2/3), L2+ a cada 2 (1/2).
+# Ícone cinza (cor da carta): esperando = escurecido neutro; próximo dispara =
+# branco + número amarelo, igual aos outros contadores.
+func _on_graviton_counter_changed(counter: int, level: int) -> void:
+	_update_pull_push_counter(graviton_counter_icon, counter, level)
+
+
+func _on_repulsor_counter_changed(counter: int, level: int) -> void:
+	_update_pull_push_counter(repulsor_counter_icon, counter, level)
+
+
+func _update_pull_push_counter(icon: Control, counter: int, level: int) -> void:
+	if level <= 0:
+		icon.visible = false
+		return
+	icon.visible = true
+	var label: Label = icon.get_node("CountLabel")
+	var threshold: int = 2 if level == 1 else 1
+	label.text = "%d" % (counter + 1)
+	if counter >= threshold:
+		_tint_icon(icon, Color.WHITE)
+		label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
+	else:
+		_tint_icon(icon, Color(0.62, 0.62, 0.62, 1.0))
+		label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+
+
 func _on_curse_skill_unlocked() -> void:
 	curse_skill_icon.visible = true
 	_update_esquivando_icon_position()
@@ -1148,6 +1286,7 @@ func _fadeable_icons() -> Array[Control]:
 		dash_cd_bar, fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon,
 		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
+		graviton_counter_icon, repulsor_counter_icon,
 		get_node_or_null("GoldDisplay"), get_node_or_null("PetalDisplay"),
 		get_node_or_null("EquippedItemsDisplay"),
 	]:
@@ -2698,6 +2837,8 @@ func _make_hud_item_slot(id: String, pos: Vector2, sz: float) -> Control:
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(glow)
 		_sanguinario_slot_glow = glow
+	if id == "diamante_primeira_classe":
+		_diamond_item_slot = slot  # selo entra em _refresh_diamond_item_badge
 	return slot
 
 
