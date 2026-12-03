@@ -119,6 +119,14 @@ var double_arrows_level: int = 0  # capa em 4 (níveis 1-4) — mutuamente exclu
 var arrow_rain_level: int = 0  # Chuva de Flechas (níveis 1-4): a cada N ataques cai uma chuva na mira
 var _arrow_rain_counter: int = 0
 const ARROW_RAIN_TRIGGER: Array[int] = [5, 5, 4, 3]
+const ARROW_RAIN_COUNT: Array[int] = [5, 7, 7, 9]
+const ARROW_RAIN_DMG: Array[float] = [0.5, 0.6, 0.6, 0.7]
+const ARROW_RAIN_RADIUS: Array[float] = [45.0, 45.0, 45.0, 60.0]
+const ARROW_RAIN_MAX_DIST: float = 330.0
+const ARROW_RAIN_SPREAD_TIME: float = 0.4
+const ARROW_RAIN_DIAMOND_DELAY: float = 0.35
+const ARROW_RAIN_DIAMOND_RADIUS_MULT: float = 1.2
+const ARROW_RAIN_SOUND: AudioStream = preload("res://audios/effects/player arrow/ES_Weapons, Arrow, Impact, Wood Hit, Woosh, Rattle - Epidemic Sound.mp3")
 var chain_lightning_level: int = 0  # capa em 4 (níveis 1-4)
 var move_speed_level: int = 0
 var life_steal_level: int = 0  # +5% chance/stack; cura 15/20/25/25% por nível; pull de curas só no L4
@@ -6139,13 +6147,87 @@ func _arrow_rain_threshold() -> int:
 
 
 func _arrow_rain_center() -> Vector2:
-	# Task 3: mira limitada ao alcance máximo.
-	return get_global_mouse_position()
+	return _clamp_rain_center(get_global_mouse_position())
+
+
+# Limita a mira ao alcance máximo da chuva (nunca cai longe do player).
+func _clamp_rain_center(aim: Vector2) -> Vector2:
+	var off: Vector2 = aim - global_position
+	if off.length() > ARROW_RAIN_MAX_DIST:
+		off = off.normalized() * ARROW_RAIN_MAX_DIST
+	return global_position + off
+
+
+func _arrow_rain_radius() -> float:
+	var r: float = ARROW_RAIN_RADIUS[clampi(arrow_rain_level - 1, 0, 3)]
+	if is_diamond("arrow_rain"):
+		r *= ARROW_RAIN_DIAMOND_RADIUS_MULT
+	return r
+
+
+# Pontos de impacto: metade (arredondada pra baixo) em cima dos inimigos dentro do
+# círculo (em rodízio), o resto uniforme no disco; ordem embaralhada.
+func _arrow_rain_points(center: Vector2, radius: float, count: int) -> Array[Vector2]:
+	var pts: Array[Vector2] = []
+	var targets: Array[Vector2] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and is_instance_valid(e) and (e as Node2D).global_position.distance_to(center) <= radius:
+			targets.append((e as Node2D).global_position)
+	if not targets.is_empty():
+		for i in int(count / 2):
+			pts.append(targets[i % targets.size()])
+	while pts.size() < count:
+		var ang: float = randf() * TAU
+		var d: float = radius * sqrt(randf())
+		pts.append(center + Vector2(cos(ang), sin(ang)) * d)
+	pts.shuffle()
+	return pts
 
 
 func _cast_arrow_rain(center: Vector2) -> void:
-	# Task 3: corpo real da chuva. Aqui só avisa (HUD pisca).
 	arrow_rain_cast.emit(center)
+	_play_arrow_rain_sound()
+	_run_arrow_rain(center, true)
+
+
+# Uma chuva (ctx próprio). `allow_second`: o diamante agenda a 2ª chuva (que não agenda 3ª).
+func _run_arrow_rain(center: Vector2, allow_second: bool) -> void:
+	var lv: int = clampi(arrow_rain_level, 1, 4)
+	var count: int = ARROW_RAIN_COUNT[lv - 1]
+	var dmg: float = ARROW_RAIN_DMG[lv - 1]
+	var ctx := ArrowRainCtx.new()
+	var pts: Array[Vector2] = _arrow_rain_points(center, _arrow_rain_radius(), count)
+	for i in pts.size():
+		var pt: Vector2 = pts[i]
+		var delay: float = i * ARROW_RAIN_SPREAD_TIME / count
+		if delay <= 0.0:
+			_spawn_rain_arrow(pt, dmg, ctx)
+			continue
+		get_tree().create_timer(delay, false).timeout.connect(func() -> void:
+			if is_dead or not is_inside_tree():
+				return
+			_spawn_rain_arrow(pt, dmg, ctx)
+		)
+	if allow_second and is_diamond("arrow_rain"):
+		get_tree().create_timer(ARROW_RAIN_DIAMOND_DELAY, false).timeout.connect(func() -> void:
+			if is_dead or not is_inside_tree():
+				return
+			_run_arrow_rain(center, false)
+		)
+
+
+func _play_arrow_rain_sound() -> void:
+	var snd := AudioStreamPlayer.new()
+	snd.bus = &"SFX"
+	snd.stream = ARROW_RAIN_SOUND
+	snd.volume_db = -14.0
+	_get_world().add_child(snd)
+	snd.play()
+	var ref: AudioStreamPlayer = snd
+	snd.finished.connect(func() -> void:
+		if is_instance_valid(ref):
+			ref.queue_free()
+	)
 
 
 func reset_arrow_rain_counter() -> void:
