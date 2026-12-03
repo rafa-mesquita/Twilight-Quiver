@@ -30,6 +30,8 @@ func setup(start_pos: Vector2, target_pos: Vector2) -> void:
 func _ready() -> void:
 	# Pulse de cor: tween infinito no Visual.modulate alternando branco/ciano/
 	# azul claro pra o "shimmer" do gelo.
+	if is_enemy_source:
+		EnemyShotLayer.apply(self)  # bola do mago sempre visível, acima de tudo
 	var visual := get_node_or_null("Visual") as Node2D
 	if visual != null:
 		var tw := visual.create_tween().set_loops()

@@ -303,7 +303,8 @@ func _on_map_pressed(map_id: String) -> void:
 	# Por enquanto só o Duskhollow é jogável — é o main.tscn de sempre.
 	if map_id != "duskhollow":
 		return
-	GameState.dev_mode = false
+	# Run normal: limpa dev mode E as trapaças do DevPanel (vida infinita etc).
+	GameState.reset()
 	get_tree().change_scene_to_file(_GAME_PATH)
 
 

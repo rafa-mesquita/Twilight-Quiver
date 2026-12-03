@@ -81,6 +81,10 @@ func flush_now() -> void:
 func track(event_type: String, properties: Dictionary = {}) -> void:
 	if not _CONFIG.is_configured():
 		return
+	# Run de dev mode (DevPanel/vida infinita) não conta: só os eventos de sessão
+	# passam — upgrades, waves, bosses etc. de dev não poluem a telemetria.
+	if (GameState.dev_mode or GameState.dev_godmode) and not event_type.begins_with("session_"):
+		return
 	# Injeta time_ms (ms decorridos desde start_run) automaticamente em eventos
 	# dentro de run. Em eventos fora de run (session_start/end), não inclui.
 	var props: Dictionary = properties.duplicate()

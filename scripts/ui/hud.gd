@@ -262,6 +262,10 @@ const BAR_FILL_WIDTH: float = 330.0
 
 
 var _hud_alpha_target: float = HUD_OPAQUE_ALPHA
+# Fade dos ícones do canto (skills, contadores, dash, ouro, itens) — ver _fadeable_icons.
+var _icons_alpha: float = HUD_OPAQUE_ALPHA
+var _icons_alpha_target: float = HUD_OPAQUE_ALPHA
+var _icons_alpha_tween: Tween = null
 var _hud_alpha_tween: Tween
 var _boss_bar_bottom_anchored: bool = false
 
@@ -897,9 +901,9 @@ func _on_esquivando_stacks_changed(stacks: int, cap: int) -> void:
 	if _esquivando_ability_glow_active:
 		return  # mantém glow da ability
 	if stacks <= 0:
-		esquivando_skill_icon.modulate = Color(0.55, 0.6, 0.55, 1.0)
+		_tint_icon(esquivando_skill_icon, Color(0.55, 0.6, 0.55, 1.0))
 	else:
-		esquivando_skill_icon.modulate = Color.WHITE
+		_tint_icon(esquivando_skill_icon, Color.WHITE)
 
 
 # Skill do espaço ativa: ícone brilha em ciano (+50% move ativo). Quando termina,
@@ -907,7 +911,7 @@ func _on_esquivando_stacks_changed(stacks: int, cap: int) -> void:
 func _on_esquivando_ability_active_changed(active: bool) -> void:
 	_esquivando_ability_glow_active = active
 	if active:
-		esquivando_skill_icon.modulate = Color(0.65, 1.4, 1.1, 1.0)
+		_tint_icon(esquivando_skill_icon, Color(0.65, 1.4, 1.1, 1.0))
 	else:
 		# Re-apply modulate baseado em stacks atuais.
 		var player := get_tree().get_first_node_in_group("player")
@@ -954,10 +958,10 @@ func _on_fire_skill_cooldown_changed(remaining: float, _total: float) -> void:
 	# vazio e ícone full color. Em cooldown, ícone dimmed e label com segundos.
 	if remaining <= 0.001:
 		fire_skill_cd_label.text = ""
-		fire_skill_icon.modulate = Color.WHITE
+		_tint_icon(fire_skill_icon, Color.WHITE)
 	else:
 		fire_skill_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		fire_skill_icon.modulate = Color(0.6, 0.55, 0.55, 1.0)
+		_tint_icon(fire_skill_icon, Color(0.6, 0.55, 0.55, 1.0))
 
 
 func _on_chain_lightning_skill_unlocked() -> void:
@@ -969,10 +973,10 @@ func _on_chain_lightning_skill_unlocked() -> void:
 func _on_chain_lightning_skill_cooldown_changed(remaining: float, _total: float) -> void:
 	if remaining <= 0.001:
 		chain_lightning_skill_cd_label.text = ""
-		chain_lightning_skill_icon.modulate = Color.WHITE
+		_tint_icon(chain_lightning_skill_icon, Color.WHITE)
 	else:
 		chain_lightning_skill_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		chain_lightning_skill_icon.modulate = Color(0.55, 0.6, 0.7, 1.0)
+		_tint_icon(chain_lightning_skill_icon, Color(0.55, 0.6, 0.7, 1.0))
 
 
 # Contador da Flecha Perfurante: a cada 3 ataques nos lv1-3 (próximo tiro
@@ -992,10 +996,10 @@ func _on_perfuracao_counter_changed(counter: int, level: int) -> void:
 	else:
 		perfurante_count_label.text = "%d" % (counter + 1)
 	if is_pierce_imminent:
-		perfurante_counter_icon.modulate = Color.WHITE
+		_tint_icon(perfurante_counter_icon, Color.WHITE)
 		perfurante_count_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
 	else:
-		perfurante_counter_icon.modulate = Color(0.55, 0.62, 0.7, 1.0)
+		_tint_icon(perfurante_counter_icon, Color(0.55, 0.62, 0.7, 1.0))
 		perfurante_count_label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 
 
@@ -1013,10 +1017,10 @@ func _on_ricochet_counter_changed(counter: int, level: int) -> void:
 	var is_imminent: bool = counter >= threshold
 	ricochete_count_label.text = "%d" % (counter + 1)
 	if is_imminent:
-		ricochete_counter_icon.modulate = Color.WHITE
+		_tint_icon(ricochete_counter_icon, Color.WHITE)
 		ricochete_count_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
 	else:
-		ricochete_counter_icon.modulate = Color(0.55, 0.62, 0.7, 1.0)
+		_tint_icon(ricochete_counter_icon, Color(0.55, 0.62, 0.7, 1.0))
 		ricochete_count_label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 
 
@@ -1030,10 +1034,10 @@ func _on_curse_skill_cooldown_changed(remaining: float, _total: float) -> void:
 	# Mesmo pattern do fire skill: full color quando pronto, dimmed em cd.
 	if remaining <= 0.001:
 		curse_skill_cd_label.text = ""
-		curse_skill_icon.modulate = Color.WHITE
+		_tint_icon(curse_skill_icon, Color.WHITE)
 	else:
 		curse_skill_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		curse_skill_icon.modulate = Color(0.55, 0.50, 0.65, 1.0)
+		_tint_icon(curse_skill_icon, Color(0.55, 0.50, 0.65, 1.0))
 
 
 func _on_time_freeze_skill_unlocked() -> void:
@@ -1046,10 +1050,10 @@ func _on_time_freeze_skill_cooldown_changed(remaining: float, _total: float) -> 
 	# Mesmo pattern dos outros: full color quando pronto, dimmed em cd.
 	if remaining <= 0.001:
 		ice_skill_cd_label.text = ""
-		ice_skill_icon.modulate = Color.WHITE
+		_tint_icon(ice_skill_icon, Color.WHITE)
 	else:
 		ice_skill_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		ice_skill_icon.modulate = Color(0.55, 0.65, 0.78, 1.0)
+		_tint_icon(ice_skill_icon, Color(0.55, 0.65, 0.78, 1.0))
 
 
 func _on_stone_skill_unlocked() -> void:
@@ -1079,10 +1083,10 @@ func _refresh_elemental_skill_icons() -> void:
 func _on_stone_skill_cooldown_changed(remaining: float, _total: float) -> void:
 	if remaining <= 0.001:
 		stone_skill_cd_label.text = ""
-		stone_skill_icon.modulate = Color.WHITE
+		_tint_icon(stone_skill_icon, Color.WHITE)
 	else:
 		stone_skill_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		stone_skill_icon.modulate = Color(0.6, 0.55, 0.45, 1.0)
+		_tint_icon(stone_skill_icon, Color(0.6, 0.55, 0.45, 1.0))
 
 
 func _on_tide_shield_skill_unlocked() -> void:
@@ -1094,10 +1098,10 @@ func _on_tide_shield_skill_unlocked() -> void:
 func _on_tide_shield_skill_cooldown_changed(remaining: float, _total: float) -> void:
 	if remaining <= 0.001:
 		tide_shield_cd_label.text = ""
-		tide_shield_icon.modulate = Color.WHITE
+		_tint_icon(tide_shield_icon, Color.WHITE)
 	else:
 		tide_shield_cd_label.text = "%d" % int(ceilf(_cd_real_secs(remaining)))
-		tide_shield_icon.modulate = Color(0.5, 0.62, 0.78, 1.0)
+		_tint_icon(tide_shield_icon, Color(0.5, 0.62, 0.78, 1.0))
 
 
 func _on_all_skills_reset() -> void:
@@ -1136,6 +1140,28 @@ func _update_run_timer_label() -> void:
 	run_timer_label.text = "%d:%02d" % [total_sec / 60, total_sec % 60]
 
 
+# Elementos pequenos do canto da HUD que ficam translúcidos com o player embaixo
+# (além de HpBar/BossHpBar/coluna de aprimoramentos, tratados à parte).
+func _fadeable_icons() -> Array[Control]:
+	var out: Array[Control] = []
+	for c in [
+		dash_cd_bar, fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon,
+		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
+		perfurante_counter_icon, ricochete_counter_icon,
+		get_node_or_null("GoldDisplay"), get_node_or_null("PetalDisplay"),
+		get_node_or_null("EquippedItemsDisplay"),
+	]:
+		if c != null and is_instance_valid(c):
+			out.append(c)
+	return out
+
+
+# Troca a cor (cinza = esperando, branco = pronto...) de um ícone sem mexer no
+# alfa — o alfa é do fade "player embaixo da HUD" (_icons_alpha).
+func _tint_icon(icon: Control, color: Color) -> void:
+	icon.modulate = Color(color.r, color.g, color.b, icon.modulate.a)
+
+
 func _process(delta: float) -> void:
 	_update_tower_alert(delta)
 	_update_boss_hp_bar()
@@ -1166,7 +1192,25 @@ func _process(delta: float) -> void:
 	if not overlaps and upgrade_column_vbox != null and upgrade_column_vbox.get_child_count() > 0:
 		var col_rect: Rect2 = upgrade_column_vbox.get_global_rect().grow_individual(80.0, 24.0, 0.0, 24.0)
 		overlaps = col_rect.intersects(player_rect)
+	# Ícones de skill/contador, barra do dash, ouro/pétalas e itens equipados.
+	var icons: Array[Control] = _fadeable_icons()
+	if not overlaps:
+		for c in icons:
+			if c.visible and c.get_global_rect().intersects(player_rect):
+				overlaps = true
+				break
 	var new_target: float = HUD_TRANSPARENT_ALPHA if overlaps else HUD_OPAQUE_ALPHA
+	# Alfa dos ícones é aplicado TODO frame (não só no tween): ícone que aparece
+	# com o player já embaixo entra translúcido, e a troca de cor (_tint_icon)
+	# preserva o alfa.
+	if not is_equal_approx(new_target, _icons_alpha_target):
+		_icons_alpha_target = new_target
+		if _icons_alpha_tween != null and _icons_alpha_tween.is_valid():
+			_icons_alpha_tween.kill()
+		_icons_alpha_tween = create_tween()
+		_icons_alpha_tween.tween_property(self, "_icons_alpha", new_target, HUD_ALPHA_FADE)
+	for c in icons:
+		c.modulate.a = _icons_alpha
 	if not is_equal_approx(new_target, _hud_alpha_target):
 		_hud_alpha_target = new_target
 		if _hud_alpha_tween != null and _hud_alpha_tween.is_valid():
@@ -1577,21 +1621,24 @@ func _show_restart_button() -> void:
 	# Atualiza stats persistentes e detecta novos unlocks NESSA run.
 	var run_stats: Dictionary = _collect_run_stats(wave_num)
 	# Snapshot dos itens travados ANTES do record_run (que commita os stats da run).
-	var items_locked_before: Array = []
-	for iid in InventoryItems.all_ids():
-		if not InventoryItems.is_unlocked(String(iid)):
-			items_locked_before.append(String(iid))
-	var newly_unlocked: Array = SkinLoadout.record_run(run_stats)
-	# Itens que LIBERARAM com os stats commitados nesta run.
+	# Run em dev mode não conta: sem stats, unlocks nem pétalas (ver _run_counts).
+	var newly_unlocked: Array = []
 	var newly_unlocked_items: Array = []
-	for iid in items_locked_before:
-		if InventoryItems.is_unlocked(String(iid)):
-			newly_unlocked_items.append(String(iid))
-	# Pétalas: deposita o saldo da run no banco persistente + prepara a linha.
-	var _petal_player := get_tree().get_first_node_in_group("player")
-	var run_petals: int = int(_petal_player.petals) if _petal_player != null and "petals" in _petal_player else 0
-	var petal_bank_total: int = PetalBank.deposit(run_petals)
-	_show_petal_deposit(run_petals, petal_bank_total)
+	if _run_counts():
+		var items_locked_before: Array = []
+		for iid in InventoryItems.all_ids():
+			if not InventoryItems.is_unlocked(String(iid)):
+				items_locked_before.append(String(iid))
+		newly_unlocked = SkinLoadout.record_run(run_stats)
+		# Itens que LIBERARAM com os stats commitados nesta run.
+		for iid in items_locked_before:
+			if InventoryItems.is_unlocked(String(iid)):
+				newly_unlocked_items.append(String(iid))
+		# Pétalas: deposita o saldo da run no banco persistente + prepara a linha.
+		var _petal_player := get_tree().get_first_node_in_group("player")
+		var run_petals: int = int(_petal_player.petals) if _petal_player != null and "petals" in _petal_player else 0
+		var petal_bank_total: int = PetalBank.deposit(run_petals)
+		_show_petal_deposit(run_petals, petal_bank_total)
 
 	# Em release: auto-envia score + telemetria. Em debug: nada é enviado,
 	# botões manuais (criados abaixo em _show_dev_send_buttons) fazem o envio.
@@ -2001,10 +2048,25 @@ func _dev_respawn_same_upgrades() -> void:
 	get_tree().reload_current_scene()
 
 
+# Run em dev mode (DevPanel, vida infinita, waves manuais) não conta pra nada:
+# sem score no leaderboard, sem run_end na telemetria, sem pétalas no banco e sem
+# stats de quest de skin/item. Vale pro build de debug e pro dev mode liberado por
+# código (DevAccess) no build normal.
+func _run_counts() -> bool:
+	# dev_godmode é trava extra: vida infinita nunca conta, mesmo se vazar.
+	return not GameState.dev_mode and not GameState.dev_godmode
+
+
 func _track_run_end(wave_num: int) -> void:
 	# Emite o evento run_end com stats finais. Não dispara flush — caller decide
 	# (em release o auto-flush por timer pega; em debug é flush_now() do botão
 	# ou do ESC-out).
+	if not _run_counts():
+		# Run de dev: não manda run_end, mas encerra o run_id da telemetria pra
+		# ele não vazar pro session_end/próxima run.
+		if has_node("/root/Telemetry"):
+			get_node("/root/Telemetry").end_run()
+		return
 	if not has_node("/root/Telemetry"):
 		return
 	var stats: Dictionary = _collect_run_stats(wave_num)
@@ -2015,6 +2077,8 @@ func _track_run_end(wave_num: int) -> void:
 
 
 func _auto_submit_score() -> void:
+	if not _run_counts():
+		return
 	var nick: String = _load_nickname()
 	if nick.is_empty():
 		push_warning("[leaderboard] skip submit: nickname vazio")
@@ -2034,6 +2098,9 @@ func _auto_submit_score() -> void:
 # no fim da run (record_run). Só notifica skins que estavam LOCKED no início desta
 # run e ainda não foram avisadas.
 func _poll_skin_unlocks(delta: float) -> void:
+	# Run em dev mode não desbloqueia nada — não avisa.
+	if not _run_counts():
+		return
 	_skin_unlock_poll_accum += delta
 	if _skin_unlock_poll_accum < _SKIN_UNLOCK_POLL_INTERVAL:
 		return
@@ -2434,6 +2501,9 @@ func _save_run_progress_like_death() -> void:
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	if wm != null and "wave_number" in wm:
 		wave_num = int(wm.wave_number)
+	# Run em dev mode não conta: nada é gravado nem enviado.
+	if not _run_counts():
+		return
 	SkinLoadout.record_run(_collect_run_stats(wave_num))
 	# Pétalas: deposita o saldo da run no banco também ao sair pro menu (ESC) sem
 	# morrer — senão as pétalas coletadas se perderiam. Caminho mutuamente

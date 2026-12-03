@@ -275,5 +275,87 @@ theme_override_styles/pressed = SubResource("SBF_btn_pressed")
 theme_override_styles/focus = SubResource("SBF_btn_focus")
 text = "NICKNAME_OK"
 
+[node name="DevCodePrompt" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+
+[node name="Bg" type="ColorRect" parent="DevCodePrompt"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.85)
+
+[node name="Center" type="CenterContainer" parent="DevCodePrompt"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="Panel" parent="DevCodePrompt/Center"]
+custom_minimum_size = Vector2(620, 300)
+layout_mode = 2
+theme_override_styles/panel = SubResource("SBF_btn_normal")
+
+[node name="Margin" type="MarginContainer" parent="DevCodePrompt/Center/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="DevCodePrompt/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="DevCodePrompt/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 43
+text = "MENU_DEV_CODE_TITLE"
+horizontal_alignment = 1
+
+[node name="CodeInput" type="LineEdit" parent="DevCodePrompt/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 30
+placeholder_text = "MENU_DEV_CODE_PLACEHOLDER"
+max_length = 40
+alignment = 1
+
+[node name="Error" type="Label" parent="DevCodePrompt/Center/Panel/Margin/VBox"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 26
+text = "MENU_DEV_CODE_INVALID"
+horizontal_alignment = 1
+
+[node name="OkButton" type="Button" parent="DevCodePrompt/Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("SBF_btn_normal")
+theme_override_styles/hover = SubResource("SBF_btn_hover")
+theme_override_styles/pressed = SubResource("SBF_btn_pressed")
+theme_override_styles/focus = SubResource("SBF_btn_focus")
+text = "NICKNAME_OK"
+
 [node name="VersionLabel" parent="." instance=ExtResource("4_version")]
 show_help = true

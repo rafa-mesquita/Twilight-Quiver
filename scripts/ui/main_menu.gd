@@ -17,6 +17,13 @@ const _RELEASE_NOTES_MODAL_SCRIPT := preload("res://scripts/ui/release_notes_mod
 @onready var nickname_input: LineEdit = $NicknamePrompt/Center/Panel/Margin/VBox/NicknameInput
 @onready var nickname_ok_button: Button = $NicknamePrompt/Center/Panel/Margin/VBox/OkButton
 
+# Código de acesso ao dev mode (5 cliques na versão abrem; ver DevAccess).
+@onready var dev_code_prompt: Control = $DevCodePrompt
+@onready var dev_code_input: LineEdit = $DevCodePrompt/Center/Panel/Margin/VBox/CodeInput
+@onready var dev_code_error: Label = $DevCodePrompt/Center/Panel/Margin/VBox/Error
+@onready var dev_code_ok_button: Button = $DevCodePrompt/Center/Panel/Margin/VBox/OkButton
+var _dev_code_error_tween: Tween = null
+
 
 func _ready() -> void:
 	start_button.pressed.connect(_on_start_pressed)
@@ -28,8 +35,13 @@ func _ready() -> void:
 	quit_button.pressed.connect(_on_quit_pressed)
 	nickname_ok_button.pressed.connect(_on_nickname_ok)
 	nickname_input.text_submitted.connect(_on_nickname_submitted)
-	# DevMode só aparece em build de debug.
-	dev_button.visible = OS.is_debug_build()
+	# DevMode: sempre em build de debug; no build normal só pra quem já digitou o
+	# código de acesso neste PC (5 cliques no número da versão).
+	dev_button.visible = DevAccess.is_unlocked()
+	$VersionLabel.secret_unlocked_requested.connect(_open_dev_code_prompt)
+	dev_code_ok_button.pressed.connect(func() -> void: _submit_dev_code(dev_code_input.text))
+	dev_code_input.text_submitted.connect(_submit_dev_code)
+	$DevCodePrompt/Bg.gui_input.connect(_on_dev_code_bg_input)
 	# Primeira vez? Pede o nick antes de liberar o menu.
 	if _load_nickname().is_empty():
 		_show_nickname_prompt()
@@ -106,7 +118,53 @@ func _save_release_seen(version: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# not echo: o ESC segurado vindo da escolha de mapa não pode fechar o jogo.
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if dev_code_prompt.visible:
+			_close_dev_code_prompt()
+			get_viewport().set_input_as_handled()
+			return
 		get_tree().quit()
+
+
+func _open_dev_code_prompt() -> void:
+	# Nick ainda não escolhido: o prompt de nick tem prioridade.
+	if nickname_prompt.visible:
+		return
+	dev_code_prompt.visible = true
+	dev_code_input.text = ""
+	dev_code_error.modulate.a = 0.0
+	dev_code_input.grab_focus()
+
+
+func _close_dev_code_prompt() -> void:
+	dev_code_prompt.visible = false
+	dev_code_input.text = ""
+	start_button.grab_focus()
+
+
+func _on_dev_code_bg_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		_close_dev_code_prompt()
+
+
+# Confere o código. Certo: grava no settings, fecha e mostra o botão DevMode na
+# hora. Errado: avisa "Código inválido" e limpa o campo.
+func _submit_dev_code(code: String) -> bool:
+	if DevAccess.try_unlock(code):
+		dev_button.visible = true
+		_close_dev_code_prompt()
+		return true
+	dev_code_input.text = ""
+	dev_code_input.grab_focus()
+	# Enter tira o LineEdit do modo edição; sem isso a próxima digitação some.
+	dev_code_input.edit.call_deferred()
+	if _dev_code_error_tween != null and _dev_code_error_tween.is_valid():
+		_dev_code_error_tween.kill()
+	dev_code_error.modulate.a = 1.0
+	_dev_code_error_tween = create_tween()
+	_dev_code_error_tween.tween_interval(1.6)
+	_dev_code_error_tween.tween_property(dev_code_error, "modulate:a", 0.0, 0.5)
+	return false
 
 
 func _show_nickname_prompt() -> void:

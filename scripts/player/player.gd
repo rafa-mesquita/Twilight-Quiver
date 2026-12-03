@@ -150,10 +150,13 @@ var _tide_shield_active_remaining: float = 0.0
 var _tide_shield_overlay: AnimatedSprite2D = null
 var _tide_shield_clock: Node2D = null
 # Escudo da Fonte de Cura (nv2+, vida cheia): anula por inteiro a PRÓXIMA instância
-# de dano (golpe ou tick). Um por vez, sem expiração. Sprite do Escudo de Água em verde.
+# de dano (golpe ou tick). Um por vez; expira sozinho em FOUNTAIN_SHIELD_DURATION s
+# e no fim da rodada. Sprite do Escudo de Água em verde.
 const FOUNTAIN_SHIELD_BUBBLE_SCRIPT: GDScript = preload("res://scripts/effects/fountain_shield_bubble.gd")
 const FOUNTAIN_SHIELD_BLOCKED_COLOR: Color = Color(0.6, 1.0, 0.65, 1.0)
+const FOUNTAIN_SHIELD_DURATION: float = 8.0
 var has_fountain_shield: bool = false
+var _fountain_shield_time_left: float = 0.0
 var _fountain_shield_bubble: AnimatedSprite2D = null
 # Frame em que o escudo bloqueou um golpe. Veneno/lentidão/stun aplicados no MESMO
 # frame vêm do mesmo golpe (ex: tiro do inseto) e são bloqueados junto.
@@ -174,7 +177,7 @@ const CLAUDIO_DRUIDA_SPAWN_FX_SCENE: PackedScene = preload("res://scenes/enemies
 const CLAUDIO_DRUIDA_RESPAWN_DELAY: float = 15.5
 var _claudio_druidas: Array[Dictionary] = []
 # Leno (aliado voador, 4 níveis). Sem HP, orbita o player, dispara projétil
-# com slow area no impacto. L1=1 leno (20 dmg), L2=1 leno (50 dmg + atk speed),
+# com slow area no impacto. L1=1 leno (12 dmg), L2=1 leno (26 dmg + atk speed),
 # L3=2 lenos, L4=3 lenos. Lenos morrem quando o player morre.
 const LENO_SCENE: PackedScene = preload("res://scenes/allies/leno.tscn")
 var leno_level: int = 0
@@ -800,6 +803,7 @@ func _physics_process(delta: float) -> void:
 	if _run_timer_active:
 		_run_time_ms += delta * 1000.0
 	_update_status_effects(delta)
+	_tick_fountain_shield(delta)
 	_sync_sanguinario_overlay()
 	# Stun: trava player completamente (sem movimento, sem auto-cast de skills,
 	# sem ataque). Mantém anim "idle" + ícone de stun acima da cabeça. Checa
@@ -1924,13 +1928,13 @@ func _fire_area_scale() -> float:
 func _fire_burn_dps() -> float:
 	# Base por nível × multiplier global. tick_interval do BurnDoT é 0.5s, então
 	# +2 em dps = +1 dano por tick (balanceamento pedido pelo design).
-	# Diamante: dps de queima ×1.3 (8/9/12/16).
+	# Diamante: dps de queima ×1.3. Nerf 2026-12-02: L3 9→7, L4 12→9 (L3/L4 fortes demais).
 	var base: float = 0.0
 	match fire_arrow_level:
 		1: base = 6.0
 		2: base = 7.0
-		3: base = 9.0
-		4: base = 12.0
+		3: base = 7.0
+		4: base = 9.0
 	if is_diamond("fire_arrow"):
 		base *= 1.3
 	return _apply_dmg_pct_to_dps(base * _fire_burn_multiplier())
@@ -2161,12 +2165,34 @@ func grant_fountain_shield() -> bool:
 	if has_fountain_shield or is_dead:
 		return false
 	has_fountain_shield = true
+	_fountain_shield_time_left = FOUNTAIN_SHIELD_DURATION
 	var bubble: AnimatedSprite2D = FOUNTAIN_SHIELD_BUBBLE_SCRIPT.new()
 	bubble.position = Vector2(0, -15)
 	bubble.z_index = 9
 	add_child(bubble)
 	_fountain_shield_bubble = bubble
 	return true
+
+
+## Escudo da Fonte acaba sem bloquear nada: passou FOUNTAIN_SHIELD_DURATION ou fim
+## da rodada (wave_manager._finish_wave). Estoura a bolha sem contar como bloqueio
+## (sem número "BLOQUEADO").
+func clear_fountain_shield() -> void:
+	if not has_fountain_shield:
+		return
+	has_fountain_shield = false
+	if _fountain_shield_bubble != null and is_instance_valid(_fountain_shield_bubble):
+		_fountain_shield_bubble.pop()
+	_fountain_shield_bubble = null
+
+
+## Conta a duração do escudo da Fonte; zerou → estoura (sem bloqueio).
+func _tick_fountain_shield(delta: float) -> void:
+	if not has_fountain_shield:
+		return
+	_fountain_shield_time_left -= delta
+	if _fountain_shield_time_left <= 0.0:
+		clear_fountain_shield()
 
 
 func _fountain_shield_blocked_this_frame() -> bool:
@@ -4590,13 +4616,12 @@ func reset_position() -> void:
 
 func _refresh_lenos() -> void:
 	# Spawna/remove lenos pra match o target_count + atualiza stats em todos.
-	# L1: 1 leno @ 20 dmg / 1.4s cd. L2: 1 leno @ 50 dmg / 0.95s cd (mais speed).
 	# L3: 2 lenos. L4: 3 lenos. Phase offset garante orbits espaçadas.
 	var target_count: int = _leno_target_count()
-	# L1=8 dmg / 2.3s cd. L2+=18 dmg / 1.6s cd (boost de speed e dano sem
-	# one-shotar macaco wave 1 que tem 40 HP).
-	var dmg: float = 18.0 if leno_level >= 2 else 8.0
-	var atk_cd: float = 1.6 if leno_level >= 2 else 2.3
+	# L1=12 dmg / 2.0s cd. L2+=26 dmg / 1.4s cd (buff 2026-12-02: estava fraco;
+	# antes 8/2.3s e 18/1.6s). 26 ainda não one-shota macaco wave 1 (40 HP).
+	var dmg: float = 26.0 if leno_level >= 2 else 12.0
+	var atk_cd: float = 1.4 if leno_level >= 2 else 2.0
 	# Limpa entries inválidos (queue_freed entre rounds, etc).
 	var alive: Array[Node2D] = []
 	for l in _lenos:

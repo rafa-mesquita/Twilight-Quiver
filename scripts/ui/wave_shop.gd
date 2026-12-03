@@ -390,6 +390,7 @@ const _AUGMENT_SLOT_SIZE: Vector2 = Vector2(60, 60)
 @onready var stats_box: VBoxContainer = $Root/StatsCard/StatsBox
 @onready var pets_box: HBoxContainer = $Root/StatsCard/PetsBox
 @onready var items_box: HBoxContainer = $Root/StatsCard/ItemsBox
+@onready var structures_box: HBoxContainer = $Root/StatsCard/StructuresBox
 
 # Aliados (pets) que aparecem no card do player. Ordem fixa.
 const _PETS_ROW_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
@@ -413,14 +414,16 @@ const _STATS_CARD_ROWS: Array[Dictionary] = [
 # Seções do StatsCard abaixo do StatsBox e seu offset_top ORIGINAL (do .tscn). Cada
 # linha derivada (Esquiva/Recarga) empurra todas elas pra baixo em _STATS_DERIVED_ROW_H.
 const _STATS_DERIVED_ROW_H: float = 30.0
-const _STATS_CARD_BASE_BOTTOM: float = 970.0  # offset_bottom original do StatsCard
+const _STATS_CARD_BASE_BOTTOM: float = 980.0  # offset_bottom original do StatsCard
 const _STATS_SECTION_BASE_Y: Dictionary = {
-	"UpgradesHeader": 560.0,
-	"SlotsBox": 620.0,
-	"PetsHeader": 720.0,
-	"ItemsHeader": 720.0,
-	"PetsBox": 764.0,
-	"ItemsBox": 764.0,
+	"UpgradesHeader": 526.0,
+	"SlotsBox": 580.0,
+	"PetsHeader": 672.0,
+	"ItemsHeader": 672.0,
+	"PetsBox": 714.0,
+	"ItemsBox": 714.0,
+	"StructuresHeader": 818.0,
+	"StructuresBox": 850.0,
 }
 
 const BUY_SOUND: AudioStream = preload("res://audios/effects/buy_1.mp3")
@@ -482,6 +485,7 @@ func _ready() -> void:
 	_refresh_stats_card()
 	_refresh_pets_box()
 	_refresh_items_box()
+	_refresh_structures_box()
 	# Estrutura grátis: wave_manager seta pending_free_structure no shop da
 	# wave 7. Dispara placement ANTES de liberar o shop.
 	if not pending_free_structure.is_empty():
@@ -508,6 +512,7 @@ func _relocalize() -> void:
 	_refresh_stats_card()
 	_refresh_pets_box()
 	_refresh_items_box()
+	_refresh_structures_box()
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	if wm != null and "wave_number" in wm:
 		var wn: int = int(wm.wave_number)
@@ -1753,14 +1758,14 @@ const _CATEGORY_SHEETS: Dictionary = {
 const PLACEHOLDER_TEXT_COLOR: Color = Color(0x6e / 255.0, 0x6e / 255.0, 0x6e / 255.0)  # #6e6e6e
 # Override de cor do texto placeholder por categoria. Quando a arte do
 # placeholder é desenhada (não a default cinza), o texto pode pedir uma cor
-# que combine com a arte — ex: estrutura placeholder marrom-escuro = #392c0e.
-const PLACEHOLDER_TEXT_COLORS_BY_CATEGORY: Dictionary = {
-	"estrutura": Color(0x39 / 255.0, 0x2c / 255.0, 0x0e / 255.0),  # #392c0e
-}
+# que combine com a arte. Hoje todas usam o cinza padrão.
+const PLACEHOLDER_TEXT_COLORS_BY_CATEGORY: Dictionary = {}
 # Override de filename do placeholder por categoria. Usado quando o asset não
-# está nomeado simplesmente "placeholder.png" (ex: "estrutura card placeholder.png").
+# está nomeado simplesmente "placeholder.png". Estrutura bloqueada usa a versão
+# CINZA (igual aos aliados bloqueados): o placeholder marrom parecia a Torre de
+# Flechas à venda (gerada por _dev/ferramentas-ui/card_estrutura_bloqueada.gd).
 const PLACEHOLDER_FILE_OVERRIDES: Dictionary = {
-	"estrutura": "estrutura card placeholder",
+	"estrutura": "estrutura card bloqueado",
 }
 # Cor do título por status — combina com a arte de cada card.
 const STATUS_TITLE_COLORS: Dictionary = {
@@ -3553,6 +3558,10 @@ func _show_structure_tooltip(card: Control) -> void:
 		current_lvl = int(wm.structure_levels().get(id, 0))
 	_ensure_augment_tooltip()
 	var header: String = "[b]%s[/b]  [color=#9fffa9]→ ★ %d[/color]" % [tr(String(entry["name"])), target_level]
+	# Chip de estrutura possuída (painel da direita): mostra o nível atual, sem "→".
+	if bool(card.get_meta("aug_owned_view", false)):
+		var star: String = "★ MAX" if target_level >= Structure.MAX_LEVEL else "★ %d" % target_level
+		header = "[b]%s[/b]  [color=#ffd757]%s[/color]" % [tr(String(entry["name"])), star]
 	var lines: Array[String] = []
 	for n in range(1, Structure.MAX_LEVEL + 1):
 		var dt: String = tr("%s_LV%d" % [level_prefix, n])
@@ -3908,7 +3917,13 @@ func _on_joker_confirm() -> void:
 	var picked_id: String = _joker_selected_id
 	var player := _get_player()
 	if player != null and player.has_method("apply_upgrade"):
+		var fire_before: int = int(player.get_upgrade_count("fire_arrow")) if player.has_method("get_upgrade_count") else 0
 		player.apply_upgrade(picked_id)
+		# Coringa levando o Fogo ao L2 também pede a escolha de rastro (como a compra
+		# normal); _close_joker_modal_and_emit → _maybe_finish_or_fire_choice abre.
+		if picked_id == "fire_arrow" and player.has_method("get_upgrade_count"):
+			if fire_before < 2 and int(player.get_upgrade_count("fire_arrow")) == 2:
+				_pending_fire_choice = true
 	if has_node("/root/Telemetry"):
 		var wm := get_tree().get_first_node_in_group("wave_manager")
 		var wave_num: int = int(wm.wave_number) if wm != null and "wave_number" in wm else 0
@@ -4271,6 +4286,115 @@ func _max_level_for(id: String) -> int:
 	if id == "hp" or id == "armor" or id == "damage" or id == "attack_speed" or id == "move_speed":
 		return 0  # sem cap
 	return 4
+
+
+const _STRUCT_CHIP_SIZE: Vector2 = Vector2(46, 46)  # 7 estruturas cabem na largura do painel
+var _structure_icon_cache: Dictionary = {}
+
+
+# Linha "ESTRUTURAS" do StatsCard: as estruturas que você tem (vivas ou escombro),
+# na ordem do catálogo, com o nível no canto (MAX no 3) e tooltip dos 3 níveis.
+# Sem nenhuma: um chip vazio "—". Read-only.
+func _refresh_structures_box() -> void:
+	if structures_box == null:
+		return
+	for c in structures_box.get_children():
+		structures_box.remove_child(c)
+		c.queue_free()
+	var levels: Dictionary = {}
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	if wm != null and wm.has_method("structure_levels"):
+		levels = wm.structure_levels()
+	var any: bool = false
+	for e in StructureCatalog.ENTRIES:
+		var id: String = String(e["id"])
+		var lvl: int = int(levels.get(id, 0))
+		if lvl > 0:
+			structures_box.add_child(_build_structure_chip(id, lvl))
+			any = true
+	if not any:
+		var empty: Control = _build_mini_owned_chip("", 0, null, false)
+		empty.custom_minimum_size = _STRUCT_CHIP_SIZE
+		structures_box.add_child(empty)
+
+
+func _build_structure_chip(id: String, lvl: int) -> Control:
+	var chip := Control.new()
+	chip.custom_minimum_size = _STRUCT_CHIP_SIZE
+	chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Metas que o _show_structure_tooltip lê (modo "possuída": header com o nível atual).
+	chip.set_meta("aug_id", id)
+	chip.set_meta("aug_target_level", lvl)
+	chip.set_meta("aug_owned_view", true)
+	var bg := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.16, 0.11, 0.21, 0.95)
+	sb.border_color = Color(0.36, 0.27, 0.46, 1.0)
+	sb.set_border_width_all(1)
+	bg.add_theme_stylebox_override("panel", sb)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(bg)
+	var icon := TextureRect.new()
+	icon.texture = _structure_icon(id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 3.0
+	icon.offset_top = 3.0
+	icon.offset_right = -3.0
+	icon.offset_bottom = -3.0
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(icon)
+	var badge := Label.new()
+	badge.text = "MAX" if lvl >= Structure.MAX_LEVEL else "%d" % lvl
+	badge.add_theme_font_size_override("font_size", 15)
+	badge.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
+	badge.add_theme_color_override("font_outline_color", Color.BLACK)
+	badge.add_theme_constant_override("outline_size", 3)
+	badge.anchor_left = 1.0
+	badge.anchor_top = 1.0
+	badge.anchor_right = 1.0
+	badge.anchor_bottom = 1.0
+	badge.offset_left = -32.0
+	badge.offset_top = -16.0
+	badge.offset_right = -2.0
+	badge.offset_bottom = -1.0
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(badge)
+	chip.mouse_entered.connect(_show_structure_tooltip.bind(chip))
+	chip.mouse_exited.connect(_on_augment_unhovered)
+	return chip
+
+
+# Ícone = 1º frame do "idle" do sprite da estrutura no mundo (cacheado por id).
+func _structure_icon(id: String) -> Texture2D:
+	if _structure_icon_cache.has(id):
+		return _structure_icon_cache[id]
+	var tex: Texture2D = null
+	var entry: Dictionary = StructureCatalog.by_id(id)
+	var ps: PackedScene = load(String(entry.get("scene", ""))) as PackedScene if not entry.is_empty() else null
+	if ps != null:
+		var inst: Node = ps.instantiate()
+		var spr: AnimatedSprite2D = inst.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if spr != null and spr.sprite_frames != null:
+			var anim: StringName = &"idle" if spr.sprite_frames.has_animation(&"idle") else spr.animation
+			if spr.sprite_frames.get_frame_count(anim) > 0:
+				tex = spr.sprite_frames.get_frame_texture(anim, 0)
+		inst.free()
+	# O frame tem muita borda transparente (espaço do mundo): recorta pela área
+	# usada pra estrutura ocupar o chip.
+	if tex != null:
+		var img: Image = tex.get_image()
+		if img != null:
+			var used: Rect2i = img.get_used_rect()
+			if used.size.x > 0 and used.size.y > 0:
+				tex = ImageTexture.create_from_image(img.get_region(used))
+	_structure_icon_cache[id] = tex
+	return tex
 
 
 func _refresh_items_box() -> void:

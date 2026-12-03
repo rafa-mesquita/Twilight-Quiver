@@ -65,6 +65,7 @@ func _try_shoot() -> void:
 	var muzzle_world := muzzle.global_position
 	var dir := (target - muzzle_world).normalized()
 	var arrow := enemy_arrow_scene.instantiate()
+	EnemyShotLayer.apply(arrow)  # tiro de inimigo sempre visível, acima de tudo
 	_get_world().add_child(arrow)
 	arrow.global_position = muzzle_world
 	if arrow.has_method("set_direction"):

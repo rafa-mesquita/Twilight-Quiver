@@ -57,6 +57,8 @@ func _ready() -> void:
 	# Grupo "mage_projectile" usado pelo Claudio Druida pra detectar projéteis a
 	# interceptar no raio de escudo humano.
 	add_to_group("mage_projectile")
+	if not is_ally_source:
+		EnemyShotLayer.apply(self)  # tiro de inimigo sempre visível, acima de tudo
 	body_entered.connect(_on_body_entered)
 	get_tree().create_timer(lifetime).timeout.connect(_die)
 	player = get_tree().get_first_node_in_group("player")

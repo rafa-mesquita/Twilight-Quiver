@@ -52,8 +52,15 @@ func _process(_delta: float) -> void:
 		_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
 
 
+# Chamado ao iniciar uma run normal (map_select): nada do DevPanel pode vazar pra
+# uma run que conta (vida infinita, relógio 100%, cartas forçadas, respawn).
 func reset() -> void:
 	dev_mode = false
+	dev_godmode = false
+	dev_clock_always_drop = false
+	dev_force_joker_next_shop = false
+	dev_force_roulette_next_shop = false
+	pending_respawn_upgrades = {}
 
 
 # ---------- Display settings ----------

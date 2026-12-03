@@ -27,6 +27,7 @@ var direction: Vector2 = Vector2.RIGHT
 
 
 func _ready() -> void:
+	EnemyShotLayer.apply(self)  # tiro de inimigo sempre visível, acima de tudo
 	add_to_group("duskrose_decoration")
 	body_entered.connect(_on_body_entered)
 	get_tree().create_timer(lifetime).timeout.connect(_die)

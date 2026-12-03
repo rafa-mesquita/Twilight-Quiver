@@ -13,8 +13,8 @@ extends CharacterBody2D
 @export var aggro_range: float = 140.0
 @export var follow_min_distance: float = 24.0
 @export var follow_max_distance: float = 44.0
-@export var attack_cooldown: float = 2.3  # 1 ataque a cada 2.3s
-@export var damage: float = 8.0
+@export var attack_cooldown: float = 2.0  # L1; player._refresh_lenos sobrescreve por nível
+@export var damage: float = 12.0
 @export var projectile_scene: PackedScene
 @export var phase_offset: float = 0.0  # diferencia múltiplos lenos no follow
 @export var separation_radius: float = 18.0

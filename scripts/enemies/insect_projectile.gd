@@ -36,6 +36,8 @@ const PINK_TRAIL_HEAD: Color = Color(1.5, 0.55, 0.85, 0.0)
 
 
 func _ready() -> void:
+	if not is_ally_source:
+		EnemyShotLayer.apply(self)  # tiro de inimigo sempre visível, acima de tudo
 	body_entered.connect(_on_body_entered)
 	get_tree().create_timer(lifetime).timeout.connect(_die)
 	# Inseto convertido (ally): muda mask pra detectar enemies (layer 4) em vez

@@ -74,8 +74,10 @@ func _try_give_heal() -> void:
 		return
 	# Vida cheia: nv1 não desperdiça a carga; nv2+ vira escudo que anula o próximo
 	# dano (se o player já tem escudo, guarda a carga do mesmo jeito).
+	# O escudo dura só a rodada: fora da wave não dá escudo (a carga fica guardada
+	# pra próxima wave, senão ele nasceria na loja e atravessaria a rodada).
 	if "hp" in p and "max_hp" in p and float(p.hp) >= float(p.max_hp):
-		if level >= 2 and p.has_method("grant_fountain_shield") and p.grant_fountain_shield():
+		if level >= 2 and _wave_active() and p.has_method("grant_fountain_shield") and p.grant_fountain_shield():
 			_play_sound(heal_sound, heal_sound_volume_db)
 			area_ring.pulse()
 			_charge = 0.0

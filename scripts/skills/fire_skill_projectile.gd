@@ -46,6 +46,8 @@ func _spawn_landing_indicator() -> void:
 	var radius_y: float = 31.0 * field_scale
 	var indicator := Node2D.new()
 	indicator.top_level = true  # ignora transform do projétil (fica fixo no chão)
+	# z absoluto: a marca fica no chão mesmo quando a bola do mago sobe pro topo.
+	indicator.z_as_relative = false
 	indicator.z_index = -1
 	var poly := Polygon2D.new()
 	var pts: PackedVector2Array = PackedVector2Array()
@@ -69,6 +71,8 @@ func _ready() -> void:
 	# Pulse de cor: tween infinito no Visual.modulate. Player usa laranja/amarelo/
 	# branco; mago (is_enemy_source) usa vermelho/carmim/rosa pra player distinguir
 	# visualmente do próprio fogo (mesma lógica do tint do FireField).
+	if is_enemy_source:
+		EnemyShotLayer.apply(self)  # bola do mago sempre visível, acima de tudo
 	var visual := get_node_or_null("Visual") as Node2D
 	if visual != null:
 		var tw := visual.create_tween().set_loops()

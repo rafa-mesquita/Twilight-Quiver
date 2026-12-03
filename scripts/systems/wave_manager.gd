@@ -1007,6 +1007,9 @@ func _finish_wave() -> void:
 		# loja/entre-waves). Religa no início da próxima wave (_start_next_wave).
 		if _p_fw.has_method("set_run_timer_active"):
 			_p_fw.set_run_timer_active(false)
+		# Escudo da Fonte dura só a rodada em que foi ganho.
+		if _p_fw.has_method("clear_fountain_shield"):
+			_p_fw.clear_fountain_shield()
 		if wave_number == 3 and "stats_damage_taken" in _p_fw and float(_p_fw.stats_damage_taken) <= 0.0 and "stats_flawless_through_w3" in _p_fw:
 			_p_fw.stats_flawless_through_w3 = true
 		if wave_number == boss_dual_wave and _p_fw.has_method("notify_boss_killed"):

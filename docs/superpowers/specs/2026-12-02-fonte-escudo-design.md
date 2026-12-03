@@ -10,7 +10,7 @@ O Rafa quer que a fonte recompense quem está cheio: nos níveis 2 e 3 ela vira 
   - vida cheia e **sem escudo** → gasta a carga e dá o escudo (mesma onda no anel + som da cura);
   - vida cheia e **já com escudo** → não gasta a carga (igual hoje).
 - **Fonte nível 1:** sem mudança.
-- **Escudo:** 1 carga, não expira (dura entre waves), some na morte/nova run.
+- **Escudo:** 1 carga, dura 8s (`FOUNTAIN_SHIELD_DURATION`, pedido do Rafa 2026-12-02: a fonte estava forte demais) e também some no fim da wave — expirar não conta como bloqueio (sem dano, sem "BLOQUEADO"); some na morte/nova run. Fora da wave a fonte carregada não dá escudo, guarda a carga pra próxima wave.
   Anula **por inteiro a próxima instância de dano**, de qualquer tamanho e fonte —
   inclui ticks (fumaça da Dark Ball, espinhos da Duskrose, veneno de inseto). (Escolha A do Rafa.)
 - **Ordem no dano:** godmode / Escudo de Água / escondido no Verde / i-frames / esquiva vêm antes;
