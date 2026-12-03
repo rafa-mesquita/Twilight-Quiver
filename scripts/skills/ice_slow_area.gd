@@ -16,7 +16,6 @@ extends Area2D
 # (5 tiles em +), só que 2× maior. Colisão usa RectangleShape2D pra cada tile
 # → área de slow MATCH exato com o visual (sem círculo grande estourando nos
 # diagonais).
-const TILE_TEXTURE: Texture2D = preload("res://assets/enemies/mage/ice mage slow area.png")
 const TILE_SIZE: float = 16.0
 const TILE_OFFSETS: Array[Vector2] = [
 	Vector2(0, -32),
@@ -53,26 +52,13 @@ func _ready() -> void:
 	# Pega quem já está dentro do raio no momento do spawn (overlap inicial).
 	for body in get_overlapping_bodies():
 		_on_body_entered(body)
-	# Fade out nos últimos `fade_duration` segundos.
-	var tw := create_tween()
-	tw.tween_interval(maxf(lifetime - fade_duration, 0.0))
-	tw.tween_property(self, "modulate:a", 0.0, fade_duration)
 
 
 func _build_visual_tiles() -> void:
-	# Spawna múltiplos Sprite2D 16×16 (sem scale — escala 1.0) na cobertura
-	# diamante. z_index = -1 absoluto (mesmo bucket do Ground TileMap em
-	# main.tscn) — renderiza em cima do chão (porque é adicionado depois no
-	# tree) e SEMPRE atrás de props/walls/entities (que ficam em z=0 default).
-	for off in TILE_OFFSETS:
-		var s := Sprite2D.new()
-		s.texture = TILE_TEXTURE
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		s.modulate = Color(1, 1, 1, 0.6)
-		s.position = off
-		s.z_index = -1
-		s.z_as_relative = false
-		add_child(s)
+	# Geada animada (FrostFloorFx): nasce do centro pra fora, cintila e derrete
+	# das pontas pro centro nos últimos `fade_duration` segundos. Tiles no z −1
+	# absoluto (bucket do Ground) — por cima do chão, atrás de props/entities.
+	add_child(FrostFloorFx.create(TILE_OFFSETS, lifetime, fade_duration, 0.6))
 
 
 func _build_collision_tiles() -> void:

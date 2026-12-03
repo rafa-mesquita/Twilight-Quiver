@@ -59,11 +59,14 @@ func _on_body_entered(body: Node) -> void:
 	# Ignora qualquer coisa que não seja o player (inimigos, aliados, estruturas).
 	if not body.is_in_group("player"):
 		return
+	var hp_before: float = float(body.get("hp")) if "hp" in body else 0.0
 	if body.has_method("take_damage"):
 		body.take_damage(damage * damage_mult, source_id)
 	# Som de impacto no ponto do hit — soma ao damage_audio do próprio player
-	# pra ficar bem claro que o golpe conectou.
-	_play_hit_sound()
+	# pra ficar bem claro que o golpe conectou. Golpe bloqueado (escudo de água,
+	# esquiva, escudo da Fonte, i-frames) fica sem som, senão parece que entrou.
+	if not ("hp" in body) or float(body.get("hp")) < hp_before:
+		_play_hit_sound()
 	_die()
 
 

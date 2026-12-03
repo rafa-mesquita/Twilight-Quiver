@@ -17,7 +17,6 @@ const TICK_INTERVAL: float = 0.5
 # o body estiver dentro. Sai da área → slow expira em ~0.15s.
 const SLOW_REFRESH: float = 0.15
 
-const TILE_TEXTURE: Texture2D = preload("res://assets/enemies/mage/ice mage slow area.png")
 const TILE_SIZE: float = 16.0
 # Layout de tiles em diamante denso ~44 raio (cobre o circulo da damage zone).
 const TILE_OFFSETS: Array[Vector2] = [
@@ -46,23 +45,12 @@ func _ready() -> void:
 	_capture_initial_overlaps.call_deferred()
 	# Tick imediato no spawn (sem esperar 0.5s pro primeiro hit).
 	_tick_accum = TICK_INTERVAL
-	# Fade out nos últimos `fade_duration` segundos.
-	var tw := create_tween()
-	tw.tween_interval(maxf(duration - fade_duration, 0.0))
-	tw.tween_property(self, "modulate:a", 0.0, fade_duration)
 
 
 func _build_visual_tiles() -> void:
-	# z_index = -1 absoluto pra ficar atrás de inimigos/player.
-	for off in TILE_OFFSETS:
-		var s := Sprite2D.new()
-		s.texture = TILE_TEXTURE
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		s.modulate = Color(1, 1, 1, 0.55)
-		s.position = off
-		s.z_index = -1
-		s.z_as_relative = false
-		add_child(s)
+	# Geada animada (FrostFloorFx), igual à área do L2: nasce do centro, cintila
+	# e derrete das pontas nos últimos `fade_duration` segundos.
+	add_child(FrostFloorFx.create(TILE_OFFSETS, duration, fade_duration, 0.55))
 
 
 func _build_collision_shape() -> void:

@@ -886,6 +886,9 @@ func apply_stun(duration: float) -> void:
 	# Imune a stun durante o teleporte da Fenda / i-frames (atravessa vinhas etc).
 	if _fenda_teleporting or _iframes_remaining > 0.0:
 		return
+	# Escudo de Água (L3 da Maré): vinhas/espinhos não prendem enquanto ativo.
+	if _tide_shield_active_remaining > 0.0:
+		return
 	# Golpe bloqueado pelo escudo da Fonte neste frame: o stun dele também.
 	if _fountain_shield_blocked_this_frame():
 		return
