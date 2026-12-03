@@ -1817,8 +1817,13 @@ func _apply_chain_first_target_bonus(target: Node) -> void:
 	if "hp" in target and float(target.hp) <= 0.0:
 		return
 	# Diamante (L2+): a estática atordoa (trava de 1,5s por alvo no player).
+	# Chuva: no máx. 1 atordoamento da estática por chuva (rain_ctx). Só consome o
+	# ctx quando o stun acontece de fato (alvo em trava não gasta o da chuva).
 	var p_stun := get_tree().get_first_node_in_group("player")
-	if p_stun != null and p_stun.has_method("try_chain_static_stun") and p_stun.try_chain_static_stun(target):
+	var rain_static_ok: bool = not is_rain or (rain_ctx != null and not rain_ctx.static_stun_used)
+	if rain_static_ok and p_stun != null and p_stun.has_method("try_chain_static_stun") and p_stun.try_chain_static_stun(target):
+		if is_rain:
+			rain_ctx.try_static_stun()
 		_apply_stone_stun(target, p_stun.CHAIN_DIAMOND_STUN)
 	target.take_damage(CHAIN_FIRST_TARGET_BONUS)
 	_notify_player_dmg_kill(CHAIN_FIRST_TARGET_BONUS, "chain_lightning", true, target)

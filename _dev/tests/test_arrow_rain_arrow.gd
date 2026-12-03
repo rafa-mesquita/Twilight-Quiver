@@ -132,6 +132,7 @@ func _initialize() -> void:
 	await t_ice()
 	await t_curse()
 	await t_chain()
+	await t_chain_diamond_static()
 	await t_chain_shielded()
 	await t_stone()
 	await t_tide()
@@ -147,6 +148,8 @@ func t_ctx() -> void:
 	check(ctx.try_chain() and not ctx.try_chain(), "ctx: try_chain só true na 1ª")
 	check(ctx.try_stun() and not ctx.try_stun(), "ctx: try_stun só true na 1ª")
 	check(ctx.chain_used and ctx.stun_used, "ctx: flags marcadas")
+	check(not ctx.static_stun_used, "ctx: estática separada do stun da Pedra")
+	check(ctx.try_static_stun() and not ctx.try_static_stun(), "ctx: try_static_stun só true na 1ª")
 
 
 func t_basic() -> void:
@@ -370,6 +373,50 @@ func t_chain() -> void:
 	reset_player()
 	await _chain_case(true)
 	await _chain_case(false)
+	reset_player()
+
+
+# Diamante da Cadeia (L2+): a estática do 1º alvo atordoa — no máx. 1× por chuva
+# (ctx.static_stun_used), separado do stun da Pedra. Alvos longe um do outro (sem
+# salto) e longe do player (fora do auto-raio).
+func t_chain_diamond_static() -> void:
+	reset_player()
+	clear_world()
+	p.chain_lightning_level = 2
+	p._diamond_upgrade_id = "chain_lightning"
+	check(p.chain_diamond_active(), "Diamante da Cadeia ativo")
+	var e1 := mk_enemy(Vector2(700, 500))
+	var e2 := mk_enemy(Vector2(1000, 500))
+	var ctx := ArrowRainCtx.new()
+	p._spawn_rain_arrow(e1.global_position, 0.5, ctx)
+	p._spawn_rain_arrow(e2.global_position, 0.5, ctx)
+	await wait_land()
+	check(e1.hits >= 1 and e2.hits >= 1, "Estática: as duas flechas acertam")
+	check((e1.stunned > 0) != (e2.stunned > 0), "Estática: mesmo ctx → só 1 atordoamento (e1=%d e2=%d)" % [e1.stunned, e2.stunned])
+	check(ctx.static_stun_used, "Estática: ctx.static_stun_used marcado")
+	check(not ctx.stun_used, "Estática: não usa o stun da Pedra (stun_used)")
+	# Ctx diferentes (2 chuvas, ex.: diamante da chuva): cada uma pode atordoar.
+	clear_world()
+	var f1 := mk_enemy(Vector2(700, 500))
+	var f2 := mk_enemy(Vector2(1000, 500))
+	var c1 := ArrowRainCtx.new()
+	var c2 := ArrowRainCtx.new()
+	p._spawn_rain_arrow(f1.global_position, 0.5, c1)
+	p._spawn_rain_arrow(f2.global_position, 0.5, c2)
+	await wait_land()
+	check(f1.stunned > 0 and f2.stunned > 0, "Estática: ctx diferentes → cada um atordoa (f1=%d f2=%d)" % [f1.stunned, f2.stunned])
+	# Alvo em trava (já atordoado pela estática há pouco) não gasta o ctx da chuva.
+	clear_world()
+	var locked := mk_enemy(Vector2(700, 500))
+	var fresh := mk_enemy(Vector2(1000, 500))
+	locked.set_meta(&"chain_stun_until", Time.get_ticks_msec() + 100000)
+	var c3 := ArrowRainCtx.new()
+	p._spawn_rain_arrow(locked.global_position, 0.5, c3)
+	await wait_land()
+	check(locked.stunned == 0 and not c3.static_stun_used, "Estática: alvo em trava não consome o ctx")
+	p._spawn_rain_arrow(fresh.global_position, 0.5, c3)
+	await wait_land()
+	check(fresh.stunned > 0, "Estática: próximo alvo da mesma chuva ainda pode atordoar")
 	reset_player()
 
 

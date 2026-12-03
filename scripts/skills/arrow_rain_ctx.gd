@@ -9,6 +9,8 @@ extends RefCounted
 
 var chain_used: bool = false
 var stun_used: bool = false
+# Atordoamento da estática do Diamante da Cadeia (separado do stun da Pedra).
+var static_stun_used: bool = false
 
 
 # true só na 1ª chamada: esta flecha leva a cadeia da chuva.
@@ -24,4 +26,13 @@ func try_stun() -> bool:
 	if stun_used:
 		return false
 	stun_used = true
+	return true
+
+
+# true só na 1ª chamada: esta flecha leva o atordoamento da estática (Diamante da
+# Cadeia) da chuva.
+func try_static_stun() -> bool:
+	if static_stun_used:
+		return false
+	static_stun_used = true
 	return true
