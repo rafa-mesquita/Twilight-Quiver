@@ -32,8 +32,9 @@ var chain_count: int = 0
 var chain_dmg_pct: float = 0.0
 # Gate: cada flecha só proca cadeia UMA vez. Sem isso, perfuração multiplicava
 # (4 piercings × 4 flechas × N alvos no raio = explosão de hits absurda no
-# late game). Ricochete clona a flecha em nova instância (com flag zerada),
-# então cada bounce mantém a possibilidade de procar uma vez.
+# late game). Ricochete: cada quique conta como flecha nova — o clone do split
+# nasce zerado e a flecha principal zera este gate (e o do bônus do 1º alvo) em
+# _perform_ricochet.
 var _chain_proc_used: bool = false
 # Bônus fixo de raio no 1º alvo da flecha (Cadeia de Raios), uma vez por flecha.
 var _chain_first_bonus_used: bool = false
@@ -84,6 +85,22 @@ var ricochet_splits_remaining: int = 0  # de quantos ricochetes ainda divide em 
 const RICOCHET_RADIUS: float = 220.0
 const RICOCHET_PUSH: float = 12.0  # empurra a flecha pra fora do alvo após ricochete
 const RICOCHET_DAMAGE_FALLOFF: float = 0.80  # cada ricochete corta 20% do dano
+# O que o clone do split herda da flecha original: todo elemental (flag +
+# parâmetros) + velocidade/alcance (Maré é lenta, Pedra é lenta). Upgrade
+# elemental novo precisa entrar aqui, senão o 2º galho do ricochete sai sem ele.
+const RICOCHET_CLONE_PROPS: Array[StringName] = [
+	&"speed", &"lifetime",
+	&"is_chain", &"chain_count", &"chain_dmg_pct", &"chain_bonus_chance",
+	&"is_fire", &"burn_dps", &"burn_duration", &"burn_final_bonus", &"burn_max_stacks",
+	&"fire_trail_enabled", &"fire_trail_dps", &"fire_trail_scale",
+	&"is_curse", &"curse_dps", &"curse_duration", &"curse_slow_factor",
+	&"is_ice", &"freeze_duration", &"freeze_dps",
+	&"ice_area_enabled", &"ice_area_slow_factor", &"ice_area_lifetime",
+	&"is_tide", &"tide_radius", &"tide_debuff_duration", &"tide_debuff_max_stacks",
+	&"tide_per_stack", &"tide_splash_damage",
+	&"is_stone", &"stone_aoe_radius", &"stone_aoe_knockback", &"stone_stun_duration",
+	&"stone_size_scale",
+]
 # Graviton: setado pelo player quando o counter procca (a cada 3 ataques no L1,
 # a cada 2 no L2+). Ao bater em enemy/objeto, spawna um GravitonPulse no ponto
 # de impacto. Combina com perfuração: pulso é gerado em CADA objeto atravessado
@@ -1643,6 +1660,12 @@ func _perform_ricochet(hit_target: Node = null) -> bool:
 	ricochet_hops_remaining = new_hops
 	ricochet_splits_remaining = new_splits
 	_ricochet_hops_used += 1
+	# Cada quique conta como flecha nova (igual o clone do split, que nasce zerado):
+	# o próximo alvo ganha o efeito do raio do 1º alvo (estática + dano bônus) e pode
+	# tentar a cadeia. Sem isso só o 1º acerto da flecha principal tinha o raio. A
+	# cadeia continua limitada a 1 por ataque pelo token do player.
+	_chain_first_bonus_used = false
+	_chain_proc_used = false
 	var is_last_hop: bool = new_hops <= 0
 	if new_dir.length() < 0.01:
 		return false
@@ -1751,38 +1774,23 @@ func _spawn_ricochet_clone(target: Node2D, hops: int, splits: int) -> void:
 		clone.play_shoot_sound = false
 	if "damage" in clone:
 		clone.damage = damage
-	if "is_fire" in clone:
-		clone.is_fire = is_fire
-		clone.burn_dps = burn_dps
-		clone.burn_duration = burn_duration
-	if "is_curse" in clone:
-		clone.is_curse = is_curse
-		clone.curse_dps = curse_dps
-		clone.curse_duration = curse_duration
-		clone.curse_slow_factor = curse_slow_factor
-	if "is_tide" in clone:
-		clone.is_tide = is_tide
-		clone.tide_radius = tide_radius
-		clone.tide_debuff_duration = tide_debuff_duration
-		clone.tide_debuff_max_stacks = tide_debuff_max_stacks
-		clone.tide_per_stack = tide_per_stack
-	if "chain_count" in clone:
-		clone.chain_count = chain_count
-		clone.chain_dmg_pct = chain_dmg_pct
-		clone.chain_bonus_chance = chain_bonus_chance
+	# Elementais (flags + parâmetros, a mesma lista que o player carimba no disparo).
+	for prop in RICOCHET_CLONE_PROPS:
+		if prop in clone:
+			clone.set(prop, get(prop))
 	if "is_stone" in clone:
 		# Bounce também é pedra: explode em cada quique. Referência do AoE = dano
 		# do clone (clone.damage já leva o falloff de -20%/quique do ricochete).
-		clone.is_stone = is_stone
+		clone.stone_aoe_damage = clone.damage
 		if is_stone:
 			# Quique-clone com range CURTO fixo (mesmo do quique da flecha
 			# principal), fresco a partir do ponto do quique.
-			clone.speed = speed
 			clone.lifetime = STONE_RICOCHET_LIFETIME
-		clone.stone_aoe_radius = stone_aoe_radius
-		clone.stone_aoe_damage = clone.damage
-		clone.stone_aoe_knockback = stone_aoe_knockback
-		clone.stone_stun_duration = stone_stun_duration
+	# Não re-acerta quem esta flecha já acertou: o clone nasce EM CIMA do inimigo
+	# do quique e, com a lista vazia, batia nele de novo e o 2º galho do split
+	# nunca chegava no alvo dele.
+	if "_hit_bodies" in clone:
+		clone._hit_bodies = _hit_bodies.duplicate()
 	if "is_ricochet" in clone:
 		clone.is_ricochet = true
 		clone.ricochet_hops_remaining = hops
@@ -1799,12 +1807,16 @@ func _spawn_ricochet_clone(target: Node2D, hops: int, splits: int) -> void:
 		clone.telemetry_source_id_extra = telemetry_source_id_extra
 	if "is_primary_arrow" in clone:
 		clone.is_primary_arrow = is_primary_arrow
-	_get_world().add_child(clone)
+	var d: Vector2 = (target.global_position - global_position).normalized()
+	if d.length() < 0.01:
+		d = direction
+	if "direction" in clone:
+		clone.direction = d
+	# Deferred: o quique roda dentro do callback de colisão (body_entered), e
+	# adicionar uma Area2D ali dá "Can't change this state while flushing queries".
+	_get_world().add_child.call_deferred(clone)
 	if clone.has_method("set_direction"):
-		var d: Vector2 = (target.global_position - global_position).normalized()
-		if d.length() < 0.01:
-			d = direction
-		clone.set_direction(d)
+		clone.set_direction.call_deferred(d)
 
 
 func _apply_chain_first_target_bonus(target: Node) -> void:
