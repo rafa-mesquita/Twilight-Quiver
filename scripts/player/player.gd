@@ -127,6 +127,9 @@ const ARROW_RAIN_SPREAD_TIME: float = 0.4
 const ARROW_RAIN_FALL_TIME: float = 0.25  # = arrow.gd RAIN_FALL_TIME (antecipação do inimigo andando)
 const ARROW_RAIN_DIAMOND_DELAY: float = 0.35
 const ARROW_RAIN_DIAMOND_RADIUS_MULT: float = 1.2
+const ARROW_SCRIPT: GDScript = preload("res://scripts/skills/arrow.gd")  # sons de disparo por elemental
+const ARROW_RAIN_SOUND_LENGTH: float = 0.45  # só o "woosh" do disparo
+const ARROW_RAIN_SOUND_FADE: float = 0.12
 const ARROW_RAIN_SOUND: AudioStream = preload("res://audios/effects/player arrow/ES_Weapons, Arrow, Impact, Wood Hit, Woosh, Rattle - Epidemic Sound.mp3")
 var chain_lightning_level: int = 0  # capa em 4 (níveis 1-4)
 var move_speed_level: int = 0
@@ -6251,15 +6254,26 @@ func _run_arrow_rain(center: Vector2, allow_second: bool) -> void:
 func _play_arrow_rain_sound() -> void:
 	var snd := AudioStreamPlayer.new()
 	snd.bus = &"SFX"
-	snd.stream = ARROW_RAIN_SOUND
+	snd.set_meta(&"arrow_rain_sfx", true)
 	snd.volume_db = -14.0
+	# Som do disparo segue o elemental, igual ao tiro normal (arrow.gd):
+	# Maré = água, Pedra = pedra (pulando o atraso inicial do mp3), resto = flecha.
+	var offset: float = 0.0
+	if tide_arrow_level > 0:
+		snd.stream = ARROW_SCRIPT.TIDE_SHOOT_SOUND
+	elif stone_arrow_level > 0:
+		snd.stream = ARROW_SCRIPT.STONE_SHOOT_SOUND
+		offset = ARROW_SCRIPT.STONE_SHOOT_SOUND_OFFSET
+	else:
+		snd.stream = ARROW_RAIN_SOUND
 	_get_world().add_child(snd)
-	snd.play()
-	var ref: AudioStreamPlayer = snd
-	snd.finished.connect(func() -> void:
-		if is_instance_valid(ref):
-			ref.queue_free()
-	)
+	snd.play(offset)
+	# Os arquivos são longos (o de flecha tem 7,5 s): no tiro ele é cortado quando
+	# a flecha some; aqui toca solto, então corta no início com fade curto.
+	var tw := snd.create_tween()
+	tw.tween_interval(ARROW_RAIN_SOUND_LENGTH)
+	tw.tween_property(snd, "volume_db", -60.0, ARROW_RAIN_SOUND_FADE)
+	tw.tween_callback(snd.queue_free)
 
 
 func reset_arrow_rain_counter() -> void:
