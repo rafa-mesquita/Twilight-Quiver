@@ -1391,7 +1391,7 @@ func _joker_has_any_target(player: Node) -> bool:
 	return false
 
 
-func _get_upgrade_descs_array(id: String) -> Array:
+static func _get_upgrade_descs_array(id: String) -> Array:
 	match id:
 		"hp": return HP_DESCS
 		"armor": return ARMOR_DESCS
@@ -1430,7 +1430,7 @@ func _get_upgrade_descs_array(id: String) -> Array:
 	return []
 
 
-func _get_upgrade_desc(id: String, target_level: int) -> String:
+static func _get_upgrade_desc(id: String, target_level: int) -> String:
 	var arr: Array = _get_upgrade_descs_array(id)
 	if arr.is_empty():
 		return ""
@@ -4240,7 +4240,7 @@ func _ensure_augment_tooltip() -> void:
 
 # Título (translation key) por upgrade id. Reusa as mesmas keys que os cards
 # da loja usam pra TitleLabel.
-func _augment_title_for(id: String) -> String:
+static func _augment_title_for(id: String) -> String:
 	match id:
 		"hp": return "SHOP_HP_TITLE"
 		"armor": return "SHOP_UPG_ARMOR"

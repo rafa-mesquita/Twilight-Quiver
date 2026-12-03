@@ -655,3 +655,66 @@ SHOP_DIAMANTE_DESC_LIFE_STEAL,💎 +30% de cura; puxa corações no L3 e coraç�
 SHOP_DIAMANTE_DESC_GOLD_MAGNET,💎 puxa moedas no L3 e +1% de drop por nível,💎 pulls coins from L3 and +1% drop per level,💎 atrae monedas desde L3 y +1% de drop por nivel,💎 attire les pièces dès le N3 et +1% de butin par niveau
 SHOP_DIAMANTE_BUFF_THIS_RUN,💎 Upgrade do diamante: %s,💎 Diamond upgrade: %s,💎 Upgrade del diamante: %s,💎 Amélioration du diamant : %s
 SHOP_DIAMANTE_NO_BUFF,💎 Nenhum upgrade sorteado nesta run,💎 No upgrade rolled this run,💎 Ningún upgrade sorteado esta run,💎 Aucune amélioration tirée cette run
+DEV_TITLE,MODO DEV,DEV MODE,MODO DEV,MODE DEV
+DEV_HIDE_HINT,F1 esconde,F1 hides,F1 oculta,F1 masque
+DEV_TAB_BUILD,Build,Build,Build,Build
+DEV_TAB_ENEMIES,Inimigos,Enemies,Enemigos,Ennemis
+DEV_TAB_WAVES,Waves,Waves,Oleadas,Vagues
+DEV_TAB_WORLD,Mundo,World,Mundo,Monde
+DEV_TAB_ADVANCED,⚙ Avançado,⚙ Advanced,⚙ Avanzado,⚙ Avancé
+DEV_SEARCH_PLACEHOLDER,"Buscar upgrade, aliado ou estrutura…","Search upgrade, ally or structure…","Buscar mejora, aliado o estructura…","Chercher amélioration, allié ou structure…"
+DEV_FILTER_ALL,Todos,All,Todos,Tous
+DEV_GROUP_STATUS,Status,Status,Estado,Statut
+DEV_GROUP_OTHER,Outros,Other,Otros,Autres
+DEV_GROUP_ALLIES,Aliados,Allies,Aliados,Alliés
+DEV_GROUP_STRUCTURES,Estruturas,Structures,Estructuras,Structures
+DEV_ONE_PER_RUN,só 1 por run,only 1 per run,solo 1 por partida,1 seul par partie
+DEV_LOCK_EXCLUSIVE,Só 1 por run: você já tem %s. Clique pra trocar.,Only 1 per run: you already have %s. Click to swap.,Solo 1 por partida: ya tienes %s. Haz clic para cambiar.,1 seul par partie : vous avez déjà %s. Cliquez pour échanger.
+DEV_LOCK_PET_CAP,Limite de aliados: %d. Clique pra trocar.,Ally limit: %d. Click to swap.,Límite de aliados: %d. Haz clic para cambiar.,Limite d'alliés : %d. Cliquez pour échanger.
+DEV_LEVEL_DOWN_HINT,Clicar no nível atual ou num menor reinicia a run.,Clicking the current or a lower level restarts the run.,Hacer clic en el nivel actual o en uno menor reinicia la partida.,Cliquer sur le niveau actuel ou un niveau inférieur relance la partie.
+DEV_STRUCT_NO_DOWN,Estruturas não baixam de nível.,Structures can't be downgraded.,Las estructuras no bajan de nivel.,Les structures ne peuvent pas perdre de niveau.
+DEV_FIRE_TRAIL,Rastro:,Trail:,Rastro:,Traînée :
+DEV_FIRE_TRAIL_PLAYER,player,player,jugador,joueur
+DEV_FIRE_TRAIL_ARROW,flecha,arrow,flecha,flèche
+DEV_BUILD_EMPTY,Build vazia,Empty build,Build vacía,Build vide
+DEV_Z_HINT,Z repete o último,Z repeats the last one,Z repite el último,Z répète le dernier
+DEV_RESET_BUILD,Zerar build,Reset build,Reiniciar build,Réinitialiser la build
+DEV_QTY,Quantos:,How many:,Cuántos:,Combien :
+DEV_ENEMY_MONKEY,Macaco,Monkey,Mono,Singe
+DEV_ENEMY_MAGE,Mago,Mage,Mago,Mage
+DEV_ENEMY_SUMMONER_MAGE,Mago invocador,Summoner mage,Mago invocador,Mage invocateur
+DEV_ENEMY_STONE_CUBE,Cubo de pedra,Stone cube,Cubo de piedra,Cube de pierre
+DEV_ENEMY_FIRE_MAGE,Mago de fogo,Fire mage,Mago de fuego,Mage de feu
+DEV_ENEMY_ICE_MAGE,Mago de gelo,Ice mage,Mago de hielo,Mage de glace
+DEV_ENEMY_ELECTRIC_MAGE,Mago elétrico,Electric mage,Mago eléctrico,Mage électrique
+DEV_ENEMY_DARK_BALL,Dark Ball,Dark Ball,Dark Ball,Dark Ball
+DEV_ENEMY_INSECT,Inseto,Insect,Insecto,Insecte
+DEV_CLEAR_ENEMIES,Limpar inimigos,Clear enemies,Limpiar enemigos,Effacer les ennemis
+DEV_GO_TO_WAVE,Ir pra wave,Go to wave,Ir a la oleada,Aller à la vague
+DEV_GO,▶ Ir,▶ Go,▶ Ir,▶ Aller
+DEV_SHORTCUTS,Atalhos,Shortcuts,Atajos,Raccourcis
+DEV_WAVE_1,Wave 1,Wave 1,Oleada 1,Vague 1
+DEV_BOSS_N,Boss %d,Boss %d,Jefe %d,Boss %d
+DEV_FINISH_WAVE,⏭ Encerrar wave (vai pra loja),⏭ End wave (goes to shop),⏭ Terminar oleada (va a la tienda),⏭ Terminer la vague (va à la boutique)
+DEV_GODMODE,Vida infinita,Infinite health,Vida infinita,Vie infinie
+DEV_CLOCK_100,Relógio 100%,Clock 100%,Reloj 100%,Horloge 100%
+DEV_ADD_GOLD,+50 ouro,+50 gold,+50 oro,+50 or
+DEV_HEAL,Curar,Heal,Curar,Soigner
+DEV_SHOP,Loja,Shop,Tienda,Boutique
+DEV_SHOP_OPEN,Abrir,Open,Abrir,Ouvrir
+DEV_SHOP_JOKER,c/ Coringa,w/ Joker,con Comodín,avec Joker
+DEV_SHOP_ROULETTE,c/ Roleta,w/ Roulette,con Ruleta,avec Roulette
+DEV_SHOP_STRUCTURES,c/ Estruturas,w/ Structures,con Estructuras,avec Structures
+DEV_SHOP_FREE_STRUCT,Estrutura grátis (wave 7),Free structure (wave 7),Estructura gratis (oleada 7),Structure gratuite (vague 7)
+DEV_TIME_OF_DAY,Hora do dia,Time of day,Hora del día,Heure du jour
+DEV_DAY_AFTERNOON,Tarde,Afternoon,Tarde,Après-midi
+DEV_DAY_SUNSET,Pôr do sol,Sunset,Atardecer,Coucher de soleil
+DEV_DAY_DUSK,Crepúsculo,Dusk,Crepúsculo,Crépuscule
+DEV_STRUCT_CALENDAR,Lojas com estrutura nas waves %s… · grátis na %d,Shops with structures on waves %s… · free on %d,Tiendas con estructura en las oleadas %s… · gratis en la %d,Boutiques avec structure aux vagues %s… · gratuite à la %d
+DEV_IGNORE_RULES,Ignorar regras da loja,Ignore shop rules,Ignorar reglas de la tienda,Ignorer les règles de la boutique
+DEV_RESPAWN,Renascer com a build,Respawn with build,Reaparecer con la build,Réapparaître avec la build
+DEV_PARTY,Festa,Party,Fiesta,Fête
+DEV_FLUSH_TELEMETRY,Enviar telemetria,Send telemetry,Enviar telemetría,Envoyer la télémétrie
+DEV_EQUIP_DIAMOND,Equipar Diamante,Equip Diamond,Equipar Diamante,Équiper le Diamant
+DEV_DIAMOND_TARGET,Diamante: %s,Diamond: %s,Diamante: %s,Diamant : %s
+DEV_BACK_TO_MENU,Voltar ao menu,Back to menu,Volver al menú,Retour au menu

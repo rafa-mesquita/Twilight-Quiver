@@ -45,10 +45,8 @@ func _initialize() -> void:
 	_ids_have(hud._BUILD_UPGRADE_IDS, "hud._BUILD_UPGRADE_IDS")
 	_ids_have(hud._DEV_RESPAWN_UPGRADE_IDS, "hud._DEV_RESPAWN_UPGRADE_IDS")
 	_ids_have(dev._ALL_UPGRADE_IDS, "dev_panel._ALL_UPGRADE_IDS")
-	var btn_ids: Array = []
-	for b in dev.UPGRADE_BTNS:
-		btn_ids.append(b["id"])
-	_ids_have(btn_ids, "dev_panel.UPGRADE_BTNS")
+	var btn_ids: Array = load("res://scripts/ui/dev/dev_catalog.gd").upgrade_ids()
+	_ids_have(btn_ids, "DevCatalog.upgrade_ids()")
 	check(dmg.SOURCE_LABELS.has("repulsor"), "damage_panel.SOURCE_LABELS tem repulsor")
 	_ids_have(sk._UPGRADE_IDS, "skin_loadout._UPGRADE_IDS")
 	_ids_have(pl.DIAMOND_ELIGIBLE, "player.DIAMOND_ELIGIBLE")
@@ -80,9 +78,11 @@ func _initialize() -> void:
 					ok = false
 		check(ok, "CSV key %s com 4 colunas" % k)
 
-	var dp: Node = load("res://scenes/ui/dev_panel.tscn").instantiate()
-	check(dp.find_child("UpgRepulsorBtn", true, false) != null, "dev_panel.tscn tem UpgRepulsorBtn")
-	dp.free()
+	var tab = load("res://scripts/ui/dev/dev_build_tab.gd").new()
+	root.add_child(tab)
+	tab.refresh({}, {}, "", func(_i, _l): return null)
+	check(tab.row("repulsor") != null, "DevBuildTab tem linha repulsor")
+	tab.free()
 
 	print("FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
