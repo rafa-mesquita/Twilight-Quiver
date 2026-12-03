@@ -8,6 +8,7 @@ var world: Node2D
 var p: Node2D
 var casts: int = 0
 var spawned: Array = []
+var spawn_pos: Dictionary = {}
 
 
 func check(cond: bool, msg: String) -> void:
@@ -21,6 +22,8 @@ func check(cond: bool, msg: String) -> void:
 func _on_world_child(n: Node) -> void:
 	if "is_rain" in n and n.is_rain:
 		spawned.append(n)
+		# Posição de nascimento: depois de cair a flecha recua `stick_pullback` px (visual), então a checagem de raio usa esta.
+		spawn_pos[n] = (n as Node2D).global_position
 
 
 func _on_cast(_c: Vector2) -> void:
@@ -41,6 +44,7 @@ func clear_world() -> void:
 			continue
 		c.free()
 	spawned.clear()
+	spawn_pos.clear()
 
 
 func live() -> Array:
@@ -80,6 +84,15 @@ func _initialize() -> void:
 	check(pts.all(func(v): return v.distance_to(c) <= 45.001), "com inimigos: todos dentro do raio")
 	clear_world()
 
+	# Estresse: 2000 sorteios, nenhum ponto fora do raio (L1 e L4, com e sem inimigos)
+	var bad: int = 0
+	for r in [45.0, 54.0, 60.0]:
+		for k in 500:
+			for v in p._arrow_rain_points(c, r, 9):
+				if v.distance_to(c) > r + 0.001:
+					bad += 1
+	check(bad == 0, "estresse: 0 pontos fora do raio (%d)" % bad)
+
 	# Centro limitado
 	var cc: Vector2 = p._clamp_rain_center(Vector2(1000, 0))
 	check(cc.distance_to(p.global_position) <= 330.001 and cc.x > 329.0, "aim a 1000px: centro a 330px (%s)" % cc)
@@ -97,7 +110,7 @@ func _initialize() -> void:
 	await create_timer(0.45).timeout
 	await process_frame
 	check(spawned.size() == 5, "L1: 5 flechas ao fim do escalonamento (%d)" % spawned.size())
-	check(spawned.all(func(a): return a.global_position.distance_to(c) <= 45.001), "L1: todas dentro do raio 45")
+	check(spawned.all(func(a): return spawn_pos[a].distance_to(c) <= 45.001), "L1: todas dentro do raio 45")
 	var exp: float = base_dmg * p.arrow_damage_multiplier * 0.5 * p._mare_damage_factor() * p._cajado_arrow_factor()
 	check(spawned.all(func(a): return is_equal_approx(a.damage, exp)), "L1: dano 0.5")
 	var ctx1: Variant = spawned[0].rain_ctx
@@ -122,7 +135,7 @@ func _initialize() -> void:
 	p._cast_arrow_rain(c)
 	await create_timer(0.5).timeout
 	check(spawned.size() == 9, "L4: 9 flechas (%d)" % spawned.size())
-	check(spawned.all(func(a): return a.global_position.distance_to(c) <= 60.001), "L4: dentro do raio 60")
+	check(spawned.all(func(a): return spawn_pos[a].distance_to(c) <= 60.001), "L4: dentro do raio 60")
 	var exp4: float = base_dmg * p.arrow_damage_multiplier * 0.7 * p._mare_damage_factor() * p._cajado_arrow_factor()
 	check(spawned.all(func(a): return is_equal_approx(a.damage, exp4)), "L4: dano 0.7")
 	await create_timer(1.4).timeout
@@ -168,7 +181,7 @@ func _initialize() -> void:
 	for a in spawned:
 		cx[a.rain_ctx] = true
 	check(cx.size() == 2, "diamante: ctx próprio por chuva")
-	check(spawned.all(func(a): return a.global_position.distance_to(c) <= 54.001), "diamante: todas dentro de 54 do mesmo centro")
+	check(spawned.all(func(a): return spawn_pos[a].distance_to(c) <= 54.001), "diamante: todas dentro de 54 do mesmo centro")
 	check(first_batch <= 5 and first_batch >= 3, "diamante: 2ª chuva ainda não começou aos 0.3s (%d)" % first_batch)
 	p._diamond_upgrade_id = ""
 	await create_timer(1.4).timeout
