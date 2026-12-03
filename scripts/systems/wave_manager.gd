@@ -113,7 +113,10 @@ var stopped: bool = false
 var wave_config: Dictionary = {}  # {type_key: {"alive_target": int, "total": int}}
 var spawned_this_wave: Dictionary = {}  # {type_key: int}
 var total_to_spawn_this_wave: int = 0
-var last_progress_killed: int = -1  # cache pra evitar spam de update na HUD
+var last_progress_killed: int = -1  # cache pra evitar spam de update na HUD (remaining*100000+total)
+# Contador de mobs da HUD: cota não spawnada + grupo "enemy" (ver WaveProgress).
+const _WaveProgressScript = preload("res://scripts/systems/wave_progress.gd")
+var _wave_progress = _WaveProgressScript.new()
 var _coins_dropped_this_wave: int = 0  # tracker pro pity system de gold drops da wave 1
 var _player_gold_at_wave_start: int = 0  # snapshot pro pity computar gold real ganho na wave
 var _boss_died_this_wave: bool = false  # setado por notify_boss_died → atrasa o magnet/cleanup
@@ -391,6 +394,7 @@ func _start_next_wave() -> void:
 		spawned_this_wave[k] = 0
 	total_to_spawn_this_wave = _calc_total_to_spawn()
 	last_progress_killed = -1
+	_wave_progress.reset()
 	spawn_cooldown = 0.0
 	# Reseta contador de moedas dropadas — pity system da wave 1 garante mínimo no _finish_wave.
 	_coins_dropped_this_wave = 0
@@ -492,21 +496,28 @@ func _calc_total_to_spawn() -> int:
 	return t
 
 
+# Contador de mobs: manda pra HUD quantos faltam pra wave fechar e o total
+# (cresce com invocações). Antes era "spawnados da cota − vivos no grupo enemy",
+# que ia negativo com insetos/rosas/hordas de boss (barra andava pra trás).
 func _emit_progress() -> void:
-	var killed: int = _killed_count()
-	if killed == last_progress_killed:
+	var unspawned: int = _unspawned_quota()
+	var p: Dictionary = _wave_progress.observe(get_tree(), unspawned)
+	var remaining: int = int(p["remaining"])
+	var total: int = int(p["total"])
+	var key: int = (remaining * 100000 + total) * 2 + (1 if unspawned == 0 else 0)
+	if key == last_progress_killed:
 		return
-	last_progress_killed = killed
+	last_progress_killed = key
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud != null and hud.has_method("update_wave_progress"):
-		hud.update_wave_progress(killed, total_to_spawn_this_wave, wave_number)
+		hud.update_wave_progress(remaining, total, wave_number, unspawned == 0)
 
 
-func _killed_count() -> int:
-	var spawned_total: int = 0
+func _unspawned_quota() -> int:
+	var left: int = 0
 	for k: String in wave_config.keys():
-		spawned_total += int(spawned_this_wave.get(k, 0))
-	return spawned_total - _total_alive()
+		left += maxi(int(wave_config[k]["total"]) - int(spawned_this_wave.get(k, 0)), 0)
+	return left
 
 
 func _build_wave_config(num: int) -> Dictionary:

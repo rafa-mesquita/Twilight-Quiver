@@ -80,7 +80,9 @@ var _last_enemy_indicators: Array[Control] = []
 # Spritesheet do HUD: 9 frames de 45x145, mapeados pra cortes de progresso da wave.
 const HUD_FRAME_WIDTH: int = 45
 const HUD_FRAME_HEIGHT: int = 145
-const PROGRESS_THRESHOLDS: Array[int] = [0, 2, 20, 40, 50, 65, 75, 85, 100]
+# Contador de mobs (sangue + número de mobs restantes) desenhado sobre o HudFrame.
+const _WAVE_MOB_COUNTER_SCRIPT = preload("res://scripts/ui/wave_mob_counter.gd")
+var _mob_counter: Control = null
 # Player atrás da HUD: fica translúcido pra dar pra ver atrás.
 const HUD_TRANSPARENT_ALPHA: float = 0.4
 const HUD_OPAQUE_ALPHA: float = 1.0
@@ -1552,21 +1554,25 @@ func end_run_to_menu() -> void:
 	_quit_to_menu_with_save()
 
 
-func update_wave_progress(killed: int, total: int, wave_number: int) -> void:
+# remaining = mobs que faltam pra wave fechar (cota não nascida + vivos, com
+# invocações); total = tudo que entrou/vai entrar na wave (ver WaveProgress).
+# all_spawned = a cota inteira já nasceu (habilita o "finalzinho" e o esvaziar).
+# O HudFrame fica sempre no quadro 0 (tubo vazio); o sangue, o número no balão
+# e o "Raid N" são do WaveMobCounter.
+func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false) -> void:
 	if total <= 0:
 		hud_frame.visible = false
 		return
 	hud_frame.visible = true
-	var pct: int = int(round(float(killed) / float(total) * 100.0))
-	# Pega o maior frame cujo threshold <= pct.
-	var frame_idx: int = 0
-	for i in range(PROGRESS_THRESHOLDS.size()):
-		if PROGRESS_THRESHOLDS[i] <= pct:
-			frame_idx = i
-	var atlas := hud_frame.texture as AtlasTexture
-	if atlas != null:
-		atlas.region = Rect2(frame_idx * HUD_FRAME_WIDTH, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
-	wave_number_label.text = str(wave_number)
+	if _mob_counter == null:
+		_mob_counter = _WAVE_MOB_COUNTER_SCRIPT.new()
+		_mob_counter.name = "MobCounter"
+		hud_frame.add_child(_mob_counter)
+		_mob_counter.setup(wave_number_label)
+		var atlas := hud_frame.texture as AtlasTexture
+		if atlas != null:
+			atlas.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
+	_mob_counter.set_progress(remaining, total, all_spawned, wave_number)
 
 
 const KILLCAM_HOLD_DURATION: float = 2.0

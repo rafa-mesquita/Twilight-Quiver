@@ -1,0 +1,40 @@
+class_name WaveProgress
+extends RefCounted
+
+# Contabilidade do contador de mobs da wave (HUD).
+#
+# A wave só fecha quando a cota foi toda spawnada E o grupo "enemy" esvaziou
+# (wave_manager._process). Então o que FALTA é exatamente:
+#   remaining = cota ainda não spawnada + nós vivos no grupo "enemy"
+# Isso já cobre insetos do invocador, rosas da Duskrose e hordas do boss (entram
+# no grupo sem passar pela cota) e magos da Maldição (saem do grupo ao virar
+# aliado → não seguram mais a wave).
+#
+# O total da barra é "tudo que já entrou na wave + o que ainda vai nascer":
+#   total = cota não spawnada + inimigos distintos já vistos no grupo
+# Assim invocações aumentam o total em vez de fazer a barra andar pra trás
+# (bug antigo: killed = spawnados_da_cota − vivos ficava negativo).
+
+var _seen: Dictionary = {}  # instance_id -> true
+
+
+func reset() -> void:
+	_seen.clear()
+
+
+# unspawned: cota da wave que ainda não nasceu (>= 0).
+# Retorna {remaining, total, ratio} — ratio = fração já resolvida (0..1).
+func observe(tree: SceneTree, unspawned: int) -> Dictionary:
+	var alive: int = 0
+	for e in tree.get_nodes_in_group("enemy"):
+		if not is_instance_valid(e) or (e as Node).is_queued_for_deletion():
+			continue
+		alive += 1
+		_seen[e.get_instance_id()] = true
+	var pending: int = maxi(unspawned, 0)
+	var total: int = pending + _seen.size()
+	var remaining: int = pending + alive
+	var ratio: float = 0.0
+	if total > 0:
+		ratio = clampf(float(total - remaining) / float(total), 0.0, 1.0)
+	return {"remaining": remaining, "total": total, "ratio": ratio}
