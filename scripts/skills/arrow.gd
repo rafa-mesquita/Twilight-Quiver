@@ -412,6 +412,7 @@ func _rain_land() -> void:
 	if is_stone or is_tide:
 		_die()
 		return
+	stick_pullback = 0.0  # flecha da chuva: origem fica no chao (sem recuo)
 	_stick_in_place(RAIN_STICK_TIME)
 
 

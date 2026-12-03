@@ -124,6 +124,7 @@ const ARROW_RAIN_DMG: Array[float] = [0.5, 0.6, 0.6, 0.7]
 const ARROW_RAIN_RADIUS: Array[float] = [45.0, 45.0, 45.0, 60.0]
 const ARROW_RAIN_MAX_DIST: float = 330.0
 const ARROW_RAIN_SPREAD_TIME: float = 0.4
+const ARROW_RAIN_FALL_TIME: float = 0.25  # = arrow.gd RAIN_FALL_TIME (antecipação do inimigo andando)
 const ARROW_RAIN_DIAMOND_DELAY: float = 0.35
 const ARROW_RAIN_DIAMOND_RADIUS_MULT: float = 1.2
 const ARROW_RAIN_SOUND: AudioStream = preload("res://audios/effects/player arrow/ES_Weapons, Arrow, Impact, Wood Hit, Woosh, Rattle - Epidemic Sound.mp3")
@@ -6169,19 +6170,49 @@ func _arrow_rain_radius() -> float:
 # círculo (em rodízio), o resto uniforme no disco; ordem embaralhada.
 func _arrow_rain_points(center: Vector2, radius: float, count: int) -> Array[Vector2]:
 	var pts: Array[Vector2] = []
-	var targets: Array[Vector2] = []
+	for aim in _arrow_rain_aims(center, radius, count):
+		pts.append(aim["pt"])
+	return pts
+
+
+# Mesmo sorteio de _arrow_rain_points, mas cada mira guarda o inimigo mirado
+# ("enemy", null nos pontos aleatórios) pra resolver a posição só no spawn da flecha.
+func _arrow_rain_aims(center: Vector2, radius: float, count: int) -> Array[Dictionary]:
+	var aims: Array[Dictionary] = []
+	var targets: Array[Node2D] = []
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e is Node2D and is_instance_valid(e) and (e as Node2D).global_position.distance_to(center) <= radius:
-			targets.append((e as Node2D).global_position)
+			targets.append(e as Node2D)
 	if not targets.is_empty():
-		for i in int(count / 2):
-			pts.append(targets[i % targets.size()])
-	while pts.size() < count:
-		var ang: float = randf() * TAU
-		var d: float = radius * sqrt(randf())
-		pts.append(center + Vector2(cos(ang), sin(ang)) * d)
-	pts.shuffle()
-	return pts
+		for i in count / 2:
+			var t: Node2D = targets[i % targets.size()]
+			aims.append({"pt": t.global_position, "enemy": t})
+	while aims.size() < count:
+		aims.append({"pt": _random_point_in_disc(center, radius), "enemy": null})
+	aims.shuffle()
+	return aims
+
+
+func _random_point_in_disc(center: Vector2, radius: float) -> Vector2:
+	var ang: float = randf() * TAU
+	var d: float = radius * sqrt(randf())
+	return center + Vector2(cos(ang), sin(ang)) * d
+
+
+# Posição de pouso no instante do spawn: inimigo mirado onde está agora (+ antecipação
+# velocity * ARROW_RAIN_FALL_TIME), limitada ao círculo. Liberado/morto: ponto original.
+func _resolve_rain_aim(aim: Dictionary, center: Vector2, radius: float) -> Vector2:
+	var e: Variant = aim["enemy"]
+	if e == null or not is_instance_valid(e) or (e as Node).is_queued_for_deletion():
+		return aim["pt"]
+	var pos: Vector2 = (e as Node2D).global_position
+	if "velocity" in e and e.velocity is Vector2:
+		pos += (e.velocity as Vector2) * ARROW_RAIN_FALL_TIME
+	var off: Vector2 = pos - center
+	if off.length() > radius:
+		pos = center + off.normalized() * radius
+	return pos
+
 
 
 func _cast_arrow_rain(center: Vector2) -> void:
@@ -6196,17 +6227,18 @@ func _run_arrow_rain(center: Vector2, allow_second: bool) -> void:
 	var count: int = ARROW_RAIN_COUNT[lv - 1]
 	var dmg: float = ARROW_RAIN_DMG[lv - 1]
 	var ctx := ArrowRainCtx.new()
-	var pts: Array[Vector2] = _arrow_rain_points(center, _arrow_rain_radius(), count)
-	for i in pts.size():
-		var pt: Vector2 = pts[i]
+	var radius: float = _arrow_rain_radius()
+	var aims: Array[Dictionary] = _arrow_rain_aims(center, radius, count)
+	for i in aims.size():
+		var aim: Dictionary = aims[i]
 		var delay: float = i * ARROW_RAIN_SPREAD_TIME / count
 		if delay <= 0.0:
-			_spawn_rain_arrow(pt, dmg, ctx)
+			_spawn_rain_arrow(_resolve_rain_aim(aim, center, radius), dmg, ctx)
 			continue
 		get_tree().create_timer(delay, false).timeout.connect(func() -> void:
 			if is_dead or not is_inside_tree():
 				return
-			_spawn_rain_arrow(pt, dmg, ctx)
+			_spawn_rain_arrow(_resolve_rain_aim(aim, center, radius), dmg, ctx)
 		)
 	if allow_second and is_diamond("arrow_rain"):
 		get_tree().create_timer(ARROW_RAIN_DIAMOND_DELAY, false).timeout.connect(func() -> void:
