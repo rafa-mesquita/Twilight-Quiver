@@ -14,7 +14,7 @@ const GROUPS: Array[Dictionary] = [
 	{"id": "arrow_mod", "label_key": "SHOP_UPG_CAT_ARROW_MOD", "exclusive_hint": true,
 		"ids": ["perfuracao", "ricochet_arrow", "spectral_arrow"]},
 	{"id": "volley", "label_key": "SHOP_UPG_CAT_ARROW_VOLLEY", "exclusive_hint": true,
-		"ids": ["multi_arrow", "double_arrows"]},
+		"ids": ["multi_arrow", "double_arrows", "arrow_rain"]},
 	{"id": "mobility", "label_key": "SHOP_UPG_CAT_MOBILITY", "exclusive_hint": true,
 		"ids": ["dash", "esquivando", "fenda", "adrenalina"]},
 	{"id": "other", "label_key": "DEV_GROUP_OTHER", "exclusive_hint": false,

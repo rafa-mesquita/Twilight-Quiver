@@ -250,18 +250,39 @@ const SPECTRAL_SFX_PATH: String = "res://audios/upgrades/flecha espectral/flecha
 const SPECTRAL_SFX_THROTTLE_MS: int = 80
 static var _spectral_alive: int = 0
 static var _spectral_sfx_until_ms: int = 0
+# --- Chuva de Flechas (modo chuva) ---
+# Setado pelo player (_spawn_rain_arrow) ANTES do add_child. A flecha nasce PARADA
+# no ponto de impacto (origem no chão), apontando pra baixo; só o desenho cai de
+# RAIN_FALL_HEIGHT px em RAIN_FALL_TIME. Sem colisão na queda (body_entered não
+# conectado, sem lifetime). Ao tocar o chão (_rain_land) acerta no máx. 1 inimigo
+# em RAIN_IMPACT_RADIUS com dano + elemental (crita como flecha extra normal), sem
+# knockback/efeitos de outros upgrades. Cadeia e stun da Pedra: 1 por chuva via rain_ctx.
+var is_rain: bool = false
+var rain_ctx: ArrowRainCtx = null
+const RAIN_FALL_HEIGHT := 90.0
+const RAIN_FALL_TIME := 0.25
+const RAIN_IMPACT_RADIUS := 12.0
+const RAIN_STONE_SPLASH_RADIUS := 20.0
+const RAIN_STICK_TIME := 0.6
+# Filhos que NÃO são desenho (não caem junto): rastro, colisão, som.
+const RAIN_NON_VISUAL_CHILDREN: Array[String] = ["Trail", "CollisionShape2D", "ShootSound"]
+var _rain_shadow: Polygon2D = null
 
 
 func _ready() -> void:
+	if is_rain:
+		direction = Vector2.DOWN
 	rotation = direction.angle()
 	if is_spectral:
 		# Fantasma: opacidade reduzida + NÃO conecta colisão (atravessa tudo; chegada
 		# é por distância ao alvo). Conta no teto global.
 		modulate.a = 0.5
 		_spectral_alive += 1
-	else:
+	elif not is_rain:
 		body_entered.connect(_on_hit)
-	_arm_lifetime()
+	# Chuva: sem lifetime (quem encerra é o pouso, em _rain_land).
+	if not is_rain:
+		_arm_lifetime()
 	# Defer pra detachar/tocar o som DEPOIS do spawner setar a posição da flecha.
 	if shoot_sound != null:
 		if play_shoot_sound:
@@ -289,6 +310,153 @@ func _ready() -> void:
 	if is_stone:
 		_apply_stone_visuals()
 	_apply_elemental_glow()
+	# Chuva por último: todos os desenhos (inclusive os criados pelos _apply_*)
+	# já existem e caem juntos.
+	if is_rain:
+		_start_rain_fall()
+
+
+# Queda da flecha da chuva: o nó fica parado no ponto de impacto (rotação PI/2 →
+# eixo x local aponta pra baixo na tela); os filhos visuais começam RAIN_FALL_HEIGHT
+# px pra cima (local −x) e descem até a posição original. Sombra no chão cresce
+# conforme a flecha se aproxima. No fim do tween: _rain_land().
+func _start_rain_fall() -> void:
+	set_deferred("monitoring", false)
+	# Vem do céu: Y-sort pela origem no chão, sem o z −1 do voo rasante.
+	z_index = 0
+	if trail != null:
+		trail.clear_points()
+		trail.visible = false
+	var tw := create_tween().set_parallel(true)
+	for c in get_children():
+		if not (c is Node2D) or String(c.name) in RAIN_NON_VISUAL_CHILDREN:
+			continue
+		var n2d := c as Node2D
+		var rest: Vector2 = n2d.position
+		n2d.position = rest + Vector2(-RAIN_FALL_HEIGHT, 0.0)
+		tw.tween_property(n2d, "position", rest, RAIN_FALL_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_rain_shadow = _make_rain_shadow()
+	add_child(_rain_shadow)
+	tw.tween_property(_rain_shadow, "scale", Vector2.ONE, RAIN_FALL_TIME)
+	tw.tween_property(_rain_shadow, "modulate:a", 1.0, RAIN_FALL_TIME)
+	tw.chain().tween_callback(_rain_land)
+
+
+# Elipse escura no chão (6×2.5 px na tela). O nó está girado PI/2, então a elipse é
+# desenhada em coordenadas locais já giradas (eixo largo = y local = x da tela).
+func _make_rain_shadow() -> Polygon2D:
+	var poly := Polygon2D.new()
+	poly.name = "RainShadow"
+	var pts := PackedVector2Array()
+	for i in 12:
+		var t: float = TAU * float(i) / 12.0
+		var screen := Vector2(cos(t) * 6.0, sin(t) * 2.5)
+		pts.append(screen.rotated(-PI / 2.0))
+	poly.polygon = pts
+	poly.color = Color(0.0, 0.0, 0.0, 0.35)
+	poly.z_index = -1
+	poly.scale = Vector2(0.3, 0.3)
+	poly.modulate.a = 0.4
+	return poly
+
+
+# Pouso da flecha da chuva. Acha o inimigo válido mais próximo em RAIN_IMPACT_RADIUS
+# e aplica: dano (com crítico, sem curva de perfuração), painel "arrow_rain", som, cadeia
+# (1 por chuva), queima, gelo (sem área: não é primária), Maré, Pedra (stun 1 por
+# chuva, respingo de raio RAIN_STONE_SPLASH_RADIUS). Sem knockback, Arbusto,
+# Esquivando, Adrenalina, espectral, gráviton etc. Sem alvo: Pedra/Maré explodem no
+# chão; o resto só crava. Pedra/Maré somem; as outras cravam RAIN_STICK_TIME.
+func _rain_land() -> void:
+	if not is_inside_tree() or is_stuck:
+		return
+	if _rain_shadow != null and is_instance_valid(_rain_shadow):
+		_rain_shadow.queue_free()
+	_rain_shadow = null
+	if is_stone:
+		stone_aoe_radius = RAIN_STONE_SPLASH_RADIUS
+	var target: Node = _rain_find_target()
+	if target != null:
+		var target_pos: Vector2 = (target as Node2D).global_position
+		# Curse antes do dano (conversão precisa enxergar o debuff se o hit matar).
+		if is_curse:
+			_apply_curse_to(target)
+		if target.is_in_group("stone_cube"):
+			target._arrow_hit_flag = true
+		# Crítico igual ao tiro normal (Rafa: "tem que critar"): mult no dano + número
+		# amarelo; também aumenta a duração do stun da Pedra (abaixo).
+		var dmg_to_apply: float = damage
+		var crit_info: Dictionary = {"crit": false, "mult": 1.0}
+		var p_crit := get_tree().get_first_node_in_group("player")
+		if p_crit != null and p_crit.has_method("roll_crit"):
+			crit_info = p_crit.roll_crit()
+		if bool(crit_info.get("crit", false)):
+			dmg_to_apply *= float(crit_info.get("mult", 1.0))
+			CritFeedback.mark_next_hit_crit(target)
+		var was_alive: bool = (not ("hp" in target)) or float(target.hp) > 0.0
+		target.take_damage(dmg_to_apply)
+		_notify_player_dmg_kill(dmg_to_apply, "arrow_rain", was_alive, target)
+		if is_stone:
+			_play_stone_impact(global_position)
+		else:
+			_play_oneshot(impact_sound, global_position, sound_volume_db, 0.7)
+		_proc_chain_lightning(target)
+		if is_fire and is_instance_valid(target):
+			_apply_burn_to(target)
+		if is_ice and is_instance_valid(target):
+			_apply_freeze_to(target)
+			if ice_area_enabled and is_primary_arrow:
+				_spawn_ice_slow_area_at(global_position)
+		if is_tide:
+			_apply_tide_on_hit(target_pos, target if is_instance_valid(target) else null)
+		if is_stone:
+			var do_stun: bool = _rain_try_stun()
+			if do_stun and is_instance_valid(target):
+				var stone_stun: float = stone_stun_duration
+				if bool(crit_info.get("crit", false)):
+					stone_stun *= float(crit_info.get("mult", 1.0))
+				_apply_stone_stun(target, stone_stun)
+			_spawn_stone_aoe(target if is_instance_valid(target) else null, STONE_SPLASH_PCT, do_stun)
+	else:
+		if is_stone:
+			_play_stone_impact(global_position)
+			_spawn_stone_aoe(null, STONE_LAND_PCT, _rain_try_stun())
+		if is_tide:
+			_apply_tide_on_hit(global_position)
+	if is_stone or is_tide:
+		_die()
+		return
+	stick_pullback = 0.0  # flecha da chuva: origem fica no chao (sem recuo)
+	_stick_in_place(RAIN_STICK_TIME)
+
+
+# Inimigo válido mais próximo do ponto de impacto (só grupo "enemy"; ignora
+# aliados/estruturas/mortos/liberando).
+func _rain_find_target() -> Node:
+	var best: Node = null
+	var best_d: float = RAIN_IMPACT_RADIUS * RAIN_IMPACT_RADIUS
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		var en: Node = e
+		if en.is_queued_for_deletion() or not en.has_method("take_damage"):
+			continue
+		if ("hp" in en) and float(en.hp) <= 0.0:
+			continue
+		if en.is_in_group("ally") or en.is_in_group("tank_ally") or en.is_in_group("structure"):
+			continue
+		var d: float = global_position.distance_squared_to((en as Node2D).global_position)
+		if d <= best_d:
+			best_d = d
+			best = en
+	return best
+
+
+# Stun da Pedra na chuva: 1 por chuva (rain_ctx), nunca o token do ataque normal.
+func _rain_try_stun() -> bool:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null or not ("stone_arrow_level" in p) or int(p.stone_arrow_level) <= 0:
+		return false
+	return rain_ctx != null and rain_ctx.try_stun()
 
 
 # Glow suave das flechas elementais que emitem luz (fogo, gelo, maldição, raio):
@@ -697,7 +865,8 @@ func set_direction(dir: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_stuck:
+	# Chuva: o nó não anda (só o desenho cai, via tween em _start_rain_fall).
+	if is_rain or is_stuck:
 		return
 	if is_spectral:
 		_update_spectral(delta)
@@ -1239,6 +1408,9 @@ func _get_world() -> Node:
 # EXCEÇÃO: perfuração é isenta — cada inimigo perfurado leva stun (combo
 # full-power). Fonte não-player (não dispara pedra hoje) sempre stuna.
 func _consume_stone_stun_token() -> bool:
+	# Chuva: 1 stun por chuva (rain_ctx), nunca o token do ataque normal.
+	if is_rain:
+		return _rain_try_stun()
 	if is_piercing:
 		return true
 	var p := get_tree().get_first_node_in_group("player")
@@ -1650,8 +1822,13 @@ func _apply_chain_first_target_bonus(target: Node) -> void:
 	if "hp" in target and float(target.hp) <= 0.0:
 		return
 	# Diamante (L2+): a estática atordoa (trava de 1,5s por alvo no player).
+	# Chuva: no máx. 1 atordoamento da estática por chuva (rain_ctx). Só consome o
+	# ctx quando o stun acontece de fato (alvo em trava não gasta o da chuva).
 	var p_stun := get_tree().get_first_node_in_group("player")
-	if p_stun != null and p_stun.has_method("try_chain_static_stun") and p_stun.try_chain_static_stun(target):
+	var rain_static_ok: bool = not is_rain or (rain_ctx != null and not rain_ctx.static_stun_used)
+	if rain_static_ok and p_stun != null and p_stun.has_method("try_chain_static_stun") and p_stun.try_chain_static_stun(target):
+		if is_rain:
+			rain_ctx.try_static_stun()
 		_apply_stone_stun(target, p_stun.CHAIN_DIAMOND_STUN)
 	target.take_damage(CHAIN_FIRST_TARGET_BONUS)
 	_notify_player_dmg_kill(CHAIN_FIRST_TARGET_BONUS, "chain_lightning", true, target)
@@ -1672,10 +1849,15 @@ func _proc_chain_lightning(origin: Node) -> void:
 	if not (origin is Node2D):
 		return
 	# L1 do chain só proca a cada 2 hits — gate global no player (volleys também contam).
-	var player_for_gate := get_tree().get_first_node_in_group("player")
-	if player_for_gate != null and player_for_gate.has_method("consume_chain_proc_token"):
-		if not player_for_gate.consume_chain_proc_token():
+	# Chuva: gate próprio (1 cadeia por chuva via rain_ctx), sem tocar o token do ataque.
+	if is_rain:
+		if rain_ctx == null or not rain_ctx.try_chain():
 			return
+	else:
+		var player_for_gate := get_tree().get_first_node_in_group("player")
+		if player_for_gate != null and player_for_gate.has_method("consume_chain_proc_token"):
+			if not player_for_gate.consume_chain_proc_token():
+				return
 	# Origin shieldado (boss na fase escudada) não recebeu dano — não desencadeia.
 	# Sem isso, atacar boss com escudo passava o raio livremente pros minions.
 	if (origin as Node).is_in_group("boss_shielded"):

@@ -54,6 +54,8 @@ signal all_skills_reset
 # nos lv1-3; sempre ativo no lv4). Emitido em cada release_arrow e no apply_upgrade.
 signal perfuracao_counter_changed(counter: int, level: int)
 signal ricochet_counter_changed(counter: int, level: int)
+signal arrow_rain_counter_changed(counter: int, level: int)
+signal arrow_rain_cast(center: Vector2)
 signal graviton_counter_changed(counter: int, level: int)
 signal repulsor_counter_changed(counter: int, level: int)
 # Disparado a cada compra/aquisição de upgrade. HUD escuta pra atualizar a
@@ -114,6 +116,18 @@ var _spectral_kill_counter: int = 0
 var attack_speed_level: int = 0
 var multi_arrow_level: int = 0  # capa em 4 (níveis 1-4)
 var double_arrows_level: int = 0  # capa em 4 (níveis 1-4) — mutuamente exclusivo com multi_arrow
+var arrow_rain_level: int = 0  # Chuva de Flechas (níveis 1-4): a cada N ataques cai uma chuva na mira
+var _arrow_rain_counter: int = 0
+const ARROW_RAIN_TRIGGER: Array[int] = [5, 5, 4, 3]
+const ARROW_RAIN_COUNT: Array[int] = [5, 7, 7, 9]
+const ARROW_RAIN_DMG: Array[float] = [0.5, 0.6, 0.6, 0.7]
+const ARROW_RAIN_RADIUS: Array[float] = [45.0, 45.0, 45.0, 60.0]
+const ARROW_RAIN_MAX_DIST: float = 330.0
+const ARROW_RAIN_SPREAD_TIME: float = 0.4
+const ARROW_RAIN_FALL_TIME: float = 0.25  # = arrow.gd RAIN_FALL_TIME (antecipação do inimigo andando)
+const ARROW_RAIN_DIAMOND_DELAY: float = 0.35
+const ARROW_RAIN_DIAMOND_RADIUS_MULT: float = 1.2
+const ARROW_RAIN_SOUND: AudioStream = preload("res://audios/effects/player arrow/ES_Weapons, Arrow, Impact, Wood Hit, Woosh, Rattle - Epidemic Sound.mp3")
 var chain_lightning_level: int = 0  # capa em 4 (níveis 1-4)
 var move_speed_level: int = 0
 var life_steal_level: int = 0  # +5% chance/stack; cura 15/20/25/25% por nível; pull de curas só no L4
@@ -1203,6 +1217,13 @@ func _release_arrow() -> void:
 	var is_repulsor: bool = _consume_repulsor_shot()
 	if repulsor_level > 0:
 		repulsor_counter_changed.emit(_repulsor_shot_counter, repulsor_level)
+	# Chuva de Flechas: a cada N ataques solta uma chuva na mira (Tilisko não passa aqui).
+	if arrow_rain_level > 0:
+		_arrow_rain_counter += 1
+		if _arrow_rain_counter >= _arrow_rain_threshold():
+			_arrow_rain_counter = 0
+			_cast_arrow_rain(_arrow_rain_center())
+		arrow_rain_counter_changed.emit(_arrow_rain_counter, arrow_rain_level)
 	var volley: Array = _build_volley()
 	for i in volley.size():
 		var shot: Dictionary = volley[i]
@@ -1359,7 +1380,11 @@ func _build_double_arrows_volley(primary: Vector2) -> Array:
 	return shots
 
 
-func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false, is_repulsor: bool = false) -> void:
+# Retorna a flecha criada (chamadas antigas ignoram o retorno). `rain_ctx` != null =
+# flecha da Chuva de Flechas: sem Arbusto (bônus/cura/tinta) e sem rastro de fogo da
+# flecha; o resto (elementais com a força do `is_primary`) segue o caminho normal.
+func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false, is_repulsor: bool = false, rain_ctx: ArrowRainCtx = null) -> Node:
+	var is_rain: bool = rain_ctx != null
 	var arrow := arrow_scene.instantiate()
 	# Configura ANTES de add_child pra _ready() já enxergar os flags.
 	arrow.global_position = origin if origin != Vector2.INF else muzzle.global_position
@@ -1370,15 +1395,15 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 		# Arbusto hide: +5 dmg flat por flecha enquanto escondido. Aplicado APÓS
 		# multiplicador pra não ser amplificado pelo arrow_damage_multiplier (é
 		# um buff fixo da mecânica do hide, não um stat status).
-		if arbusto_hide_active and arbusto_hide_arrow_bonus_damage > 0.0:
+		if not is_rain and arbusto_hide_active and arbusto_hide_arrow_bonus_damage > 0.0:
 			arrow.damage += arbusto_hide_arrow_bonus_damage
 		# L4: stampa o heal-on-hit na flecha. Cada hit dessa flecha cura o
 		# player no impacto. Stamp no disparo (e não check no hit) garante que
 		# o heal aplica mesmo se o player sair do bush antes do projétil chegar.
-		if arbusto_hide_active and arbusto_hide_heal_per_hit > 0.0 and "arbusto_heal_on_hit" in arrow:
+		if not is_rain and arbusto_hide_active and arbusto_hide_heal_per_hit > 0.0 and "arbusto_heal_on_hit" in arrow:
 			arrow.arbusto_heal_on_hit = arbusto_hide_heal_per_hit
 	# Tint verde nas flechas durante o hide do arbusto.
-	if arbusto_hide_active and arrow is CanvasItem:
+	if not is_rain and arbusto_hide_active and arrow is CanvasItem:
 		(arrow as CanvasItem).modulate = Color(0.6, 1.2, 0.6, 1.0)
 	if is_pierce:
 		if "is_piercing" in arrow:
@@ -1435,7 +1460,8 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 		# Rastro de fogo no caminho da flecha. Ativo no L2-L3 se a escolha foi
 		# "flecha primeiro", e sempre no L4. Os outros buffs (burn/stacks) seguem
 		# por nível independente da escolha.
-		if _fire_arrow_trail_active():
+		# Chuva: nunca liga o rastro de fogo da flecha.
+		if not is_rain and _fire_arrow_trail_active():
 			if "fire_trail_enabled" in arrow:
 				arrow.fire_trail_enabled = true
 			if "fire_trail_dps" in arrow:
@@ -1580,9 +1606,24 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 	# Tilisko L1-L3: suprime o burst espectral (não tem propriedade de espectral).
 	if suppress_spectral and "suppress_spectral" in arrow:
 		arrow.suppress_spectral = true
+	# Chuva de Flechas: modo chuva na flecha + fonte própria; fora do Esquivando/
+	# Adrenalina (volley_id -1).
+	if is_rain and "is_rain" in arrow:
+		arrow.is_rain = true
+		arrow.rain_ctx = rain_ctx
+		arrow.volley_id = -1
+		arrow.telemetry_source_id = "arrow_rain"
+		arrow.telemetry_source_id_extra = ""
 	_get_world().add_child(arrow)
 	if arrow.has_method("set_direction"):
 		arrow.set_direction(dir)
+	return arrow
+
+
+# Uma flecha da Chuva de Flechas caindo em `landing`, com `dmg_mult` do dano da
+# flecha principal e elemental em força de flecha extra (is_primary = false).
+func _spawn_rain_arrow(landing: Vector2, dmg_mult: float, ctx: ArrowRainCtx) -> Node:
+	return _spawn_arrow(Vector2.DOWN, dmg_mult, false, false, false, false, false, landing, "arrow_rain", true, false, ctx)
 
 
 # --- Flecha Espectral ---
@@ -2693,7 +2734,7 @@ const _MOBILITY_UPGRADE_IDS: Array[String] = ["dash", "esquivando", "fenda", "ad
 
 # Os 21 upgrades de build que o Diamante pode sortear (espelha UPGRADE_POOL do shop).
 const DIAMOND_ELIGIBLE: Array[String] = [
-	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
+	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "arrow_rain", "chain_lightning",
 	"life_steal", "gold_magnet", "dash", "esquivando", "fenda", "adrenalina",
 	"ricochet_arrow", "graviton", "repulsor", "fire_arrow", "curse_arrow", "ice_arrow",
 	"stone_arrow", "tide_arrow", "boomerang", "critical_chance", "tiger_claws",
@@ -2705,7 +2746,7 @@ const DIAMOND_ELIGIBLE: Array[String] = [
 const _DIAMOND_EXCLUSIVE_GROUPS: Array = [
 	["fire_arrow", "curse_arrow", "chain_lightning", "ice_arrow", "stone_arrow", "tide_arrow"],
 	["perfuracao", "ricochet_arrow", "spectral_arrow"],
-	["multi_arrow", "double_arrows"],
+	["multi_arrow", "double_arrows", "arrow_rain"],
 	["dash", "esquivando", "fenda", "adrenalina"],
 	["graviton", "repulsor"],
 ]
@@ -4510,6 +4551,9 @@ func apply_upgrade(upgrade_id: String) -> void:
 			multi_arrow_level = mini(multi_arrow_level + 1, 4)
 		"double_arrows":
 			double_arrows_level = mini(double_arrows_level + 1, 4)
+		"arrow_rain":
+			arrow_rain_level = mini(arrow_rain_level + 1, 4)
+			arrow_rain_counter_changed.emit(_arrow_rain_counter, arrow_rain_level)
 		"chain_lightning":
 			var prev_cl: int = chain_lightning_level
 			chain_lightning_level = mini(chain_lightning_level + 1, 4)
@@ -4732,6 +4776,7 @@ func get_upgrade_count(upgrade_id: String) -> int:
 		"attack_speed": return attack_speed_level
 		"multi_arrow": return multi_arrow_level
 		"double_arrows": return double_arrows_level
+		"arrow_rain": return arrow_rain_level
 		"chain_lightning": return chain_lightning_level
 		"move_speed": return move_speed_level
 		"life_steal": return life_steal_level
@@ -6096,3 +6141,128 @@ func set_run_timer_active(active: bool) -> void:
 	if active:
 		_wave_start_time_ms = int(_run_time_ms)
 	_run_timer_active = active
+
+
+func _arrow_rain_threshold() -> int:
+	return ARROW_RAIN_TRIGGER[clampi(arrow_rain_level - 1, 0, 3)]
+
+
+func _arrow_rain_center() -> Vector2:
+	return _clamp_rain_center(get_global_mouse_position())
+
+
+# Limita a mira ao alcance máximo da chuva (nunca cai longe do player).
+func _clamp_rain_center(aim: Vector2) -> Vector2:
+	var off: Vector2 = aim - global_position
+	if off.length() > ARROW_RAIN_MAX_DIST:
+		off = off.normalized() * ARROW_RAIN_MAX_DIST
+	return global_position + off
+
+
+func _arrow_rain_radius() -> float:
+	var r: float = ARROW_RAIN_RADIUS[clampi(arrow_rain_level - 1, 0, 3)]
+	if is_diamond("arrow_rain"):
+		r *= ARROW_RAIN_DIAMOND_RADIUS_MULT
+	return r
+
+
+# Pontos de impacto: metade (arredondada pra baixo) em cima dos inimigos dentro do
+# círculo (em rodízio), o resto uniforme no disco; ordem embaralhada.
+func _arrow_rain_points(center: Vector2, radius: float, count: int) -> Array[Vector2]:
+	var pts: Array[Vector2] = []
+	for aim in _arrow_rain_aims(center, radius, count):
+		pts.append(aim["pt"])
+	return pts
+
+
+# Mesmo sorteio de _arrow_rain_points, mas cada mira guarda o inimigo mirado
+# ("enemy", null nos pontos aleatórios) pra resolver a posição só no spawn da flecha.
+func _arrow_rain_aims(center: Vector2, radius: float, count: int) -> Array[Dictionary]:
+	var aims: Array[Dictionary] = []
+	var targets: Array[Node2D] = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and is_instance_valid(e) and (e as Node2D).global_position.distance_to(center) <= radius:
+			targets.append(e as Node2D)
+	if not targets.is_empty():
+		for i in count / 2:
+			var t: Node2D = targets[i % targets.size()]
+			aims.append({"pt": t.global_position, "enemy": t})
+	while aims.size() < count:
+		aims.append({"pt": _random_point_in_disc(center, radius), "enemy": null})
+	aims.shuffle()
+	return aims
+
+
+func _random_point_in_disc(center: Vector2, radius: float) -> Vector2:
+	var ang: float = randf() * TAU
+	var d: float = radius * sqrt(randf())
+	return center + Vector2(cos(ang), sin(ang)) * d
+
+
+# Posição de pouso no instante do spawn: inimigo mirado onde está agora (+ antecipação
+# velocity * ARROW_RAIN_FALL_TIME), limitada ao círculo. Liberado/morto: ponto original.
+func _resolve_rain_aim(aim: Dictionary, center: Vector2, radius: float) -> Vector2:
+	var e: Variant = aim["enemy"]
+	if e == null or not is_instance_valid(e) or (e as Node).is_queued_for_deletion():
+		return aim["pt"]
+	var pos: Vector2 = (e as Node2D).global_position
+	if "velocity" in e and e.velocity is Vector2:
+		pos += (e.velocity as Vector2) * ARROW_RAIN_FALL_TIME
+	var off: Vector2 = pos - center
+	if off.length() > radius:
+		pos = center + off.normalized() * radius
+	return pos
+
+
+
+func _cast_arrow_rain(center: Vector2) -> void:
+	arrow_rain_cast.emit(center)
+	_play_arrow_rain_sound()
+	_run_arrow_rain(center, true)
+
+
+# Uma chuva (ctx próprio). `allow_second`: o diamante agenda a 2ª chuva (que não agenda 3ª).
+func _run_arrow_rain(center: Vector2, allow_second: bool) -> void:
+	var lv: int = clampi(arrow_rain_level, 1, 4)
+	var count: int = ARROW_RAIN_COUNT[lv - 1]
+	var dmg: float = ARROW_RAIN_DMG[lv - 1]
+	var ctx := ArrowRainCtx.new()
+	var radius: float = _arrow_rain_radius()
+	var aims: Array[Dictionary] = _arrow_rain_aims(center, radius, count)
+	for i in aims.size():
+		var aim: Dictionary = aims[i]
+		var delay: float = i * ARROW_RAIN_SPREAD_TIME / count
+		if delay <= 0.0:
+			_spawn_rain_arrow(_resolve_rain_aim(aim, center, radius), dmg, ctx)
+			continue
+		get_tree().create_timer(delay, false).timeout.connect(func() -> void:
+			if is_dead or not is_inside_tree():
+				return
+			_spawn_rain_arrow(_resolve_rain_aim(aim, center, radius), dmg, ctx)
+		)
+	if allow_second and is_diamond("arrow_rain"):
+		get_tree().create_timer(ARROW_RAIN_DIAMOND_DELAY, false).timeout.connect(func() -> void:
+			if is_dead or not is_inside_tree():
+				return
+			_run_arrow_rain(center, false)
+		)
+
+
+func _play_arrow_rain_sound() -> void:
+	var snd := AudioStreamPlayer.new()
+	snd.bus = &"SFX"
+	snd.stream = ARROW_RAIN_SOUND
+	snd.volume_db = -14.0
+	_get_world().add_child(snd)
+	snd.play()
+	var ref: AudioStreamPlayer = snd
+	snd.finished.connect(func() -> void:
+		if is_instance_valid(ref):
+			ref.queue_free()
+	)
+
+
+func reset_arrow_rain_counter() -> void:
+	_arrow_rain_counter = 0
+	if arrow_rain_level > 0:
+		arrow_rain_counter_changed.emit(0, arrow_rain_level)

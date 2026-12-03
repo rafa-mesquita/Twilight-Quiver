@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/Hud/skillsIcons/agua icon.png" id="16_water_icon"]
 [ext_resource type="Texture2D" uid="uid://bcaos76ts3ecf" path="res://assets/Hud/skillsIcons/graviton.png" id="17_graviton_icon"]
 [ext_resource type="Texture2D" uid="uid://h64wuuuu6d6q" path="res://assets/Hud/skillsIcons/repulsor.png" id="18_repulsor_icon"]
+[ext_resource type="Texture2D" uid="uid://1x55lfiuetvx" path="res://assets/Hud/skillsIcons/arrow_rain_counter.png" id="19_rain_icon"]
 
 [sub_resource type="AtlasTexture" id="AtlasTex_hud_frame"]
 atlas = ExtResource("2_hud_sheet")
@@ -926,6 +927,79 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="CountLabel" type="Label" parent="RepulsorCounterIcon" unique_id=773104206]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.55
+anchor_top = 0.55
+anchor_right = 1.05
+anchor_bottom = 1.05
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 35
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RainCounterIcon" type="Control" parent="." unique_id=773104301]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 486.0
+offset_top = 216.0
+offset_right = 562.0
+offset_bottom = 292.0
+mouse_filter = 2
+
+[node name="Bg" type="ColorRect" parent="RainCounterIcon" unique_id=773104302]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.07, 0.07, 0.92)
+
+[node name="FrameRing" type="ColorRect" parent="RainCounterIcon" unique_id=773104303]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.05
+anchor_top = 0.05
+anchor_right = 0.95
+anchor_bottom = 0.95
+mouse_filter = 2
+color = Color(0.57, 0.57, 0.56, 1)
+
+[node name="Inner" type="ColorRect" parent="RainCounterIcon" unique_id=773104304]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.1
+anchor_right = 0.9
+anchor_bottom = 0.9
+mouse_filter = 2
+color = Color(0.22, 0.22, 0.22, 1)
+
+[node name="Sprite" type="TextureRect" parent="RainCounterIcon" unique_id=773104305]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("19_rain_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CountLabel" type="Label" parent="RainCounterIcon" unique_id=773104306]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.55

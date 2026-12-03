@@ -41,6 +41,7 @@ const _CATEGORIES: Array = [
 			["perfuracao", "SHOP_UPG_PERFURACAO"],
 			["multi_arrow", "SHOP_UPG_MULTI_ARROW"],
 			["double_arrows", "SHOP_UPG_DOUBLE_ARROWS"],
+			["arrow_rain", "SHOP_UPG_ARROW_RAIN"],
 			["chain_lightning", "SHOP_UPG_CHAIN_LIGHTNING"],
 			["life_steal", "SHOP_UPG_LIFE_STEAL"],
 			["gold_magnet", "SHOP_UPG_GOLD_MAGNET"],

@@ -568,7 +568,7 @@ static func mark_skin_purchased(name: String) -> void:
 # especiais). Estruturas, joker e roleta NAO estao em nenhuma lista -> ignorados.
 const _STATUS_IDS: Array[String] = ["hp", "damage", "attack_speed", "move_speed", "armor"]
 const _UPGRADE_IDS: Array[String] = [
-	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
+	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "arrow_rain", "chain_lightning",
 	"life_steal", "fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow",
 	"claudio_druida", "leno", "tilisko", "capivara_joe", "ting", "arbusto", "mini_mago",
 	"gold_magnet", "dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow",
