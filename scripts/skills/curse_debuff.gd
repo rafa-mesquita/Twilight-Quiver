@@ -12,6 +12,9 @@ extends Node
 @export var duration: float = 4.0
 @export var slow_factor: float = 0.65  # 0.65 = 35% slow
 @export var tick_interval: float = 0.5
+# true = ticks não rolam crítico (maldição criada por flecha da Chuva de Flechas).
+# Setado só na criação; refresh não mexe.
+var no_crit: bool = false
 
 const SILHOUETTE_SHADER: Shader = preload("res://shaders/silhouette.gdshader")
 const CURSE_VISUAL_SCRIPT: Script = preload("res://scripts/effects/curse_visual.gd")
@@ -107,7 +110,7 @@ func _apply_tick() -> void:
 	# Crit roll por tick (bônus mín +1 em DoTs pequenos).
 	var is_crit: bool = false
 	var p_for_crit := get_tree().get_first_node_in_group("player")
-	if p_for_crit != null and p_for_crit.has_method("roll_crit_dot"):
+	if not no_crit and p_for_crit != null and p_for_crit.has_method("roll_crit_dot"):
 		var crit_d: Dictionary = p_for_crit.roll_crit_dot(amount)
 		amount = float(crit_d.get("dmg", amount))
 		is_crit = bool(crit_d.get("crit", false))
@@ -346,6 +349,7 @@ func _apply_curse_to_target(target: Node) -> void:
 	deb.dps = dps
 	deb.duration = duration
 	deb.slow_factor = slow_factor
+	deb.no_crit = no_crit  # maldição da chuva propaga sem crítico também
 	target.add_child(deb)
 	# Feedback visual imediato — primeiro tick natural só viria em 0.5s. Sem
 	# isso a propagação fica "invisível" pro player.

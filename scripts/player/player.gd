@@ -1371,7 +1371,11 @@ func _build_double_arrows_volley(primary: Vector2) -> Array:
 	return shots
 
 
-func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false, is_repulsor: bool = false) -> void:
+# Retorna a flecha criada (chamadas antigas ignoram o retorno). `rain_ctx` != null =
+# flecha da Chuva de Flechas: sem Arbusto (bônus/cura/tinta) e sem rastro de fogo da
+# flecha; o resto (elementais com a força do `is_primary`) segue o caminho normal.
+func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bool, is_primary: bool = true, is_ricochet: bool = false, is_graviton: bool = false, origin: Vector2 = Vector2.INF, source_id: String = "", suppress_spectral: bool = false, is_repulsor: bool = false, rain_ctx: ArrowRainCtx = null) -> Node:
+	var is_rain: bool = rain_ctx != null
 	var arrow := arrow_scene.instantiate()
 	# Configura ANTES de add_child pra _ready() já enxergar os flags.
 	arrow.global_position = origin if origin != Vector2.INF else muzzle.global_position
@@ -1382,15 +1386,15 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 		# Arbusto hide: +5 dmg flat por flecha enquanto escondido. Aplicado APÓS
 		# multiplicador pra não ser amplificado pelo arrow_damage_multiplier (é
 		# um buff fixo da mecânica do hide, não um stat status).
-		if arbusto_hide_active and arbusto_hide_arrow_bonus_damage > 0.0:
+		if not is_rain and arbusto_hide_active and arbusto_hide_arrow_bonus_damage > 0.0:
 			arrow.damage += arbusto_hide_arrow_bonus_damage
 		# L4: stampa o heal-on-hit na flecha. Cada hit dessa flecha cura o
 		# player no impacto. Stamp no disparo (e não check no hit) garante que
 		# o heal aplica mesmo se o player sair do bush antes do projétil chegar.
-		if arbusto_hide_active and arbusto_hide_heal_per_hit > 0.0 and "arbusto_heal_on_hit" in arrow:
+		if not is_rain and arbusto_hide_active and arbusto_hide_heal_per_hit > 0.0 and "arbusto_heal_on_hit" in arrow:
 			arrow.arbusto_heal_on_hit = arbusto_hide_heal_per_hit
 	# Tint verde nas flechas durante o hide do arbusto.
-	if arbusto_hide_active and arrow is CanvasItem:
+	if not is_rain and arbusto_hide_active and arrow is CanvasItem:
 		(arrow as CanvasItem).modulate = Color(0.6, 1.2, 0.6, 1.0)
 	if is_pierce:
 		if "is_piercing" in arrow:
@@ -1447,7 +1451,8 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 		# Rastro de fogo no caminho da flecha. Ativo no L2-L3 se a escolha foi
 		# "flecha primeiro", e sempre no L4. Os outros buffs (burn/stacks) seguem
 		# por nível independente da escolha.
-		if _fire_arrow_trail_active():
+		# Chuva: nunca liga o rastro de fogo da flecha.
+		if not is_rain and _fire_arrow_trail_active():
 			if "fire_trail_enabled" in arrow:
 				arrow.fire_trail_enabled = true
 			if "fire_trail_dps" in arrow:
@@ -1592,9 +1597,24 @@ func _spawn_arrow(dir: Vector2, dmg_mult: float, is_pierce: bool, play_sound: bo
 	# Tilisko L1-L3: suprime o burst espectral (não tem propriedade de espectral).
 	if suppress_spectral and "suppress_spectral" in arrow:
 		arrow.suppress_spectral = true
+	# Chuva de Flechas: modo chuva na flecha + fonte própria; fora do Esquivando/
+	# Adrenalina (volley_id -1).
+	if is_rain and "is_rain" in arrow:
+		arrow.is_rain = true
+		arrow.rain_ctx = rain_ctx
+		arrow.volley_id = -1
+		arrow.telemetry_source_id = "arrow_rain"
+		arrow.telemetry_source_id_extra = ""
 	_get_world().add_child(arrow)
 	if arrow.has_method("set_direction"):
 		arrow.set_direction(dir)
+	return arrow
+
+
+# Uma flecha da Chuva de Flechas caindo em `landing`, com `dmg_mult` do dano da
+# flecha principal e elemental em força de flecha extra (is_primary = false).
+func _spawn_rain_arrow(landing: Vector2, dmg_mult: float, ctx: ArrowRainCtx) -> Node:
+	return _spawn_arrow(Vector2.DOWN, dmg_mult, false, false, false, false, false, landing, "arrow_rain", true, false, ctx)
 
 
 # --- Flecha Espectral ---

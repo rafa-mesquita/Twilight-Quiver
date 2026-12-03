@@ -20,6 +20,9 @@ extends Node
 # users (dark_ball, insect) deixam max_stacks=1 = comportamento sem stack.
 @export var max_stacks: int = 1
 var stacks: int = 1
+# true = ticks não rolam crítico (queima criada por flecha da Chuva de Flechas).
+# Setado só na criação; refresh não mexe.
+var no_crit: bool = false
 
 # Splash: a cada tick, os 2 inimigos vivos mais próximos do queimando levam
 # metade do tick_dmg como dano direto (sem propagar burn). Aplica em todos os
@@ -65,7 +68,7 @@ func _apply_tick() -> void:
 	var tick_dmg: float = dps * tick_interval * float(stacks)
 	# Crit roll por tick (bônus mín +1 em DoTs pequenos).
 	var p_for_crit := get_tree().get_first_node_in_group("player")
-	if p_for_crit != null and p_for_crit.has_method("roll_crit_dot"):
+	if not no_crit and p_for_crit != null and p_for_crit.has_method("roll_crit_dot"):
 		var crit_d: Dictionary = p_for_crit.roll_crit_dot(tick_dmg)
 		tick_dmg = float(crit_d.get("dmg", tick_dmg))
 		if bool(crit_d.get("crit", false)):
