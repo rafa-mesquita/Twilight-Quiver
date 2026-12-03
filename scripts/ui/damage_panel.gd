@@ -26,6 +26,7 @@ const SOURCE_LABELS: Dictionary = {
 	"arrow_base": "DMG_PANEL_ARROW",
 	"multi_arrow": "DMG_PANEL_MULTI_ARROW",
 	"double_arrows": "DMG_PANEL_DOUBLE_ARROWS",
+	"arrow_rain": "DMG_PANEL_ARROW_RAIN",
 	"perfuracao": "DMG_PANEL_PERFURACAO",
 	"ricochet": "DMG_PANEL_RICOCHET",
 	"spectral": "DMG_PANEL_SPECTRAL",

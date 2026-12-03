@@ -21,7 +21,7 @@ const SHOP_SCENE := "res://scenes/ui/wave_shop.tscn"
 # test_dev_catalog.gd, hud.gd e skin_loadout.gd (manter igual).
 const _ALL_UPGRADE_IDS: Array[String] = [
 	"hp", "armor", "damage", "perfuracao", "spectral_arrow", "attack_speed", "multi_arrow",
-	"double_arrows", "chain_lightning", "move_speed", "life_steal",
+	"double_arrows", "arrow_rain", "chain_lightning", "move_speed", "life_steal",
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow", "claudio_druida", "leno", "tilisko",
 	"capivara_joe", "ting", "arbusto", "mini_mago", "gold_magnet",
 	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor", "boomerang",

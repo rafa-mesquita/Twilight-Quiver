@@ -143,6 +143,7 @@ var _petal_deposit_label: Label = null
 # lado do da Perfuração/Ricochete). Cinza, na cor das cartas deles.
 @onready var graviton_counter_icon: Control = $GravitonCounterIcon
 @onready var repulsor_counter_icon: Control = $RepulsorCounterIcon
+@onready var rain_counter_icon: Control = $RainCounterIcon
 @onready var perfurante_inner: ColorRect = $PerfuranteCounterIcon/Inner
 # Glow ativo (skill do espaço): durante esse período, modulate do ícone é
 # sobrescrito pelo "active color" e ignora o estado de stacks.
@@ -186,7 +187,7 @@ const UPGRADE_DISPLAY_ORDER: Array[String] = [
 	# Status primeiro (sempre visíveis assim que comprados)
 	"hp", "armor", "damage", "attack_speed", "move_speed",
 	# Upgrades de gameplay
-	"perfuracao", "ricochet_arrow", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning",
+	"perfuracao", "ricochet_arrow", "spectral_arrow", "multi_arrow", "double_arrows", "arrow_rain", "chain_lightning",
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow", "graviton", "repulsor", "boomerang", "critical_chance", "life_steal", "dash", "esquivando", "fenda", "adrenalina",
 	"gold_magnet",
 	"tiger_claws",
@@ -195,7 +196,7 @@ const UPGRADE_DISPLAY_ORDER: Array[String] = [
 ]
 # Caps onde "MAX" substitui "Lx" no badge (status escala infinito → sem cap).
 const _UPG_CAPS: Dictionary = {
-	"perfuracao": 4, "spectral_arrow": 4, "ricochet_arrow": 4, "multi_arrow": 4, "double_arrows": 4, "chain_lightning": 4,
+	"perfuracao": 4, "spectral_arrow": 4, "ricochet_arrow": 4, "multi_arrow": 4, "double_arrows": 4, "arrow_rain": 4, "chain_lightning": 4,
 	"fire_arrow": 4, "curse_arrow": 4, "ice_arrow": 4, "stone_arrow": 4, "tide_arrow": 4, "graviton": 4, "repulsor": 4, "boomerang": 4, "critical_chance": 4, "life_steal": 4,
 	"dash": 4, "esquivando": 4, "fenda": 4, "adrenalina": 4, "gold_magnet": 4, "tiger_claws": 4,
 	"claudio_druida": 4, "leno": 4, "capivara_joe": 4, "ting": 4, "mini_mago": 4, "arbusto": 4, "tilisko": 4,
@@ -213,6 +214,7 @@ const _UPG_PATHS: Dictionary = {
 	"tide_arrow": "res://assets/Hud/shop/upgrade/furia da maré/furia da maré.png",
 	"multi_arrow": "res://assets/Hud/shop/upgrade/multi_arrow.png",
 	"double_arrows": "res://assets/Hud/shop/upgrade/multi_arrow.png",  # compartilha arte do multi_arrow (mesma família marrom)
+	"arrow_rain": "res://assets/Hud/shop/upgrade/arrow_rain.png",
 	"chain_lightning": "res://assets/Hud/shop/upgrade/chain_lightning.png",
 	"graviton": "res://assets/Hud/shop/upgrade/graviton/graviton card-Sheet.png",
 	"repulsor": "res://assets/Hud/shop/upgrade/repulsor/repulsor card-Sheet.png",
@@ -462,6 +464,13 @@ func _connect_player_signals() -> void:
 		player.repulsor_counter_changed.connect(_on_repulsor_counter_changed)
 	if "repulsor_level" in player and int(player.repulsor_level) >= 1:
 		_on_repulsor_counter_changed(int(player.get("_repulsor_shot_counter")), int(player.repulsor_level))
+	# Contador da Chuva de Flechas — mesmo padrão; o sinal de cast faz o ícone piscar.
+	if player.has_signal("arrow_rain_counter_changed") and not player.arrow_rain_counter_changed.is_connected(_on_arrow_rain_counter_changed):
+		player.arrow_rain_counter_changed.connect(_on_arrow_rain_counter_changed)
+	if player.has_signal("arrow_rain_cast") and not player.arrow_rain_cast.is_connected(_on_arrow_rain_cast):
+		player.arrow_rain_cast.connect(_on_arrow_rain_cast)
+	if "arrow_rain_level" in player and int(player.arrow_rain_level) >= 1:
+		_on_arrow_rain_counter_changed(int(player.get("_arrow_rain_counter")), int(player.arrow_rain_level))
 	# Coluna de upgrades adquiridos: rebuild on signal.
 	if player.has_signal("upgrade_applied") and not player.upgrade_applied.is_connected(_on_upgrade_applied):
 		player.upgrade_applied.connect(_on_upgrade_applied)
@@ -1047,7 +1056,7 @@ func _icon_row() -> Array:
 		fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon, ice_skill_icon,
 		stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
-		graviton_counter_icon, repulsor_counter_icon,
+		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
 	]
 
 
@@ -1230,6 +1239,71 @@ func _update_pull_push_counter(icon: Control, counter: int, level: int) -> void:
 		label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 
 
+# Chuva de Flechas: a cada N ataques cai uma chuva (N = ARROW_RAIN_TRIGGER do
+# player). O ícone mostra o próximo ataque (1..N); no último vira branco +
+# número amarelo. A arte é neutra e leva a tinta do elemental ativo.
+const RAIN_ICON_COLORS := {
+	"fire": Color(1.0, 0.55, 0.2), "ice": Color(0.55, 0.85, 1.0), "curse": Color(0.72, 0.38, 1.0),
+	"chain": Color(1.0, 0.92, 0.4), "stone": Color("a8a29a"), "tide": Color("5ab4e6"),
+	"none": Color("c98a5e"),
+}
+const RAIN_FLASH_TIME: float = 0.3
+var _rain_base_tint: Color = Color.WHITE
+var _rain_flash_tween: Tween = null
+# 0..1: quanto o ícone está "estourado" pro branco forte (pisca ao cair a chuva).
+var _rain_flash: float = 0.0:
+	set(v):
+		_rain_flash = v
+		_apply_rain_modulate()
+
+
+func _rain_element_key(player: Node) -> String:
+	if player != null:
+		for pair in [["fire", "fire_arrow_level"], ["ice", "ice_arrow_level"], ["curse", "curse_arrow_level"],
+				["chain", "chain_lightning_level"], ["stone", "stone_arrow_level"], ["tide", "tide_arrow_level"]]:
+			if int(player.get(pair[1])) > 0:
+				return String(pair[0])
+	return "none"
+
+
+func _apply_rain_modulate() -> void:
+	var c: Color = _rain_base_tint.lerp(Color(2.4, 2.4, 2.4), _rain_flash)
+	_tint_icon(rain_counter_icon, c)
+
+
+func _on_arrow_rain_counter_changed(counter: int, level: int) -> void:
+	var icon: Control = rain_counter_icon
+	if level <= 0:
+		icon.visible = false
+		return
+	icon.visible = true
+	var player := get_tree().get_first_node_in_group("player")
+	var sprite: TextureRect = icon.get_node("Sprite")
+	sprite.self_modulate = RAIN_ICON_COLORS[_rain_element_key(player)]
+	var trig: Array = [5, 5, 4, 3]
+	if player != null and player.get_script() != null:
+		trig = player.get_script().get_script_constant_map().get("ARROW_RAIN_TRIGGER", trig)
+	var trigger: int = int(trig[clampi(level - 1, 0, trig.size() - 1)])
+	var label: Label = icon.get_node("CountLabel")
+	label.text = "%d" % (counter + 1)
+	if counter >= trigger - 1:
+		_rain_base_tint = Color.WHITE
+		label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45, 1.0))
+	else:
+		_rain_base_tint = Color(0.62, 0.62, 0.62, 1.0)
+		label.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+	_apply_rain_modulate()
+
+
+func _on_arrow_rain_cast(_center: Vector2) -> void:
+	if not rain_counter_icon.visible:
+		return
+	if _rain_flash_tween != null and _rain_flash_tween.is_valid():
+		_rain_flash_tween.kill()
+	_rain_flash = 1.0
+	_rain_flash_tween = create_tween()
+	_rain_flash_tween.tween_property(self, "_rain_flash", 0.0, RAIN_FLASH_TIME)
+
 func _on_curse_skill_unlocked() -> void:
 	curse_skill_icon.visible = true
 	_update_esquivando_icon_position()
@@ -1354,7 +1428,7 @@ func _fadeable_icons() -> Array[Control]:
 		dash_cd_bar, fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon,
 		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
-		graviton_counter_icon, repulsor_counter_icon,
+		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
 		get_node_or_null("GoldDisplay"), get_node_or_null("PetalDisplay"),
 		get_node_or_null("EquippedItemsDisplay"),
 	]:
@@ -2260,7 +2334,7 @@ func _dev_send_score(btn: Button) -> void:
 # ordem de _ready (HUD pode rodar antes do dev_panel existir).
 const _DEV_RESPAWN_UPGRADE_IDS: Array[String] = [
 	"hp", "armor", "damage", "perfuracao", "attack_speed", "multi_arrow",
-	"double_arrows", "chain_lightning", "move_speed", "life_steal",
+	"double_arrows", "arrow_rain", "chain_lightning", "move_speed", "life_steal",
 	"fire_arrow", "curse_arrow", "ice_arrow", "claudio_druida", "leno", "tilisko",
 	"capivara_joe", "ting", "arbusto", "mini_mago", "gold_magnet",
 	"dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor", "boomerang",
@@ -2476,7 +2550,7 @@ const _BUILD_UPGRADE_IDS: Array[String] = [
 	# Elemental
 	"fire_arrow", "curse_arrow", "ice_arrow", "stone_arrow", "tide_arrow",
 	# Upgrades padrão
-	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "chain_lightning", "life_steal",
+	"perfuracao", "spectral_arrow", "multi_arrow", "double_arrows", "arrow_rain", "chain_lightning", "life_steal",
 	"gold_magnet", "dash", "esquivando", "fenda", "adrenalina", "ricochet_arrow", "graviton", "repulsor",
 	"boomerang", "critical_chance", "tiger_claws",
 	# Status
