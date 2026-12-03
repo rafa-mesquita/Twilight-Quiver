@@ -38,6 +38,8 @@ var remaining: int = 0
 var total: int = 0
 var all_spawned: bool = false
 var wave_number: int = 0
+var horde: bool = false  # boss Gorilla: conta a leva de magos do escudo
+var _drain_resume: bool = false  # ralo da leva nova: depois de esvaziar volta a encher
 
 var number_label: Label  # balão (o WaveNumberLabel do HudFrame)
 var _tag_label: Label  # "Raid N" embaixo do tubo
@@ -86,13 +88,15 @@ func _mk_label(sz: int) -> Label:
 	return l
 
 
-func set_progress(p_remaining: int, p_total: int, p_all_spawned: bool, p_wave: int) -> void:
+func set_progress(p_remaining: int, p_total: int, p_all_spawned: bool, p_wave: int, p_horde: bool = false) -> void:
 	var new_wave: bool = p_wave != wave_number
 	var delta: int = p_remaining - remaining
+	var new_horde: bool = p_horde and horde and remaining <= 0 and p_remaining > 0
 	remaining = p_remaining
 	total = p_total
 	all_spawned = p_all_spawned
 	wave_number = p_wave
+	horde = p_horde
 	if number_label != null:
 		number_label.text = str(remaining)
 		number_label.add_theme_font_size_override("font_size", 15 if remaining < 100 else 12)
@@ -105,7 +109,17 @@ func set_progress(p_remaining: int, p_total: int, p_all_spawned: bool, p_wave: i
 		_flash = 0.0
 		_bubbles.clear()
 		return
-	if remaining <= 0 and all_spawned:
+	if horde:
+		# Gorilla: leva morta = fica cheio (escudo caiu), sem esvaziar. Leva
+		# nova = desce pelo ralo e volta a encher conforme os magos morrem.
+		if new_horde and _shown_ratio > 0.05:
+			_drain_state = 2
+			_drain_t = 0.0
+			_drain_from = _shown_ratio
+			_drain_resume = true
+		elif _drain_state == 1 or _drain_state == 3:
+			_drain_state = 0
+	elif remaining <= 0 and all_spawned:
 		if _drain_state == 0:
 			_drain_state = 1
 			_drain_t = 0.0
@@ -163,14 +177,19 @@ func _process(delta: float) -> void:
 			var k: float = clampf(_drain_t / DRAIN_TIME, 0.0, 1.0)
 			_shown_ratio = _drain_from * (1.0 - k * k)  # acelera descendo (ralo)
 			if k >= 1.0:
-				_drain_state = 3
+				_drain_state = 0 if _drain_resume else 3
+				_drain_resume = false
 				_shown_ratio = 0.0
 		3:
 			_shown_ratio = 0.0
 	_flash = maxf(_flash - delta * 5.0, 0.0)
 	if number_label != null:
-		var low: bool = all_spawned and remaining > 0 and remaining <= LOW_THRESHOLD
-		if low:
+		var low: bool = (all_spawned or horde) and remaining > 0 and remaining <= LOW_THRESHOLD
+		if horde and remaining <= 0:
+			# Escudo do Gorilla caiu: 0 dourado piscando rápido (hora de bater).
+			var s0: float = 0.5 + 0.5 * sin(_t * 10.0)
+			number_label.add_theme_color_override("font_color", COL_LOW.lerp(Color.WHITE, 0.35 * s0))
+		elif low:
 			var s: float = 0.5 + 0.5 * sin(_t * 6.0)
 			number_label.add_theme_color_override("font_color", COL_NUMBER.lerp(COL_LOW, 0.55 + 0.45 * s))
 		else:

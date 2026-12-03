@@ -501,16 +501,33 @@ func _calc_total_to_spawn() -> int:
 # que ia negativo com insetos/rosas/hordas de boss (barra andava pra trás).
 func _emit_progress() -> void:
 	var unspawned: int = _unspawned_quota()
-	var p: Dictionary = _wave_progress.observe(get_tree(), unspawned)
+	# Gorilla vivo com escudo: o contador acompanha a leva de magos que o
+	# protege (cheio = escudo caiu; leva nova = volta pro fundo).
+	var horde: bool = false
+	var p: Dictionary = {}
+	var shield_n: int = _gorilla_shield_counter()
+	if shield_n >= 0:
+		p = _wave_progress.observe_horde(shield_n)
+		horde = true
+	else:
+		p = _wave_progress.observe(get_tree(), unspawned)
 	var remaining: int = int(p["remaining"])
 	var total: int = int(p["total"])
-	var key: int = (remaining * 100000 + total) * 2 + (1 if unspawned == 0 else 0)
+	var key: int = ((remaining * 100000 + total) * 2 + (1 if unspawned == 0 else 0)) * 2 + (1 if horde else 0)
 	if key == last_progress_killed:
 		return
 	last_progress_killed = key
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud != null and hud.has_method("update_wave_progress"):
-		hud.update_wave_progress(remaining, total, wave_number, unspawned == 0)
+		hud.update_wave_progress(remaining, total, wave_number, unspawned == 0, horde)
+
+
+# Minions segurando o escudo do Gorilla (−1 = sem Gorilla vivo / antes da 1ª leva).
+func _gorilla_shield_counter() -> int:
+	for g in get_tree().get_nodes_in_group("mage_monkey"):
+		if is_instance_valid(g) and not (g as Node).is_queued_for_deletion() and g.has_method("shield_counter"):
+			return int(g.shield_counter())
+	return -1
 
 
 func _unspawned_quota() -> int:

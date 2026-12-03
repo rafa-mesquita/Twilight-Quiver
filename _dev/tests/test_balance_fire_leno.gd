@@ -29,6 +29,9 @@ func _initialize() -> void:
 	p.set_physics_process(false)
 	await process_frame
 	await process_frame
+	# O player lê os itens equipados do settings.cfg real: o Diamante de Primeira
+	# Classe equipado sorteava o Fogo e multiplicava a queima. Aqui é sem Diamante.
+	p._diamond_upgrade_id = ""
 
 	# Sem bônus de dano: _apply_dmg_pct_to_dps devolve o base.
 	var expected := {1: 6.0, 2: 7.0, 3: 7.0, 4: 9.0 * 1.3}

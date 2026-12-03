@@ -20,6 +20,26 @@ var _seen: Dictionary = {}  # instance_id -> true
 
 func reset() -> void:
 	_seen.clear()
+	_horde_prev = 0
+	_horde_total = 0
+
+
+# Boss Gorilla: o contador mostra a LEVA de magos que segura o escudo, não a
+# wave. Leva toda morta = cheio (escudo caiu); leva nova = volta pro fundo.
+# count: minions vivos segurando o escudo (mage_monkey.shield_counter()).
+var _horde_prev: int = 0
+var _horde_total: int = 0
+
+
+func observe_horde(count: int) -> Dictionary:
+	count = maxi(count, 0)
+	if count > 0 and _horde_prev == 0:
+		_horde_total = count  # leva nova
+	elif count > _horde_prev:
+		_horde_total += count - _horde_prev  # invocações durante a leva (insetos)
+	_horde_prev = count
+	var total: int = maxi(_horde_total, 1)
+	return {"remaining": count, "total": total, "ratio": clampf(float(total - count) / float(total), 0.0, 1.0)}
 
 
 # unspawned: cota da wave que ainda não nasceu (>= 0).

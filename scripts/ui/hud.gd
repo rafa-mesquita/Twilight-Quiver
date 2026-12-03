@@ -83,6 +83,11 @@ const HUD_FRAME_HEIGHT: int = 145
 # Contador de mobs (sangue + número de mobs restantes) desenhado sobre o HudFrame.
 const _WAVE_MOB_COUNTER_SCRIPT = preload("res://scripts/ui/wave_mob_counter.gd")
 var _mob_counter: Control = null
+# Barra de HP de vinha (sai do hexágono do contador). Filha do HpBar, que agora
+# só guarda o número; desenha em 1× escalada junto com o HudFrame.
+var _hp_vine: HpVineBar = null
+# Barra de recarga do espaço em vinha fina, pendurada embaixo da de HP.
+var _dash_vine: DashVineBar = null
 # Player atrás da HUD: fica translúcido pra dar pra ver atrás.
 const HUD_TRANSPARENT_ALPHA: float = 0.4
 const HUD_OPAQUE_ALPHA: float = 1.0
@@ -151,8 +156,8 @@ var _sanguinario_glow_tween: Tween = null
 # Perfurante/Ricochete) pra não sobrepor o cooldown do elemental nem o frame da
 # contagem de wave (canto superior esquerdo). Esquivando e elemental NÃO são
 # mutex (dá pra ter os dois ao mesmo tempo).
-const ESQUIVANDO_ICON_NO_ELEM_X: float = 150.0
-const ESQUIVANDO_ICON_ELEM_X: float = 330.0
+const ESQUIVANDO_ICON_NO_ELEM_X: float = 126.0
+const ESQUIVANDO_ICON_ELEM_X: float = 306.0
 const ESQUIVANDO_ICON_WIDTH: float = 76.0
 @onready var upgrade_column_vbox: VBoxContainer = $UpgradeColumn/VBox
 @onready var boss_hp_bar: Control = $BossHpBar
@@ -304,6 +309,7 @@ func _ready() -> void:
 	# Esconde no runtime — script mostra quando a wave começa. No editor fica visível
 	# pra você poder ajustar a posição da arte e da label do número.
 	hud_frame.visible = false
+	_build_hp_vine()
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
 	# morte/pausa precisam receber input — esses estão em DeathTopLayer/pause_layer
@@ -914,6 +920,42 @@ func _on_player_hp_changed(current: float, maximum: float) -> void:
 	var ratio: float = 0.0 if maximum <= 0.0 else clampf(current / maximum, 0.0, 1.0)
 	hp_bar_fill.size.x = BAR_FILL_WIDTH * ratio
 	hp_bar_label.text = "%d/%d" % [int(round(current)), int(round(maximum))]
+	if _hp_vine != null:
+		_hp_vine.set_hp(current, maximum)
+
+
+# A barra de HP vira a vinha que sai do hexágono do contador. O HpBar fica só
+# como caixa do número, encaixado no retângulo do sangue (Fill/Border antigos
+# escondidos); a vinha é filha dele (herda fade/visibilidade) desenhada atrás
+# do número, nas coordenadas 1× do HudFrame escaladas igual a ele.
+func _build_hp_vine() -> void:
+	_hp_vine = HpVineBar.new()
+	_hp_vine.name = "HpVine"
+	_hp_vine.frame_ref = hud_frame
+	hp_bar.add_child(_hp_vine)
+	hp_bar.move_child(_hp_vine, 0)
+	var s: Vector2 = HUD_RUNTIME_SCALE
+	hp_bar.position = hud_frame.position + Vector2(HpVineBar.X0, HpVineBar.Y0) * s
+	hp_bar.size = Vector2(HpVineBar.WIDTH, HpVineBar.Y1 - HpVineBar.Y0 + 1) * s
+	_hp_vine.scale = s
+	_hp_vine.position = -Vector2(HpVineBar.X0, HpVineBar.Y0) * s
+	hp_bar_fill.visible = false
+	var border := hp_bar.get_node_or_null("Border") as CanvasItem
+	if border != null:
+		border.visible = false
+	# Recarga do espaço: mesma ideia, DashCdBar vira a caixa do texto.
+	_dash_vine = DashVineBar.new()
+	_dash_vine.name = "DashVine"
+	dash_cd_bar.add_child(_dash_vine)
+	dash_cd_bar.move_child(_dash_vine, 0)
+	dash_cd_bar.position = hud_frame.position + Vector2(DashVineBar.X0, DashVineBar.ORIGIN_Y + DashVineBar.Y0) * s
+	dash_cd_bar.size = Vector2(DashVineBar.WIDTH, DashVineBar.Y1 - DashVineBar.Y0 + 1) * s
+	_dash_vine.scale = s
+	_dash_vine.position = -Vector2(DashVineBar.X0, DashVineBar.Y0) * s
+	dash_cd_fill.visible = false
+	var dash_border := dash_cd_bar.get_node_or_null("Border") as CanvasItem
+	if dash_border != null:
+		dash_border.visible = false
 
 
 func _show_control_hint(icon_texture: Texture2D, label_key: String) -> void:
@@ -1053,6 +1095,8 @@ func _on_dash_cooldown_changed(remaining: float, total: float) -> void:
 	# 0 remaining = pronto = barra cheia.
 	var ratio: float = 0.0 if total <= 0.0 else clampf(1.0 - remaining / total, 0.0, 1.0)
 	dash_cd_fill.size.x = BAR_FILL_WIDTH * ratio
+	if _dash_vine != null:
+		_dash_vine.set_progress(ratio, remaining <= 0.001)
 	if remaining <= 0.001:
 		dash_cd_label.text = "HUD_DASH_READY"
 	else:
@@ -1559,7 +1603,8 @@ func end_run_to_menu() -> void:
 # all_spawned = a cota inteira já nasceu (habilita o "finalzinho" e o esvaziar).
 # O HudFrame fica sempre no quadro 0 (tubo vazio); o sangue, o número no balão
 # e o "Raid N" são do WaveMobCounter.
-func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false) -> void:
+# horde = boss Gorilla: conta a leva de magos do escudo (ver WaveProgress.observe_horde).
+func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false, horde: bool = false) -> void:
 	if total <= 0:
 		hud_frame.visible = false
 		return
@@ -1572,7 +1617,7 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 		var atlas := hud_frame.texture as AtlasTexture
 		if atlas != null:
 			atlas.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
-	_mob_counter.set_progress(remaining, total, all_spawned, wave_number)
+	_mob_counter.set_progress(remaining, total, all_spawned, wave_number, horde)
 
 
 const KILLCAM_HOLD_DURATION: float = 2.0

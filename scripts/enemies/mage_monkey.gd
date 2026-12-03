@@ -256,6 +256,17 @@ func _physics_process(delta: float) -> void:
 	_tick_beam(delta)
 
 
+## Contador de mobs da HUD: quantos minions ainda seguram o escudo (0 =
+## vulnerável). −1 antes da 1ª leva existir (grace inicial) e depois de morrer,
+## quando o contador volta a contar a wave normal.
+func shield_counter() -> int:
+	if _is_dead:
+		return -1
+	if _minions.is_empty() and _horde_count == 0:
+		return -1
+	return _minions.size()
+
+
 func _update_state() -> void:
 	var now_shielded: bool = not _minions.is_empty()
 	if now_shielded == _is_shielded:

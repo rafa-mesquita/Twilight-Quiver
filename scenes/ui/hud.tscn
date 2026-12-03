@@ -101,10 +101,10 @@ vertical_alignment = 1
 [node name="HpBar" type="Control" parent="." unique_id=4001]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 60.0
-offset_right = 480.0
-offset_bottom = 100.0
+offset_left = 135.0
+offset_top = 93.0
+offset_right = 438.0
+offset_bottom = 123.0
 
 [node name="Fill" type="ColorRect" parent="HpBar" unique_id=4004]
 layout_mode = 0
@@ -142,10 +142,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 110.0
-offset_right = 480.0
-offset_bottom = 140.0
+offset_left = 135.0
+offset_top = 168.0
+offset_right = 438.0
+offset_bottom = 189.0
 
 [node name="Fill" type="ColorRect" parent="DashCdBar" unique_id=4013]
 layout_mode = 0
@@ -183,10 +183,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 160.0
-offset_right = 226.0
-offset_bottom = 236.0
+offset_left = 126.0
+offset_top = 216.0
+offset_right = 202.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="FireSkillIcon" unique_id=4021]
 layout_mode = 1
@@ -250,10 +250,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 240.0
-offset_top = 160.0
-offset_right = 316.0
-offset_bottom = 236.0
+offset_left = 216.0
+offset_top = 216.0
+offset_right = 292.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="ChainLightningSkillIcon" unique_id=4041]
 layout_mode = 1
@@ -317,10 +317,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 160.0
-offset_right = 226.0
-offset_bottom = 236.0
+offset_left = 126.0
+offset_top = 216.0
+offset_right = 202.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="CurseSkillIcon" unique_id=4031]
 layout_mode = 1
@@ -384,10 +384,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 160.0
-offset_right = 226.0
-offset_bottom = 236.0
+offset_left = 126.0
+offset_top = 216.0
+offset_right = 202.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="IceSkillIcon" unique_id=4051]
 layout_mode = 1
@@ -451,10 +451,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 160.0
-offset_right = 226.0
-offset_bottom = 236.0
+offset_left = 126.0
+offset_top = 216.0
+offset_right = 202.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="StoneSkillIcon"]
 layout_mode = 1
@@ -518,10 +518,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 150.0
-offset_top = 160.0
-offset_right = 226.0
-offset_bottom = 236.0
+offset_left = 126.0
+offset_top = 216.0
+offset_right = 202.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="TideShieldIcon"]
 layout_mode = 1
@@ -585,10 +585,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 330.0
-offset_top = 160.0
-offset_right = 406.0
-offset_bottom = 236.0
+offset_left = 306.0
+offset_top = 216.0
+offset_right = 382.0
+offset_bottom = 292.0
 
 [node name="Bg" type="ColorRect" parent="EsquivandoSkillIcon" unique_id=4061]
 layout_mode = 1
@@ -653,10 +653,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 420.0
-offset_top = 160.0
-offset_right = 496.0
-offset_bottom = 236.0
+offset_left = 396.0
+offset_top = 216.0
+offset_right = 472.0
+offset_bottom = 292.0
 mouse_filter = 2
 
 [node name="Bg" type="ColorRect" parent="PerfuranteCounterIcon" unique_id=4071]
@@ -726,10 +726,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 420.0
-offset_top = 160.0
-offset_right = 496.0
-offset_bottom = 236.0
+offset_left = 396.0
+offset_top = 216.0
+offset_right = 472.0
+offset_bottom = 292.0
 mouse_filter = 2
 
 [node name="Bg" type="ColorRect" parent="RicocheteCounterIcon" unique_id=395569279]
@@ -799,10 +799,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 510.0
-offset_top = 160.0
-offset_right = 586.0
-offset_bottom = 236.0
+offset_left = 486.0
+offset_top = 216.0
+offset_right = 562.0
+offset_bottom = 292.0
 mouse_filter = 2
 
 [node name="Bg" type="ColorRect" parent="GravitonCounterIcon" unique_id=773104102]
@@ -872,10 +872,10 @@ vertical_alignment = 1
 visible = false
 layout_mode = 3
 anchors_preset = 0
-offset_left = 510.0
-offset_top = 160.0
-offset_right = 586.0
-offset_bottom = 236.0
+offset_left = 486.0
+offset_top = 216.0
+offset_right = 562.0
+offset_bottom = 292.0
 mouse_filter = 2
 
 [node name="Bg" type="ColorRect" parent="RepulsorCounterIcon" unique_id=773104202]
