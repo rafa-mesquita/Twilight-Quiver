@@ -69,4 +69,9 @@ func _initialize() -> void:
 	var catchers: Array = []
 	_catchers(tip, catchers)
 	check(catchers.is_empty(), "tooltip não pega mouse (pegam: %s)" % str(catchers.map(func(n): return n.get_class())))
+	check(btn is PetSellButton, "botão Vender é a plaquinha em pixel art")
+	check(btn.get_node_or_null("Face") != null and (btn.get_node("Face") as Control).show_behind_parent, "moldura desenhada atrás do texto")
+	btn.pressed.emit()
+	await process_frame
+	check(shop._sell_confirm_dialog != null and shop._sell_confirm_dialog.visible, "clicar abre a confirmação de venda")
 	quit(1 if failures > 0 else 0)

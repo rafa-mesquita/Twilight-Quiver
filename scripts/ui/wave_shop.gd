@@ -3109,25 +3109,15 @@ func _refresh_pets_box() -> void:
 		pets_box.add_child(col)
 
 
-const _PET_SELL_BTN_SIZE: Vector2 = Vector2(60, 24)
+const _PET_SELL_BTN_SIZE: Vector2 = Vector2(60, 28)  # mesma largura do chip
 
 
-# Botão "Vender" embaixo do chip do pet → abre a mesma confirmação do clique direito.
+# Botão "Vender" (plaquinha de madeira em pixel art, PetSellButton) embaixo do
+# chip do pet → abre a mesma confirmação do clique direito.
 func _build_pet_sell_button(id: String) -> Button:
-	var btn := Button.new()
+	var btn := PetSellButton.new()
 	btn.text = "SHOP_SELL_PET_CONFIRM"
 	btn.custom_minimum_size = _PET_SELL_BTN_SIZE
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_override("font", load("res://font/Silver.ttf"))
-	btn.add_theme_font_size_override("font_size", 24)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.6, 1.0))
-	for state in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.32, 0.10, 0.14, 0.95) if state == "normal" else Color(0.45, 0.14, 0.18, 1.0)
-		sb.border_color = Color(0.62, 0.42, 0.18, 1.0)
-		sb.set_border_width_all(1)
-		btn.add_theme_stylebox_override(state, sb)
 	btn.pressed.connect(_show_sell_confirm.bind(id))
 	btn.mouse_entered.connect(_on_pet_sell_hovered.bind(id, btn))
 	btn.mouse_exited.connect(_on_augment_unhovered)

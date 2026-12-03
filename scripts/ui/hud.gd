@@ -64,7 +64,7 @@ var _item_unlock_icon: TextureRect = null
 
 # Tracking pra exibir indicador quando torre sofre ataque off-screen
 const TOWER_ALERT_HOLD: float = 1.5
-const TOWER_ALERT_EDGE_MARGIN: float = 80.0
+const TOWER_ALERT_EDGE_MARGIN: float = EdgeIndicator.REACH + 8.0  # seta do medalhão encosta na borda
 var _tower_alert_target: Node2D = null
 var _tower_alert_timer: float = 0.0
 
@@ -72,9 +72,7 @@ var _tower_alert_timer: float = 0.0
 # Setas amarelas na borda da tela apontando pra cada inimigo off-screen — mesmo
 # padrão visual do TowerAlertIndicator. Pool fixo de 2 (threshold do wave_manager).
 const LAST_ENEMY_INDICATOR_COUNT: int = 2
-const LAST_ENEMY_EDGE_MARGIN: float = 60.0
-const LAST_ENEMY_ARROW_COLOR: Color = Color(1.0, 0.25, 0.25, 1.0)
-const LAST_ENEMY_OUTLINE_COLOR: Color = Color(0.15, 0.05, 0.05, 0.85)
+const LAST_ENEMY_EDGE_MARGIN: float = EdgeIndicator.REACH + 8.0
 var _last_enemy_indicators: Array[Control] = []
 
 # Spritesheet do HUD: 9 frames de 45x145, mapeados pra cortes de progresso da wave.
@@ -316,6 +314,7 @@ func _ready() -> void:
 		_install_boss_art(bar)
 	for icon: Control in _icon_row():
 		icon.visibility_changed.connect(_queue_icon_layout)
+	_install_tower_edge()
 	_layout_skill_icons()
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
@@ -2796,7 +2795,8 @@ func _update_tower_alert(delta: float) -> void:
 	var t: float = minf(t_to_x, t_to_y)
 	var pos: Vector2 = center + dir * t
 	tower_alert.position = pos
-	tower_alert.rotation = dir.angle()
+	tower_alert.rotation = 0.0
+	_tower_edge.ang = dir.angle()  # medalhão não gira; só a setinha
 	tower_alert.visible = true
 
 
@@ -2833,34 +2833,23 @@ func update_last_enemies_indicator(enemies: Array) -> void:
 		var t_to_y: float = max_y / max(absf(dir.y), 0.0001)
 		var t: float = minf(t_to_x, t_to_y)
 		indicator.position = center + dir * t
-		indicator.rotation = dir.angle()
+		(indicator.get_child(0) as EdgeIndicator).ang = dir.angle()
 		indicator.visible = true
 
 
 func _build_last_enemy_indicator_pool() -> void:
-	# Cria N controles com Arrow + ArrowOutline (mesma geometria do
-	# TowerAlertIndicator, cor amarela). Anexa direto ao HUD root.
+	# Cria N controles, cada um com um medalhão (EdgeIndicator, caveira âmbar).
+	# Anexa direto ao HUD root.
 	for i in LAST_ENEMY_INDICATOR_COUNT:
 		var holder := Control.new()
 		holder.name = "LastEnemyIndicator%d" % i
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.visible = false
-		var outline := Polygon2D.new()
-		outline.name = "ArrowOutline"
-		outline.show_behind_parent = true
-		outline.color = LAST_ENEMY_OUTLINE_COLOR
-		outline.polygon = PackedVector2Array([Vector2(34, 0), Vector2(-18, -22), Vector2(-18, 22)])
-		holder.add_child(outline)
-		var arrow := Polygon2D.new()
-		arrow.name = "Arrow"
-		arrow.color = LAST_ENEMY_ARROW_COLOR
-		arrow.polygon = PackedVector2Array([Vector2(28, 0), Vector2(-14, -18), Vector2(-14, 18)])
-		holder.add_child(arrow)
+		var edge := EdgeIndicator.new()
+		edge.name = "Edge"
+		edge.kind = EdgeIndicator.KIND_ENEMY
+		holder.add_child(edge)
 		add_child(holder)
-		# Pulse de alpha contínuo pra chamar atenção.
-		var tw := holder.create_tween().set_loops()
-		tw.tween_property(holder, "modulate:a", 0.45, 0.5)
-		tw.tween_property(holder, "modulate:a", 1.0, 0.5)
 		_last_enemy_indicators.append(holder)
 
 
@@ -2961,8 +2950,12 @@ func _on_sanguinario_active_changed(active: bool) -> void:
 # Barra do boss repaginada (BossHpArt): essência com bolhas/rastro do dano atrás
 # das bordas + medalhão com olho e coroa de espinhos na frente. O Fill do shader
 # antigo fica escondido; o nome sobe pra dar lugar à coroa.
-const BOSS_NAME_OFFSET_TOP: float = -84.0
-const BOSS_NAME_OFFSET_BOTTOM: float = -48.0
+# Nome fica à esquerda, logo acima do medalhão (no meio de cima ficam a coroa e
+# o relógio da wave, que o nome cobria).
+const BOSS_NAME_OFFSET_TOP: float = -38.0
+const BOSS_NAME_OFFSET_BOTTOM: float = -4.0
+const BOSS_NAME_OFFSET_LEFT: float = 6.0
+const BOSS_NAME_OFFSET_RIGHT: float = 330.0
 
 
 func _install_boss_art(bar: Control) -> void:
@@ -2982,8 +2975,24 @@ func _install_boss_art(bar: Control) -> void:
 	var name_label: Label = bar.get_node("NameLabel")
 	name_label.offset_top = BOSS_NAME_OFFSET_TOP
 	name_label.offset_bottom = BOSS_NAME_OFFSET_BOTTOM
+	name_label.offset_left = BOSS_NAME_OFFSET_LEFT
+	name_label.offset_right = BOSS_NAME_OFFSET_RIGHT
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	bar.set_meta("boss_art", art)
 
 
 func _boss_art(bar: Control) -> BossHpArt:
 	return bar.get_meta("boss_art") as BossHpArt
+
+
+# Alerta de estrutura atacada: medalhão em pixel art (EdgeIndicator, opção B)
+# com ícone de torre — sem texto, o ícone já diz o que é.
+var _tower_edge: EdgeIndicator = null
+
+
+func _install_tower_edge() -> void:
+	_tower_edge = EdgeIndicator.new()
+	_tower_edge.name = "Edge"
+	_tower_edge.kind = EdgeIndicator.KIND_TOWER
+	tower_alert.add_child(_tower_edge)
