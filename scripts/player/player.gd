@@ -267,9 +267,9 @@ var joker_uses_this_run: int = 0
 # Cadeia de Raios L3+: RAIO DUPLO automático. A cada CHAIN_DOUBLE_BOLT_INTERVAL
 # uma nuvem (player_lightning_bolt: nuvem própria + brilho) cai numa zona com
 # inimigo dentro da tela, com chance um pouco maior nas zonas com mais inimigos,
-# e dá 2 golpes rápidos (0.25s de nuvem parada entre eles). L4: +20% de dano.
+# e dá 2 golpes rápidos (1.2s de nuvem parada entre eles). L4: +20% de dano.
 # Sem inimigo na tela → não dispara e tenta de novo no próximo frame.
-const CHAIN_DOUBLE_BOLT_INTERVAL: float = 5.5
+const CHAIN_DOUBLE_BOLT_INTERVAL: float = 11.0
 const CHAIN_LIGHTNING_SKILL_AREA_RADIUS: float = 28.0
 const CHAIN_LIGHTNING_SKILL_BOLT_DAMAGE: float = 60.0
 const CHAIN_LIGHTNING_LV4_DAMAGE_MULT: float = 1.20
@@ -281,7 +281,7 @@ var _chain_double_bolt_cd_remaining: float = 0.0
 # solta CHAIN_STORM_CLOUDS nuvens de raio duplo sobre zonas de inimigos na tela
 # (sem repetir zona, com CHAIN_STORM_MIN_SPACING entre nuvens). Se não houver
 # zonas suficientes, as que faltam caem em pontos aleatórios da tela.
-const CHAIN_LIGHTNING_SKILL_COOLDOWN: float = 13.0
+const CHAIN_LIGHTNING_SKILL_COOLDOWN: float = 29.0  # = STONE_SKILL_COOLDOWN + 1 (Rafa, 2026-12-03)
 const CHAIN_STORM_CLOUDS: int = 7
 const CHAIN_STORM_MIN_SPACING: float = 60.0
 # Intervalo entre uma nuvem e a próxima da Tempestade (cascata, não tudo junto).

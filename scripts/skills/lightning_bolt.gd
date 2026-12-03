@@ -27,7 +27,7 @@ const FADE_ANIM_NAME: StringName = &"fade"
 # Source id pra telemetria quando target é o player. Default = "electric_mage"
 # (uso típico). mage_monkey/outros enemies que spawnam bolt sobrescrevem.
 @export var enemy_source_id: String = "electric_mage"
-# Pausa (nuvem parada) entre os dois golpes. Mago: 3s. Raio duplo do player: 0.25s.
+# Pausa (nuvem parada) entre os dois golpes. Mago: 3s. Raio duplo do player: 1.2s.
 @export var idle_between_strikes: float = IDLE_BETWEEN_STRIKES
 # Source id de telemetria quando o raio é do player (painel de dano TAB).
 @export var player_source_id: String = "chain_lightning_skill"

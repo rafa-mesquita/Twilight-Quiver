@@ -153,7 +153,7 @@ blend_mode = 1
 [node name="PlayerLightningBolt" type="Node2D"]
 script = ExtResource("1_script")
 is_enemy_source = false
-idle_between_strikes = 0.25
+idle_between_strikes = 1.2
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 1

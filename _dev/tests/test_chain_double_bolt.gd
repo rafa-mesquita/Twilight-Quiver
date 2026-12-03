@@ -140,15 +140,15 @@ func _initialize() -> void:
 	p.apply_upgrade("chain_lightning")
 	p._update_chain_double_bolt(0.016)
 	check(bolts().size() == 1, "L3: raio duplo cai sozinho")
-	check(is_equal_approx(p._chain_double_bolt_cd_remaining, 5.5), "L3: próximo raio em 5,5s (%.2f)" % p._chain_double_bolt_cd_remaining)
+	check(is_equal_approx(p._chain_double_bolt_cd_remaining, 11.0), "L3: próximo raio em 11s (%.2f)" % p._chain_double_bolt_cd_remaining)
 	p._update_chain_double_bolt(0.016)
 	check(bolts().size() == 1, "L3: não repete antes do intervalo")
 	p._handle_chain_lightning_skill_press()
 	check(bolts().size() == 1 and p._chain_lightning_skill_cd_remaining == 0.0, "L3: Q não faz nada (raio virou automático)")
 	var b: Node = bolts()[0]
-	check(b.get_node_or_null("Glow") != null and is_equal_approx(float(b.idle_between_strikes), 0.25), "raio do player: nuvem própria com brilho e golpes rápidos")
+	check(b.get_node_or_null("Glow") != null and is_equal_approx(float(b.idle_between_strikes), 1.2), "raio do player: nuvem própria com brilho e golpes rápidos")
 	check(not b.is_enemy_source and (b as Node2D).global_position.distance_to(target.global_position) < 1.0, "raio do player cai no inimigo e não fere o player")
-	await create_timer(2.4).timeout
+	await create_timer(3.4).timeout
 	check(target.big_hits == 2, "raio duplo: 2 golpes no mesmo ponto (%d)" % target.big_hits)
 	clear_bolts()
 
@@ -157,7 +157,7 @@ func _initialize() -> void:
 	check(p.chain_lightning_level == 4, "L4")
 	p._handle_chain_lightning_skill_press()
 	check(bolts().size() == 1, "Tempestade: 1ª nuvem na hora (as outras em cascata)")
-	check(is_equal_approx(p._chain_lightning_skill_cd_remaining, 13.0), "Tempestade: recarga 13s")
+	check(is_equal_approx(p._chain_lightning_skill_cd_remaining, 29.0), "Tempestade: recarga 29s")
 	await create_timer(0.6).timeout
 	check(bolts().size() == 7, "Tempestade: 7 nuvens (%d)" % bolts().size())
 	var n_before: int = bolts().size()
