@@ -596,10 +596,7 @@ var _dev_diamond_idx: int = -1
 
 func _dev_equip_diamante() -> void:
 	# Equipa o diamante_primeira_classe sem depender de unlock real (dev mode).
-	var eq: Array = InventoryItems.get_equipped()
-	if not ("diamante_primeira_classe" in eq):
-		eq.append("diamante_primeira_classe")
-		InventoryItems.set_equipped(eq)
+	InventoryItems.dev_force_equip("diamante_primeira_classe")
 	var p := get_tree().get_first_node_in_group("player")
 	if p != null and "_has_diamante" in p:
 		p._has_diamante = true

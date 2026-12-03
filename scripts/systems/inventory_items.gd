@@ -462,9 +462,31 @@ static func get_equipped() -> Array:
 		return []
 	var out: Array = []
 	for s in raw.split(",", false):
-		if ITEMS.has(s) and is_unlocked(s):
+		if out.size() >= MAX_SLOTS:
+			break  # nunca mais que os espaços visíveis (save antigo com 4 vira 3)
+		if ITEMS.has(s) and is_unlocked(s) and not (s in out):
 			out.append(s)
 	return out
+
+
+# Dev ("Equipar Diamante"): equipa sem exigir unlock. Com os espaços cheios, troca
+# o ÚLTIMO em vez de virar um equipado extra invisível (que sumia de "Liberados"
+# e ficava ativo na run junto com os outros 3).
+static func dev_force_equip(id: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(_SETTINGS_PATH)
+	var eq: Array = []
+	for s in str(cfg.get_value(_SECTION, _KEY_EQUIPPED, "")).split(",", false):
+		if ITEMS.has(s) and not (s in eq):
+			eq.append(s)
+	if id in eq:
+		return
+	if eq.size() >= MAX_SLOTS:
+		eq.resize(MAX_SLOTS)
+		eq[MAX_SLOTS - 1] = id
+	else:
+		eq.append(id)
+	set_equipped(eq)
 
 
 static func is_equipped(id: String) -> bool:
