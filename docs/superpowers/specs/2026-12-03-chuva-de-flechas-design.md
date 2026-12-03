@@ -100,14 +100,17 @@ elementais (chuva de fogo, de gelo...).
   é 55 px, maior que o círculo da chuva). *(raio: chamada do Claude, aceita na
   conversa)*
 - **Não aplica:** perfuração, ricochete, Gráviton, Repulsor, espectral,
-  rastros de fogo da flecha, crítico. *(crítico: chamada do Claude — é de outro
-  upgrade, então segue a regra "só elemental".)*
+  rastros de fogo da flecha.
+- **Crítico (Rafa, 2026-12-03: "tem que critar"):** a flecha da chuva **crita
+  igual a uma flecha extra normal**, em tudo: acerto direto (`roll_crit`, com o
+  número amarelo), queima (`roll_crit_dot`), crítico por alvo da cadeia, ticks
+  de gelo/maldição, dano do respingo da Pedra e duração do atordoamento da Pedra.
+  *(Substitui a chamada anterior do Claude de tirar o crítico da chuva.)*
 - Não procca coisas que dependem de "flecha da salva" (buff do Tilisko etc.):
   conta como fonte própria.
 - *(chamada do Claude, seguindo a regra "só o elemental")* Também **não**
   aplica: stacks do Esquivando, cura da Adrenalina, buff/cura/+5 de dano/tinta
-  do Arbusto (Pai do Verde), knockback, e rolagens de crítico **dentro** dos
-  elementais (`roll_crit_dot` da queima, crítico por alvo da cadeia).
+  do Arbusto (Pai do Verde), knockback.
 - Fonte de dano própria: `arrow_rain` (painel de dano TAB).
 
 ### Diamante
@@ -179,7 +182,7 @@ elementais (chuva de fogo, de gelo...).
 ## Testes esperados
 - Contador: dispara no 5º/4º/3º ataque por nível; volta a 0; tiro do Tilisko não conta.
 - Flecha da chuva: sem colisão na queda; acerta 1 inimigo ao tocar o chão; dano = fração certa.
-- Elementais: para cada um dos 6, a flecha da chuva aplica o efeito com força de flecha extra; Gráviton/perfuração/ricochete/espectral/crítico/Esquivando/Adrenalina/Arbusto/knockback **não**.
+- Elementais: para cada um dos 6, a flecha da chuva aplica o efeito com força de flecha extra; Gráviton/perfuração/ricochete/espectral/Esquivando/Adrenalina/Arbusto/knockback **não**; crítico **sim**, igual a flecha extra normal (Rafa, 2026-12-03).
 - Cadeia e atordoamento da Pedra: no máximo 1 por chuva, mesmo quando o tiro normal do mesmo ataque já usou o dele.
 - Pedra/Maré: flecha que cai no chão vazio explode (respingo ~20 px / área vulnerável).
 - Exclusividade com `multi_arrow`/`double_arrows` na loja e no boas-vindas.

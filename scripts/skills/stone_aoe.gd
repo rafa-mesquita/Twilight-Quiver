@@ -18,8 +18,6 @@ extends Node2D
 # "a pedra"). 1.0 = sem bônus (AoE normal da flecha). O terremoto (Q do lv4) seta 1.7.
 @export var wave_damage_mult: float = 1.0
 @export var source: Node = null  # quem disparou (player) — pra crit + notify
-# true = sem rolagem de crítico (respingo da flecha da Chuva de Flechas).
-var no_crit: bool = false
 # Alvo que já tomou o hit direto da flecha: leva stun/knockback do AoE mas NÃO
 # o dano splash (evita dupla contagem com o dano direto). null = pega todo mundo.
 var exclude: Node = null
@@ -70,7 +68,7 @@ func _apply_aoe() -> void:
 		if wave_damage_mult != 1.0 and not _is_buff_exempt(e):
 			dealt_dmg *= wave_damage_mult
 		# Crit por inimigo (mesmo padrão do graviton). Crit amplia dano E stun.
-		if not no_crit and source != null and source.has_method("roll_crit"):
+		if source != null and source.has_method("roll_crit"):
 			var crit: Dictionary = source.roll_crit()
 			if bool(crit.get("crit", false)):
 				var mult: float = float(crit.get("mult", 1.0))

@@ -255,8 +255,8 @@ static var _spectral_sfx_until_ms: int = 0
 # no ponto de impacto (origem no chão), apontando pra baixo; só o desenho cai de
 # RAIN_FALL_HEIGHT px em RAIN_FALL_TIME. Sem colisão na queda (body_entered não
 # conectado, sem lifetime). Ao tocar o chão (_rain_land) acerta no máx. 1 inimigo
-# em RAIN_IMPACT_RADIUS com dano + elemental, sem crítico/knockback/efeitos de
-# outros upgrades. Cadeia e stun da Pedra: 1 por chuva via rain_ctx.
+# em RAIN_IMPACT_RADIUS com dano + elemental (crita como flecha extra normal), sem
+# knockback/efeitos de outros upgrades. Cadeia e stun da Pedra: 1 por chuva via rain_ctx.
 var is_rain: bool = false
 var rain_ctx: ArrowRainCtx = null
 const RAIN_FALL_HEIGHT := 90.0
@@ -361,7 +361,7 @@ func _make_rain_shadow() -> Polygon2D:
 
 
 # Pouso da flecha da chuva. Acha o inimigo válido mais próximo em RAIN_IMPACT_RADIUS
-# e aplica: dano (sem crit/curva de perfuração), painel "arrow_rain", som, cadeia
+# e aplica: dano (com crítico, sem curva de perfuração), painel "arrow_rain", som, cadeia
 # (1 por chuva), queima, gelo (sem área: não é primária), Maré, Pedra (stun 1 por
 # chuva, respingo de raio RAIN_STONE_SPLASH_RADIUS). Sem knockback, Arbusto,
 # Esquivando, Adrenalina, espectral, gráviton etc. Sem alvo: Pedra/Maré explodem no
@@ -382,9 +382,19 @@ func _rain_land() -> void:
 			_apply_curse_to(target)
 		if target.is_in_group("stone_cube"):
 			target._arrow_hit_flag = true
+		# Crítico igual ao tiro normal (Rafa: "tem que critar"): mult no dano + número
+		# amarelo; também aumenta a duração do stun da Pedra (abaixo).
+		var dmg_to_apply: float = damage
+		var crit_info: Dictionary = {"crit": false, "mult": 1.0}
+		var p_crit := get_tree().get_first_node_in_group("player")
+		if p_crit != null and p_crit.has_method("roll_crit"):
+			crit_info = p_crit.roll_crit()
+		if bool(crit_info.get("crit", false)):
+			dmg_to_apply *= float(crit_info.get("mult", 1.0))
+			CritFeedback.mark_next_hit_crit(target)
 		var was_alive: bool = (not ("hp" in target)) or float(target.hp) > 0.0
-		target.take_damage(damage)
-		_notify_player_dmg_kill(damage, "arrow_rain", was_alive, target)
+		target.take_damage(dmg_to_apply)
+		_notify_player_dmg_kill(dmg_to_apply, "arrow_rain", was_alive, target)
 		if is_stone:
 			_play_stone_impact(global_position)
 		else:
@@ -401,7 +411,10 @@ func _rain_land() -> void:
 		if is_stone:
 			var do_stun: bool = _rain_try_stun()
 			if do_stun and is_instance_valid(target):
-				_apply_stone_stun(target, stone_stun_duration)
+				var stone_stun: float = stone_stun_duration
+				if bool(crit_info.get("crit", false)):
+					stone_stun *= float(crit_info.get("mult", 1.0))
+				_apply_stone_stun(target, stone_stun)
 			_spawn_stone_aoe(target if is_instance_valid(target) else null, STONE_SPLASH_PCT, do_stun)
 	else:
 		if is_stone:
@@ -1439,9 +1452,6 @@ func _spawn_stone_aoe(exclude_target: Node, dmg_pct: float, apply_stun: bool) ->
 	aoe.stun_duration = stone_stun_duration if apply_stun else 0.0
 	aoe.source = source
 	aoe.exclude = exclude_target
-	# Chuva: respingo sem crítico (nem dano nem duração do stun).
-	if is_rain:
-		aoe.no_crit = true
 	# Posição ANTES do add_child: o AoE aplica dano no _ready a partir de `origin`.
 	aoe.origin = global_position
 	_get_world().add_child(aoe)
@@ -1527,8 +1537,6 @@ func _apply_burn_to(target: Node) -> void:
 	dot.duration = burn_duration
 	dot.final_bonus_damage = burn_final_bonus
 	dot.max_stacks = burn_max_stacks
-	# Chuva: queima nova não rola crítico (refresh acima não mexe no flag).
-	dot.no_crit = is_rain
 	target.add_child(dot)
 
 
@@ -1543,8 +1551,6 @@ func _apply_curse_to(target: Node) -> void:
 	deb.dps = curse_dps
 	deb.duration = curse_duration
 	deb.slow_factor = curse_slow_factor
-	# Chuva: DoT novo sem crítico (refresh acima não mexe no flag).
-	deb.no_crit = is_rain
 	target.add_child(deb)
 
 
@@ -1563,8 +1569,6 @@ func _apply_freeze_to(target: Node) -> void:
 	var fd := FreezeDebuff.new()
 	fd.duration = freeze_duration
 	fd.dps = freeze_dps
-	# Chuva: DoT novo sem crítico (refresh acima não mexe no flag).
-	fd.no_crit = is_rain
 	target.add_child(fd)
 
 
@@ -1889,10 +1893,9 @@ func _proc_chain_lightning(origin: Node) -> void:
 		if is_curse:
 			_apply_curse_to(enemy)
 		# Crit roll por alvo encadeado (cada cadeia rola independente).
-		# Chuva: sem crítico por alvo encadeado (mult 1.0).
 		var chain_crit: Dictionary = {"crit": false, "mult": 1.0}
 		var p_chain_crit := get_tree().get_first_node_in_group("player")
-		if not is_rain and p_chain_crit != null and p_chain_crit.has_method("roll_crit"):
+		if p_chain_crit != null and p_chain_crit.has_method("roll_crit"):
 			chain_crit = p_chain_crit.roll_crit()
 		var chain_dmg_final: float = chain_dmg * float(chain_crit.get("mult", 1.0))
 		if bool(chain_crit.get("crit", false)):

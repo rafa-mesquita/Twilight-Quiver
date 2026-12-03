@@ -8,9 +8,6 @@ extends Node
 
 @export var duration: float = 2.0
 @export var dps: float = 4.0  # Lv1=4, Lv2+=8 (player passa o valor escalado)
-# true = ticks não rolam crítico (congelamento criado por flecha da Chuva de
-# Flechas). Setado só na criação; refresh não mexe.
-var no_crit: bool = false
 
 const ICE_CUBE_TEXTURE: Texture2D = preload("res://assets/effects/ice cube.png")
 const ICE_CRACKER_SOUND: AudioStream = preload("res://audios/effects/ice cracker.mp3")
@@ -190,7 +187,7 @@ func _apply_tick() -> void:
 	# afetam o DoT do gelo também.
 	var is_crit: bool = false
 	var p := get_tree().get_first_node_in_group("player")
-	if not no_crit and p != null and p.has_method("roll_crit_dot"):
+	if p != null and p.has_method("roll_crit_dot"):
 		var crit_d: Dictionary = p.roll_crit_dot(tick_dmg)
 		tick_dmg = float(crit_d.get("dmg", tick_dmg))
 		is_crit = bool(crit_d.get("crit", false))

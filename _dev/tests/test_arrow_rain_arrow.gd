@@ -4,8 +4,10 @@ extends SceneTree
 # nasce no ponto de impacto, o desenho cai de cima, sem colisão na queda; ao tocar
 # o chão acerta no máx. 1 inimigo (raio 12) com dano + elemental em força de flecha
 # extra, SEM os efeitos de outros upgrades (perfuração, gráviton, ricochete,
-# espectral, crítico, Arbusto, Esquivando, Adrenalina, knockback). Cadeia e stun da
-# Pedra: no máx. 1 por chuva (ArrowRainCtx), sem tocar os tokens do ataque normal.
+# espectral, Arbusto, Esquivando, Adrenalina, knockback). Crítico SIM, igual a flecha
+# extra normal (Rafa, 2026-12-03): acerto, queima, cadeia, gelo, maldição, Pedra.
+# Cadeia e stun da Pedra: no máx. 1 por chuva (ArrowRainCtx), sem tocar os tokens
+# do ataque normal.
 
 const STONE_AOE_PATH: String = "res://scripts/skills/stone_aoe.gd"
 const ICE_SLOW_AREA_PATH: String = "res://scripts/skills/ice_slow_area.gd"
@@ -50,11 +52,15 @@ func mk_enemy(pos: Vector2, groups: Array = ["enemy"], hp: float = 1000.0) -> No
 		+ "var hits: int = 0\n" \
 		+ "var knocked: bool = false\n" \
 		+ "var stunned: int = 0\n" \
+		+ "var max_stun: float = 0.0\n" \
 		+ "var _stun_remaining: float = 0.0\n" \
+		+ "var _crit_pending: bool = false\n" \
+		+ "var crit_hits: int = 0\n" \
 		+ "func take_damage(a: float, _b = null, _c = null, _d = null) -> void:\n" \
 		+ "\thp -= a\n\ttaken += a\n\thits += 1\n" \
+		+ "\tif _crit_pending:\n\t\tcrit_hits += 1\n\t\t_crit_pending = false\n" \
 		+ "func apply_knockback(_dir, _s) -> void:\n\tknocked = true\n" \
-		+ "func apply_stun(_t: float) -> void:\n\tstunned += 1\n"
+		+ "func apply_stun(t: float) -> void:\n\tstunned += 1\n\tmax_stun = maxf(max_stun, t)\n"
 	s.reload()
 	var e := Node2D.new()
 	e.set_script(s)
@@ -99,6 +105,23 @@ func reset_player() -> void:
 # Dano esperado da flecha de chuva (sem elemental que mexa no dano).
 func rain_dmg(mult: float) -> float:
 	return base_arrow_dmg * p.arrow_damage_multiplier * mult * p._mare_damage_factor() * p._cajado_arrow_factor()
+
+
+# Crítico com critical_chance_level 4 (chance 100%): mult do acerto direto/cadeia/
+# Pedra e o tick de DoT critado (roll_crit_dot: +bônus%, mínimo +1).
+func crit_mult() -> float:
+	return 1.0 + p._crit_damage_bonus(mini(p.critical_chance_level - 1, 3))
+
+
+func crit_tick(base: float) -> float:
+	return base + maxf(base * (crit_mult() - 1.0), 1.0)
+
+
+# A diferença de dano é um múltiplo inteiro (>= 1) do tick critado?
+func is_crit_ticks(diff: float, base_tick: float) -> bool:
+	var ct: float = crit_tick(base_tick)
+	var n: int = roundi(diff / ct)
+	return n >= 1 and is_equal_approx(diff, n * ct)
 
 
 func wait_land() -> void:
@@ -217,7 +240,9 @@ func t_exclusions() -> void:
 	var exp: float = rain_dmg(0.5)
 	check(is_equal_approx(a.damage, exp), "dano carimbado = 50%")
 	await wait_land()
-	check(is_equal_approx(enemy.taken, exp), "dano sem crítico com 100%% de crit (veio %s)" % enemy.taken)
+	check(crit_mult() > 1.0, "crit 100%: multiplicador > 1")
+	check(is_equal_approx(enemy.taken, exp * crit_mult()), "acerto crita com 100%% de crit (veio %s, esperado %s)" % [enemy.taken, exp * crit_mult()])
+	check(enemy.crit_hits == 1, "acerto marcado como crítico (número amarelo)")
 	check(not enemy.knocked, "sem knockback (nem o 2× do crit)")
 	var spectrals: int = 0
 	for c in world.get_children():
@@ -277,7 +302,7 @@ func t_fire() -> void:
 	reset_player()
 	clear_world()
 	p.fire_arrow_level = 1
-	p.critical_chance_level = 4  # 100% crit: queima não pode critar
+	p.critical_chance_level = 4  # 100% crit: queima crita igual flecha extra normal
 	var enemy := mk_enemy(Vector2(200, 150))
 	var a: Node = p._spawn_rain_arrow(enemy.global_position, 0.5, ArrowRainCtx.new())
 	check(a.is_fire, "Fogo: flecha de fogo")
@@ -287,24 +312,12 @@ func t_fire() -> void:
 	await wait_land()
 	var dot: Node = _child_of(enemy, BurnDoT)
 	check(dot != null, "Fogo: inimigo queimando após o pouso")
-	check(dot != null and dot.no_crit, "Fogo: queima da chuva marcada sem crítico")
 	var t0: float = enemy.taken
 	await create_timer(0.75).timeout
 	await process_frame
-	var tick: float = a.burn_dps * 0.5 if is_instance_valid(a) else p._fire_burn_dps() * 0.6 * 0.5
+	var tick: float = p._fire_burn_dps() * 0.6 * 0.5
 	var diff: float = enemy.taken - t0
-	var ticks: int = roundi(diff / tick)
-	check(ticks >= 1 and is_equal_approx(diff, ticks * tick), "Fogo: ticks sem crítico (dif %s, tick %s)" % [diff, tick])
-	# Refresh num BurnDoT existente (de tiro normal) não muda o flag dele.
-	clear_world()
-	var e2 := mk_enemy(Vector2(200, 150))
-	var old := BurnDoT.new()
-	old.dps = 1.0
-	old.duration = 5.0
-	e2.add_child(old)
-	p._spawn_rain_arrow(e2.global_position, 0.5, ArrowRainCtx.new())
-	await wait_land()
-	check(_child_of(e2, BurnDoT) == old and not old.no_crit, "Fogo: refresh não muda o no_crit da queima existente")
+	check(is_crit_ticks(diff, tick), "Fogo: ticks da queima critam (dif %s, tick critado %s)" % [diff, crit_tick(tick)])
 	# L4 (rastro sempre ligado no tiro normal): chuva continua sem rastro.
 	p.fire_arrow_level = 4
 	var b: Node = p._spawn_rain_arrow(Vector2(300, 300), 0.5, ArrowRainCtx.new())
@@ -328,8 +341,13 @@ func t_ice() -> void:
 	await wait_land()
 	var fd: Node = _child_of(enemy, FreezeDebuff)
 	check(fd != null, "Gelo: inimigo congelado")
-	check(fd != null and fd.no_crit, "Gelo: congelamento da chuva sem crítico")
 	check(_added_with(ICE_SLOW_AREA_PATH).is_empty(), "Gelo L2: chuva NÃO cria a área de lentidão")
+	var t0: float = enemy.taken
+	await create_timer(0.75).timeout
+	await process_frame
+	var tick: float = p._ice_freeze_dps() * 0.6 * 0.5
+	var diff: float = enemy.taken - t0
+	check(is_crit_ticks(diff, tick), "Gelo: ticks do congelamento critam (dif %s, tick critado %s)" % [diff, crit_tick(tick)])
 	reset_player()
 
 
@@ -344,7 +362,12 @@ func t_curse() -> void:
 	await wait_land()
 	var cd: Node = _child_of(enemy, CurseDebuff)
 	check(cd != null, "Maldição: inimigo amaldiçoado")
-	check(cd != null and cd.no_crit, "Maldição: DoT da chuva sem crítico")
+	var t0: float = enemy.taken
+	await create_timer(0.75).timeout
+	await process_frame
+	var tick: float = p._curse_dps() * 0.6 * 0.5
+	var diff: float = enemy.taken - t0
+	check(is_crit_ticks(diff, tick), "Maldição: ticks critam (dif %s, tick critado %s)" % [diff, crit_tick(tick)])
 	reset_player()
 
 
@@ -364,7 +387,8 @@ func _chain_case(attack_token_used: bool) -> void:
 	var chain_dmg: float = float(r1.damage) * float(r1.chain_dmg_pct)
 	await wait_land()
 	check(c_e.hits == 1, "Cadeia (token do ataque=%s): só 1 cadeia por chuva (C levou %d hits)" % [attack_token_used, c_e.hits])
-	check(is_equal_approx(c_e.taken, chain_dmg), "Cadeia: salto sem crítico (veio %s, esperado %s)" % [c_e.taken, chain_dmg])
+	check(is_equal_approx(c_e.taken, chain_dmg * crit_mult()), "Cadeia: salto crita (veio %s, esperado %s)" % [c_e.taken, chain_dmg * crit_mult()])
+	check(c_e.crit_hits == 1, "Cadeia: salto marcado como crítico")
 	check(ctx.chain_used, "Cadeia: ctx consumido")
 	check(p._chain_attack_used == attack_token_used, "Cadeia: não mexe no _chain_attack_used (%s)" % attack_token_used)
 
@@ -445,15 +469,21 @@ func t_stone() -> void:
 	var s1: Node = p._spawn_rain_arrow(e1.global_position, 0.5, ctx)
 	p._spawn_rain_arrow(e2.global_position, 0.5, ctx)
 	check(s1.is_stone, "Pedra: flecha de pedra")
+	var s_dmg: float = float(s1.damage)
+	var s_stun: float = float(s1.stone_stun_duration)
 	await wait_land()
 	check(e1.taken > 0.0 and e2.taken > 0.0, "Pedra: as duas acertam")
+	# Alvo direto fica fora do dano do próprio respingo: taken = só o acerto critado.
+	check(is_equal_approx(e1.taken, s_dmg * crit_mult()), "Pedra: acerto direto crita (veio %s, esperado %s)" % [e1.taken, s_dmg * crit_mult()])
 	check((e1.stunned > 0) != (e2.stunned > 0), "Pedra: só 1 atordoamento por chuva (e1=%d e2=%d)" % [e1.stunned, e2.stunned])
+	var stunned_e: Node2D = e1 if e1.stunned > 0 else e2
+	check(is_equal_approx(stunned_e.max_stun, s_stun * crit_mult()), "Pedra: crítico aumenta o atordoamento (veio %s, esperado %s)" % [stunned_e.max_stun, s_stun * crit_mult()])
 	check(ctx.stun_used, "Pedra: ctx consumido")
 	check(p._stone_stun_attack_used, "Pedra: não mexe no _stone_stun_attack_used")
 	var aoes := _added_with(STONE_AOE_PATH)
 	check(aoes.size() == 2 and aoes.all(func(r): return is_equal_approx(r["radius"], 20.0)), "Pedra: respingo com raio 20 no acerto direto")
 	check(not is_instance_valid(s1), "Pedra: estilhaça (não crava)")
-	# Chão vazio: explode mesmo assim (AoE de queda, raio 20), sem crítico.
+	# Chão vazio: explode mesmo assim (AoE de queda, raio 20), com crítico.
 	clear_world()
 	p._stone_stun_attack_used = false
 	var side := mk_enemy(Vector2(215, 300))  # 15px: fora do impacto (12), dentro do respingo (20)
@@ -463,8 +493,9 @@ func t_stone() -> void:
 	aoes = _added_with(STONE_AOE_PATH)
 	check(aoes.size() == 1 and is_equal_approx(aoes[0]["radius"], 20.0), "Pedra: chão vazio cria StoneAoE com radius 20")
 	check(aoes.size() == 1 and aoes[0]["stun"] > 0.0, "Pedra: chão vazio usa o stun da chuva (ctx novo)")
-	var exp: float = ref_dmg * 0.8
-	check(is_equal_approx(side.taken, exp), "Pedra: AoE de chão 80%% sem crítico (veio %s, esperado %s)" % [side.taken, exp])
+	var exp: float = ref_dmg * 0.8 * crit_mult()
+	check(is_equal_approx(side.taken, exp), "Pedra: AoE de chão 80%% critado (veio %s, esperado %s)" % [side.taken, exp])
+	check(side.crit_hits == 1, "Pedra: respingo marcado como crítico")
 	check(side.stunned > 0, "Pedra: AoE de chão atordoa")
 	check(not p._stone_stun_attack_used, "Pedra: chão vazio não consome o token do ataque")
 	reset_player()
