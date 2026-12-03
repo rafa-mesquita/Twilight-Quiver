@@ -707,11 +707,18 @@ func _physics_process(delta: float) -> void:
 		trail.add_point(global_position)
 		while trail.get_point_count() > trail_max_points:
 			trail.remove_point(0)
-	if fire_trail_enabled:
-		if _fire_trail_delay_remaining > 0.0:
-			_fire_trail_delay_remaining -= delta
-		else:
-			_try_spawn_fire_trail()
+	_tick_fire_trail(delta)
+
+
+# Rastro de fogo no caminho da flecha (normal e espectral): espera o delay inicial e
+# depois dropa segmentos por distância percorrida.
+func _tick_fire_trail(delta: float) -> void:
+	if not fire_trail_enabled:
+		return
+	if _fire_trail_delay_remaining > 0.0:
+		_fire_trail_delay_remaining -= delta
+	else:
+		_try_spawn_fire_trail()
 
 
 func _update_spectral(delta: float) -> void:
@@ -734,6 +741,7 @@ func _update_spectral(delta: float) -> void:
 		_spectral_strike()
 		return
 	position += direction * SPECTRAL_HOMING_SPEED * delta
+	_tick_fire_trail(delta)
 
 
 # Sorteia um inimigo vivo dentro de `radius` de `center`, ignorando aliados/estruturas

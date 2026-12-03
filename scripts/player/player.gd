@@ -1605,8 +1605,9 @@ func _spectral_pct() -> float:
 
 # Carimba na flecha espectral SÓ os flags+params de efeito da flecha atual (mesmos
 # helpers do _spawn_arrow). NÃO mexe em damage/speed/lifetime/pierce/ricochet — o dano
-# da espectral é setado absoluto por quem spawna. fire_trail (efeito de caminho, não de
-# contato) é omitido de propósito.
+# da espectral é setado absoluto por quem spawna. O rastro de fogo da flecha segue a
+# mesma regra da flecha normal (_fire_arrow_trail_active: L2-L3 "flecha primeiro", L4
+# sempre), em força cheia como o burn.
 func _stamp_spectral_effects(arrow: Node) -> void:
 	if chain_lightning_level > 0:
 		arrow.chain_count = _chain_target_count()
@@ -1619,6 +1620,10 @@ func _stamp_spectral_effects(arrow: Node) -> void:
 		arrow.burn_duration = _fire_burn_duration()
 		arrow.burn_final_bonus = 5.0
 		arrow.burn_max_stacks = clampi(fire_arrow_level, 1, 4)
+		if _fire_arrow_trail_active():
+			arrow.fire_trail_enabled = true
+			arrow.fire_trail_dps = _fire_trail_dps()
+			arrow.fire_trail_scale = _fire_area_scale()
 	if curse_arrow_level > 0:
 		arrow.is_curse = true
 		arrow.curse_dps = _curse_dps()
