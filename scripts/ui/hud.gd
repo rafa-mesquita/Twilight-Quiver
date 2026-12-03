@@ -88,6 +88,8 @@ var _mob_counter: Control = null
 var _hp_vine: HpVineBar = null
 # Barra de recarga do espaço em vinha fina, pendurada embaixo da de HP.
 var _dash_vine: DashVineBar = null
+# Penas animadas à esquerda do hexágono do contador.
+var _counter_feathers: CounterFeathers = null
 # Player atrás da HUD: fica translúcido pra dar pra ver atrás.
 const HUD_TRANSPARENT_ALPHA: float = 0.4
 const HUD_OPAQUE_ALPHA: float = 1.0
@@ -310,6 +312,8 @@ func _ready() -> void:
 	# pra você poder ajustar a posição da arte e da label do número.
 	hud_frame.visible = false
 	_build_hp_vine()
+	for bar in [boss_hp_bar, boss_hp_bar2]:
+		_install_boss_art(bar)
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
 	# morte/pausa precisam receber input — esses estão em DeathTopLayer/pause_layer
@@ -600,6 +604,7 @@ func _update_boss_hp_bar() -> void:
 				name_text = BOSS_NAMES[grp]
 				break
 		boss_name_label.text = name_text
+		_boss_art(boss_hp_bar).snap()
 		# Posicionamento: Duskrose fica no TOPO do mapa, então a barra dela
 		# vai pro RODAPÉ pra não sobrepor visualmente. Outros bosses (Mage
 		# Monkey no centro) usam a posição padrão no topo da tela.
@@ -618,6 +623,7 @@ func _update_boss_hp_bar() -> void:
 	# Shader em Fill (boss_bar_fill.gdshader) faz o mascaramento dos caps via
 	# row-scan da arte e aplica fill_ratio pra deplecionar pela direita.
 	var mat: ShaderMaterial = boss_hp_fill.material as ShaderMaterial
+	_boss_art(boss_hp_bar).set_ratio(ratio)
 	if mat != null:
 		mat.set_shader_parameter("fill_ratio", ratio)
 	boss_hp_label.text = "%d/%d" % [int(round(hp)), int(round(maxhp))]
@@ -626,8 +632,8 @@ func _update_boss_hp_bar() -> void:
 # Anchor presets pra barra de HP do boss. Default = topo da tela (offset
 # positivo do topo). Duskrose anchora no rodapé (offset negativo do bottom).
 # Largura sempre centralizada (anchor_left/right = 0.5).
-const _BOSS_BAR_TOP_OFFSET_TOP: float = 80.0
-const _BOSS_BAR_TOP_OFFSET_BOTTOM: float = 152.0
+const _BOSS_BAR_TOP_OFFSET_TOP: float = 104.0  # +24: coroa e nome em cima
+const _BOSS_BAR_TOP_OFFSET_BOTTOM: float = 176.0
 const _BOSS_BAR_BOTTOM_OFFSET_TOP: float = -152.0  # 152px acima da base
 const _BOSS_BAR_BOTTOM_OFFSET_BOTTOM: float = -80.0  # 80px acima da base
 
@@ -709,6 +715,8 @@ func _fill_boss_bar(bar: Control, fill: ColorRect, label: Label, name_label: Lab
 	if boss == null or not is_instance_valid(boss):
 		bar.visible = false
 		return
+	if not bar.visible:
+		_boss_art(bar).snap()
 	bar.visible = true
 	name_label.text = name_text
 	if not ("hp" in boss) or not ("max_hp" in boss):
@@ -719,6 +727,7 @@ func _fill_boss_bar(bar: Control, fill: ColorRect, label: Label, name_label: Lab
 	var mat: ShaderMaterial = fill.material as ShaderMaterial
 	if mat != null:
 		mat.set_shader_parameter("fill_ratio", ratio)
+	_boss_art(bar).set_ratio(ratio)
 	label.text = "%d/%d" % [int(round(hp)), int(round(maxhp))]
 
 
@@ -1598,6 +1607,31 @@ func end_run_to_menu() -> void:
 	_quit_to_menu_with_save()
 
 
+# Penas animadas do contador: tira os pixels das penas da moldura (quadro 0 do
+# hud.png) e redesenha numa camada CounterFeathers que balança, brilha e abre
+# lilás a cada abate (sinal mob_killed do contador).
+func _install_counter_feathers(atlas: AtlasTexture) -> void:
+	if atlas.atlas == null or _counter_feathers != null:
+		return
+	var img: Image = atlas.atlas.get_image()
+	if img == null:
+		return
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var data: Dictionary = CounterFeathers.extract(img.get_region(Rect2i(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)))
+	var bare := AtlasTexture.new()
+	bare.atlas = ImageTexture.create_from_image(data["base"])
+	bare.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
+	hud_frame.texture = bare
+	_counter_feathers = CounterFeathers.new()
+	_counter_feathers.name = "CounterFeathers"
+	_counter_feathers.pieces = data["pieces"]
+	hud_frame.add_child(_counter_feathers)
+	if _mob_counter != null and _mob_counter.has_signal("mob_killed"):
+		_mob_counter.mob_killed.connect(_counter_feathers.flare)
+
+
 # remaining = mobs que faltam pra wave fechar (cota não nascida + vivos, com
 # invocações); total = tudo que entrou/vai entrar na wave (ver WaveProgress).
 # all_spawned = a cota inteira já nasceu (habilita o "finalzinho" e o esvaziar).
@@ -1617,6 +1651,7 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 		var atlas := hud_frame.texture as AtlasTexture
 		if atlas != null:
 			atlas.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
+			_install_counter_feathers(atlas)
 	_mob_counter.set_progress(remaining, total, all_spawned, wave_number, horde)
 
 
@@ -2908,3 +2943,34 @@ func _on_sanguinario_active_changed(active: bool) -> void:
 	_sanguinario_glow_tween = create_tween().set_loops()
 	_sanguinario_glow_tween.tween_property(_sanguinario_slot_glow, "color:a", 0.18, 0.45).set_trans(Tween.TRANS_SINE)
 	_sanguinario_glow_tween.tween_property(_sanguinario_slot_glow, "color:a", 0.55, 0.45).set_trans(Tween.TRANS_SINE)
+
+
+# Barra do boss repaginada (BossHpArt): essência com bolhas/rastro do dano atrás
+# das bordas + medalhão com olho e coroa de espinhos na frente. O Fill do shader
+# antigo fica escondido; o nome sobe pra dar lugar à coroa.
+const BOSS_NAME_OFFSET_TOP: float = -84.0
+const BOSS_NAME_OFFSET_BOTTOM: float = -48.0
+
+
+func _install_boss_art(bar: Control) -> void:
+	var art_scale: Control = bar.get_node("ArtScale")
+	(art_scale.get_node("Fill") as CanvasItem).visible = false
+	var art := BossHpArt.new()
+	art.name = "BossHpArt"
+	art_scale.add_child(art)
+	art_scale.move_child(art, 0)
+	var crest := Control.new()
+	crest.name = "BossHpCrest"
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art_scale.add_child(crest)
+	crest.draw.connect(art._draw_crest)
+	art.crest = crest
+	var name_label: Label = bar.get_node("NameLabel")
+	name_label.offset_top = BOSS_NAME_OFFSET_TOP
+	name_label.offset_bottom = BOSS_NAME_OFFSET_BOTTOM
+	bar.set_meta("boss_art", art)
+
+
+func _boss_art(bar: Control) -> BossHpArt:
+	return bar.get_meta("boss_art") as BossHpArt

@@ -38,6 +38,8 @@ var remaining: int = 0
 var total: int = 0
 var all_spawned: bool = false
 var wave_number: int = 0
+signal mob_killed  # número caiu (abate) — as penas do contador reagem
+
 var horde: bool = false  # boss Gorilla: conta a leva de magos do escudo
 var _drain_resume: bool = false  # ralo da leva nova: depois de esvaziar volta a encher
 
@@ -126,6 +128,7 @@ func set_progress(p_remaining: int, p_total: int, p_all_spawned: bool, p_wave: i
 	elif _drain_state != 0:
 		_drain_state = 0  # (dev/edge) voltou a ter mob: volta ao normal
 	if delta < 0:
+		mob_killed.emit()
 		_flash = 1.0
 		if number_label != null:
 			number_label.scale = Vector2(1.35, 1.35)
