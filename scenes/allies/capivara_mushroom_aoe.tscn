@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b1capivaroe"]
 
 [ext_resource type="Script" path="res://scripts/allies/capivara_mushroom_aoe.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/allies/capivara_mushroom_miasma.tscn" id="2_miasma"]
 
 [sub_resource type="CircleShape2D" id="C_aoe"]
 radius = 36.0
@@ -21,6 +22,7 @@ fill_to = Vector2(1, 0.5)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("1_script")
+miasma_scene = ExtResource("2_miasma")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 scale = Vector2(1, 0.6)
@@ -28,7 +30,7 @@ shape = SubResource("C_aoe")
 
 [node name="Glow" type="Sprite2D" parent="."]
 texture_filter = 1
-modulate = Color(1, 1, 1, 0.85)
+modulate = Color(1, 1, 1, 0.45)
 scale = Vector2(0.85, 0.5)
 texture = SubResource("GradTex_aoe")
 

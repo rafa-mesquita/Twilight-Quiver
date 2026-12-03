@@ -22,8 +22,13 @@ extends CharacterBody2D
 # Som tocado ao começar a anim de drop.
 @export var drop_sound: AudioStream
 @export var drop_sound_volume_db: float = -14.0
+# Mesmas animações com o cogumelo VENENOSO na cabeça (gerado por
+# _dev/ferramentas-ui/desenhar_capivara.gd). O cogumelo que ela carrega é sempre
+# o próximo que vai largar: L2+ alterna, então troca a cada drop.
+@export var poison_frames: SpriteFrames
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var _normal_frames: SpriteFrames = sprite.sprite_frames
 
 var _waypoint: Vector2 = Vector2.ZERO
 var _drop_cd: float = 0.0
@@ -39,6 +44,29 @@ func _ready() -> void:
 	_pick_new_waypoint()
 	_drop_cd = drop_interval
 	sprite.play("walk")
+	_refresh_carried()
+
+
+## O próximo cogumelo a ser largado é o venenoso? (L2+ alterna buff/dano.)
+func next_drop_is_damage() -> bool:
+	return _capivara_level() >= 2 and (_drop_counter % 2 == 1)
+
+
+## Põe na cabeça o cogumelo que ela vai largar (mantém animação e quadro).
+func _refresh_carried() -> void:
+	var want: SpriteFrames = poison_frames if (poison_frames != null and next_drop_is_damage()) else _normal_frames
+	if want == null or sprite.sprite_frames == want:
+		return
+	var anim: StringName = sprite.animation
+	var frame: int = sprite.frame
+	var progress: float = sprite.frame_progress
+	var playing: bool = sprite.is_playing()
+	sprite.sprite_frames = want
+	if playing:
+		sprite.play(anim)
+	else:
+		sprite.animation = anim
+	sprite.set_frame_and_progress(frame, progress)
 
 
 # Drenagem de cooldown acelerada pela Essência Vital do player (1.0 se sem item).
@@ -66,6 +94,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+	# Subiu pro L2 no meio da run: o chapéu já mostra o próximo cogumelo.
+	_refresh_carried()
 	# Hora de dropar?
 	if _drop_cd <= 0.0:
 		_start_drop()
@@ -133,6 +163,7 @@ func _on_anim_finished() -> void:
 func _finish_drop() -> void:
 	_spawn_mushroom()
 	_drop_counter += 1
+	_refresh_carried()
 	_drop_cd = drop_interval
 	_is_dropping = false
 	_pick_new_waypoint()
@@ -148,8 +179,7 @@ func _spawn_mushroom() -> void:
 		return
 	var mush: Node2D = mushroom_scene.instantiate()
 	# L2+: alterna buff (par) e damage (ímpar).
-	var lvl: int = _capivara_level()
-	var is_damage: bool = lvl >= 2 and (_drop_counter % 2 == 1)
+	var is_damage: bool = next_drop_is_damage()
 	if "is_damage_variant" in mush:
 		mush.is_damage_variant = is_damage
 	# Wave 14: wave14_map é um Node2D y_sort_enabled separado da Entities

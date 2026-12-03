@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/totem_miasma.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/aliados/Capivara Joe/miasma do cogumelo.png" id="2_tex"]
+
+[sub_resource type="AtlasTexture" id="A_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 40, 40)
+
+[sub_resource type="AtlasTexture" id="A_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(40, 0, 40, 40)
+
+[sub_resource type="AtlasTexture" id="A_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(80, 0, 40, 40)
+
+[sub_resource type="SpriteFrames" id="SF"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("A_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_2")
+}],
+"loop": true,
+"name": &"default",
+"speed": 4.0
+}]
+
+[node name="MushroomMiasma" type="Node2D"]
+script = ExtResource("1_script")
+max_alpha = 0.55
+grow_from = 0.35
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
+sprite_frames = SubResource("SF")
+autoplay = "default"
+offset = Vector2(0, -12)

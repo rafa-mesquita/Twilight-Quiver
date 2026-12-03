@@ -24,6 +24,9 @@ extends Area2D
 # Som tocado quando o inimigo pisa no cogumelo de dano.
 @export var explode_sound: AudioStream
 @export var explode_sound_volume_db: float = -10.0
+# Desenho próprio da variante de dano (roxo com anéis lilás), gerado por
+# _dev/ferramentas-ui/desenhar_cogumelo_venenoso.gd. Sem ele, cai no filtro roxo.
+@export var poison_frames: SpriteFrames
 
 const PURPLE_TINT: Color = Color(0.78, 0.45, 0.95, 1.0)
 # L1/L2: chance de o cogumelo dar os dois buffs (cura + speed) num único pickup.
@@ -61,7 +64,10 @@ func _ready() -> void:
 	_idle_spore_t = randf_range(IDLE_SPORE_MIN, IDLE_SPORE_MAX)
 	if sprite != null:
 		if is_damage_variant:
-			sprite.modulate = PURPLE_TINT
+			if poison_frames != null:
+				sprite.sprite_frames = poison_frames
+			else:
+				sprite.modulate = PURPLE_TINT
 		sprite.play("idle")
 		_base_scale = sprite.scale
 		_start_breathe()
@@ -207,8 +213,9 @@ func _trigger_damage_explosion() -> void:
 		var world: Node = get_tree().get_first_node_in_group("world")
 		if world == null:
 			world = get_tree().current_scene
+		# Posição ANTES do add_child: a área solta as nuvens no _ready.
+		aoe.position = (world as Node2D).to_local(global_position) if world is Node2D else global_position
 		world.add_child(aoe)
-		aoe.global_position = global_position
 	_play_explode_sound()
 	_play_explode_anim()
 

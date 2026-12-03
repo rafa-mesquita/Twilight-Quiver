@@ -6,18 +6,50 @@ extends Area2D
 @export var total_damage: float = 40.0
 @export var duration: float = 5.0
 @export var fade_duration: float = 0.5
+# Nuvem roxa (a fumaça do Totem Pantanoso recolorida) que cobre a área.
+@export var miasma_scene: PackedScene
 
 var _life: float = 0.0
 var _tick_accum: float = 0.0
 const TICK_INTERVAL: float = 0.5  # 10 ticks ao longo dos 5s = 4 dmg cada
+# Nuvens: uma no centro + um anel na elipse da área (raio 36 achatado em 0.6).
+const PUFF_RING := Vector2(21.0, 12.0)
+const PUFF_RING_COUNT: int = 6
+const PUFF_JITTER: float = 3.0
 
 
 func _ready() -> void:
 	_life = duration
+	_spawn_puffs()
 	# Fade nos últimos fade_duration segundos.
 	var tw := create_tween()
 	tw.tween_interval(maxf(duration - fade_duration, 0.0))
 	tw.tween_property(self, "modulate:a", 0.0, fade_duration)
+
+
+## Posições (relativas ao centro) das nuvens que cobrem a área.
+static func puff_offsets() -> Array[Vector2]:
+	var out: Array[Vector2] = [Vector2(0, 1)]
+	for i in PUFF_RING_COUNT:
+		var a: float = TAU * float(i) / float(PUFF_RING_COUNT) + 0.3
+		out.append(Vector2(cos(a) * PUFF_RING.x, sin(a) * PUFF_RING.y))
+	return out
+
+
+# As nuvens vão pro mesmo pai da área (o mundo), pra entrarem no Y-sort como as
+# do Totem; duram o mesmo que o veneno.
+func _spawn_puffs() -> void:
+	if miasma_scene == null:
+		return
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	for off in puff_offsets():
+		var puff: Node2D = miasma_scene.instantiate()
+		puff.set("lifetime", maxf(duration - fade_duration, 0.5))
+		parent.add_child.call_deferred(puff)
+		var jitter := Vector2(randf_range(-PUFF_JITTER, PUFF_JITTER), randf_range(-PUFF_JITTER, PUFF_JITTER))
+		puff.position = position + off + jitter
 
 
 func _process(delta: float) -> void:
