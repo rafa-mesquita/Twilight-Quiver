@@ -35,6 +35,14 @@ func _ready() -> void:
 	)
 
 
+func register_hit(at: Vector2) -> void:
+	var wave := get_tree().get_first_node_in_group("wave_manager")
+	# Projéteis que restam após a vitória não devem iniciar outro enxame.
+	if wave != null and "wave_active" in wave and not wave.wave_active:
+		return
+	super.register_hit(at)
+
+
 func _play_hit_feedback() -> void:
 	if hits_left <= CRACKED_HITS_LEFT:
 		_sprite.play(&"cracked")
