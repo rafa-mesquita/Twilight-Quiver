@@ -972,11 +972,14 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="StatsCard" type="Control" parent="Root" unique_id=305011001]
-anchors_preset = 0
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.5
+anchor_bottom = 0.5
 offset_left = 1440.0
-offset_top = 80.0
+offset_top = -428.0
 offset_right = 1900.0
-offset_bottom = 980.0
+offset_bottom = 468.0
 
 [node name="Bg" type="Panel" parent="Root/StatsCard" unique_id=971991615]
 layout_mode = 0
@@ -987,7 +990,7 @@ theme_override_styles/panel = SubResource("SBF_stats_box")
 
 [node name="PlayerFace" type="Node2D" parent="Root/StatsCard" unique_id=1377873339]
 texture_filter = 1
-position = Vector2(230, 186)
+position = Vector2(230, 170)
 scale = Vector2(4.2, 4.2)
 script = ExtResource("10_pface_script")
 
@@ -1014,16 +1017,16 @@ texture = SubResource("ATX_border_front")
 [node name="StatsBox" type="VBoxContainer" parent="Root/StatsCard" unique_id=643507958]
 layout_mode = 0
 offset_left = 28.0
-offset_top = 346.0
+offset_top = 314.0
 offset_right = 432.0
-offset_bottom = 506.0
+offset_bottom = 474.0
 theme_override_constants/separation = 6
 
 [node name="UpgradesHeader" type="Label" parent="Root/StatsCard" unique_id=569481652]
 layout_mode = 0
-offset_top = 526.0
+offset_top = 494.0
 offset_right = 460.0
-offset_bottom = 566.0
+offset_bottom = 534.0
 theme_override_colors/font_color = Color(0.85, 0.85, 0.95, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 29
@@ -1033,9 +1036,9 @@ horizontal_alignment = 1
 [node name="SlotsBox" type="GridContainer" parent="Root/StatsCard" unique_id=794869086]
 layout_mode = 0
 offset_left = 28.0
-offset_top = 580.0
+offset_top = 548.0
 offset_right = 432.0
-offset_bottom = 660.0
+offset_bottom = 628.0
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 6
@@ -1043,9 +1046,9 @@ columns = 6
 [node name="PetsHeader" type="Label" parent="Root/StatsCard" unique_id=401053701]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 672.0
+offset_top = 640.0
 offset_right = 226.0
-offset_bottom = 706.0
+offset_bottom = 674.0
 theme_override_colors/font_color = Color(0.78, 0.78, 0.92, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 25
@@ -1055,9 +1058,9 @@ horizontal_alignment = 1
 [node name="ItemsHeader" type="Label" parent="Root/StatsCard" unique_id=95004346]
 layout_mode = 0
 offset_left = 234.0
-offset_top = 672.0
+offset_top = 640.0
 offset_right = 444.0
-offset_bottom = 706.0
+offset_bottom = 674.0
 theme_override_colors/font_color = Color(0.78, 0.78, 0.92, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 25
@@ -1067,27 +1070,27 @@ horizontal_alignment = 1
 [node name="PetsBox" type="HBoxContainer" parent="Root/StatsCard" unique_id=1775917895]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 714.0
+offset_top = 682.0
 offset_right = 226.0
-offset_bottom = 780.0
+offset_bottom = 748.0
 theme_override_constants/separation = 8
 alignment = 1
 
 [node name="ItemsBox" type="HBoxContainer" parent="Root/StatsCard" unique_id=1439552136]
 layout_mode = 0
 offset_left = 234.0
-offset_top = 714.0
+offset_top = 682.0
 offset_right = 444.0
-offset_bottom = 780.0
+offset_bottom = 748.0
 theme_override_constants/separation = 8
 alignment = 1
 
 [node name="StructuresHeader" type="Label" parent="Root/StatsCard"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 818.0
+offset_top = 786.0
 offset_right = 444.0
-offset_bottom = 848.0
+offset_bottom = 816.0
 theme_override_colors/font_color = Color(0.78, 0.78, 0.92, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 25
@@ -1097,9 +1100,9 @@ horizontal_alignment = 1
 [node name="StructuresBox" type="HBoxContainer" parent="Root/StatsCard"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 850.0
+offset_top = 818.0
 offset_right = 444.0
-offset_bottom = 896.0
+offset_bottom = 864.0
 theme_override_constants/separation = 6
 alignment = 1
 

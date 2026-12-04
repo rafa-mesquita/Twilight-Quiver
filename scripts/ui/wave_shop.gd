@@ -399,6 +399,8 @@ const _AUGMENT_SLOT_SIZE: Vector2 = Vector2(60, 60)
 @onready var pets_box: HBoxContainer = $Root/StatsCard/PetsBox
 @onready var items_box: HBoxContainer = $Root/StatsCard/ItemsBox
 @onready var structures_box: HBoxContainer = $Root/StatsCard/StructuresBox
+@onready var _stats_card_base_top: float = $Root/StatsCard.offset_top
+@onready var _stats_card_base_bottom: float = $Root/StatsCard.offset_bottom
 
 # Aliados (pets) que aparecem no card do player. Ordem fixa.
 const _PETS_ROW_IDS: Array[String] = ["claudio_druida", "leno", "capivara_joe", "ting", "mini_mago", "arbusto", "tilisko"]
@@ -422,16 +424,15 @@ const _STATS_CARD_ROWS: Array[Dictionary] = [
 # Seções do StatsCard abaixo do StatsBox e seu offset_top ORIGINAL (do .tscn). Cada
 # linha derivada (Esquiva/Recarga) empurra todas elas pra baixo em _STATS_DERIVED_ROW_H.
 const _STATS_DERIVED_ROW_H: float = 30.0
-const _STATS_CARD_BASE_BOTTOM: float = 980.0  # offset_bottom original do StatsCard
 const _STATS_SECTION_BASE_Y: Dictionary = {
-	"UpgradesHeader": 526.0,
-	"SlotsBox": 580.0,
-	"PetsHeader": 672.0,
-	"ItemsHeader": 672.0,
-	"PetsBox": 714.0,
-	"ItemsBox": 714.0,
-	"StructuresHeader": 818.0,
-	"StructuresBox": 850.0,
+	"UpgradesHeader": 494.0,
+	"SlotsBox": 548.0,
+	"PetsHeader": 640.0,
+	"ItemsHeader": 640.0,
+	"PetsBox": 682.0,
+	"ItemsBox": 682.0,
+	"StructuresHeader": 786.0,
+	"StructuresBox": 818.0,
 }
 
 const BUY_SOUND: AudioStream = preload("res://audios/effects/buy_1.mp3")
@@ -3058,8 +3059,9 @@ func _reflow_stats_card_sections(n_derived: int) -> void:
 	if card == null:
 		return
 	var shift: float = float(n_derived) * _STATS_DERIVED_ROW_H
-	# Cresce o quadro junto (cabe no viewport) pra os itens não colarem na borda.
-	card.offset_bottom = _STATS_CARD_BASE_BOTTOM + shift
+	# Cresce nos dois sentidos para manter o painel centralizado entre moedas e rodapé.
+	card.offset_top = _stats_card_base_top - shift * 0.5
+	card.offset_bottom = _stats_card_base_bottom + shift * 0.5
 	for sec_name in _STATS_SECTION_BASE_Y:
 		var node := card.get_node_or_null(NodePath(sec_name)) as Control
 		if node != null:
