@@ -185,7 +185,7 @@ signal hud_left_position_changed(at_bottom: bool)
 
 const DEFAULT_HIDE_RUN_TIMER: bool = false
 const DEFAULT_HIDE_TIME_INFO: bool = false
-const DEFAULT_HUD_LEFT_BLOCK_AT_BOTTOM: bool = false
+const DEFAULT_HUD_LEFT_BLOCK_AT_BOTTOM: bool = true
 
 # Esconde o cronômetro live no HUD durante a run. Lido todo frame pelo HUD.
 var hide_run_timer: bool = false

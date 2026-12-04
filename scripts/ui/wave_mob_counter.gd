@@ -15,8 +15,6 @@ extends Control
 
 const FRAME_W: int = 45
 const FRAME_H: int = 145
-const RAID_LABEL_TOP: int = 142
-const RAID_LABEL_HEIGHT: int = 20
 # Interior do tubo (1×), medido do hud.png (diferença quadro 8 − quadro 0).
 const TUBE_TOP: int = 73
 const TUBE_BOTTOM: int = 138
@@ -44,8 +42,6 @@ var wave_number: int = 0
 var inverted_frame: bool = false:
 	set(value):
 		inverted_frame = value
-		if _tag_label != null:
-			_tag_label.visible = not value
 		queue_redraw()
 signal mob_killed  # número caiu (abate) — as penas do contador reagem
 
@@ -53,7 +49,6 @@ var horde: bool = false  # boss Gorilla: conta a leva de magos do escudo
 var _drain_resume: bool = false  # ralo da leva nova: depois de esvaziar volta a encher
 
 var number_label: Label  # balão (o WaveNumberLabel do HudFrame)
-var _tag_label: Label  # "Raid N" embaixo do tubo
 var _font: Font = preload("res://font/Silver.ttf")
 var _shown_ratio: float = 0.0
 var _flash: float = 0.0
@@ -93,10 +88,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	size = Vector2(FRAME_W, FRAME_H)
-	_tag_label = _mk_label(15)
-	_tag_label.position = Vector2(0, RAID_LABEL_TOP)
-	_tag_label.size = Vector2(FRAME_W, RAID_LABEL_HEIGHT)
-	_tag_label.modulate = Color(1, 1, 1, 0.75)
 	for i in CELL_COUNT:
 		_cells.append([randf() * TAU, (float(i) + 0.5) / float(CELL_COUNT), randf_range(0.6, 1.1), 1 + (i % 2)])
 
@@ -126,8 +117,6 @@ func set_progress(p_remaining: int, p_total: int, p_all_spawned: bool, p_wave: i
 	if number_label != null:
 		number_label.text = str(remaining)
 		number_label.add_theme_font_size_override("font_size", 15 if remaining < 100 else 12)
-	if _tag_label != null:
-		_tag_label.text = tr("HUD_RAID_INTRO") % wave_number
 	if new_wave:
 		# Wave nova: tubo começa vazio, sem animação de abate/invocação.
 		_drain_state = 0

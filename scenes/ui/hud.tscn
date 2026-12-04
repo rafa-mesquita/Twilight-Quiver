@@ -20,6 +20,7 @@
 [ext_resource type="Texture2D" uid="uid://h64wuuuu6d6q" path="res://assets/Hud/skillsIcons/repulsor.png" id="18_repulsor_icon"]
 [ext_resource type="Texture2D" uid="uid://1x55lfiuetvx" path="res://assets/Hud/skillsIcons/arrow_rain_counter.png" id="19_rain_icon"]
 [ext_resource type="Texture2D" uid="uid://cggc6h55ac0ak" path="res://assets/Hud/petals.png" id="20_petal_icon"]
+[ext_resource type="Script" path="res://scripts/ui/raid_badge.gd" id="21_raid_badge"]
 
 [sub_resource type="AtlasTexture" id="AtlasTex_hud_frame"]
 atlas = ExtResource("2_hud_sheet")
@@ -102,19 +103,8 @@ vertical_alignment = 1
 
 [node name="RaidLabel" type="Label" parent="."]
 visible = false
-z_index = 1
-offset_left = 830.0
-offset_top = 61.0
-offset_right = 1090.0
-offset_bottom = 97.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.82, 0.8, 0.92, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.09, 0.15, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = ExtResource("3_font")
-theme_override_font_sizes/font_size = 36
-horizontal_alignment = 1
-vertical_alignment = 1
+custom_minimum_size = Vector2(174, 42)
+script = ExtResource("21_raid_badge")
 
 [node name="HpBar" type="Control" parent="." unique_id=4001]
 layout_mode = 3

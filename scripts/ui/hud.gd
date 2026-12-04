@@ -116,13 +116,15 @@ const HUD_RUNTIME_SCALE: Vector2 = Vector2(3, 3)
 const _BOTTOM_HP_SHIFT: int = HUD_FRAME_HEIGHT - 1 - HpVineBar.Y0 - HpVineBar.Y1
 const _BOTTOM_DASH_ORIGIN: int = 70  # As gavinhas alcançam a borda superior do HP.
 const _BOTTOM_ICON_ROW_SHIFT: int = -26
+const _RAID_BADGE_MARGIN: float = 14.0
+const _RAID_BADGE_ITEM_GAP: float = 12.0
 
 var _left_hud_at_bottom: bool = false
 
 @onready var hud_frame: TextureRect = $HudFrame
 @onready var wave_number_label: Label = $HudFrame/WaveNumberLabel
 @onready var run_timer_label: Label = $RunTimerLabel
-@onready var _raid_label: Label = $RaidLabel
+@onready var _raid_label: RaidBadge = $RaidLabel
 @onready var _equipped_items_display: HBoxContainer = $EquippedItemsDisplay
 @onready var _currency_row: HBoxContainer = $CurrencyRow
 @onready var gold_count_label: Label = $CurrencyRow/GoldDisplay/CountLabel
@@ -361,6 +363,9 @@ func _ready() -> void:
 	_set_mouse_filter_recursive($UpgradeColumn)
 	# Conecta nos signals de gold/hp/dash do player. Defer pra player já estar pronto.
 	_build_equipped_items_display()
+	_equipped_items_display.resized.connect(_position_raid_badge)
+	_raid_label.minimum_size_changed.connect(_position_raid_badge)
+	_position_raid_badge()
 	_connect_player_signals.call_deferred()
 	# Toast de unlock de skin em tempo real (canto inferior direito).
 	_skin_unlock_toast = SkinUnlockToast.new()
@@ -1068,7 +1073,7 @@ func _apply_left_hud_position(at_bottom: bool) -> void:
 	wave_number_label.position.y = HUD_FRAME_HEIGHT - wave_number_label.position.y - wave_number_label.size.y
 	_dash_vine.attaches_below = at_bottom
 	_apply_mob_counter_layout()
-	_update_raid_label_visibility()
+	_position_raid_badge()
 
 
 func _shift_left_hud_control(control: Control, anchor: float, shift: float) -> void:
@@ -1450,7 +1455,22 @@ func _update_run_timer_label() -> void:
 
 
 func _update_raid_label_visibility() -> void:
-	_raid_label.visible = _left_hud_at_bottom and hud_frame.visible
+	_raid_label.visible = hud_frame.visible
+
+
+func _position_raid_badge() -> void:
+	var badge_size := _raid_label.get_combined_minimum_size()
+	var origin := Vector2(_RAID_BADGE_MARGIN, -_RAID_BADGE_MARGIN - badge_size.y)
+	var preset := Control.PRESET_BOTTOM_LEFT
+	if _left_hud_at_bottom:
+		preset = Control.PRESET_TOP_RIGHT
+		origin.x = _equipped_items_display.offset_right - _equipped_items_display.size.x - _RAID_BADGE_ITEM_GAP - badge_size.x
+		origin.y = _equipped_items_display.offset_top + (_equipped_items_display.size.y - badge_size.y) * 0.5
+	_raid_label.set_anchors_preset(preset)
+	_raid_label.offset_left = origin.x
+	_raid_label.offset_right = origin.x + badge_size.x
+	_raid_label.offset_top = origin.y
+	_raid_label.offset_bottom = origin.y + badge_size.y
 
 
 # Elementos pequenos do canto da HUD que ficam translúcidos com o player embaixo
@@ -1760,13 +1780,13 @@ func _install_counter_feathers(atlas: AtlasTexture) -> void:
 # invocações); total = tudo que entrou/vai entrar na wave (ver WaveProgress).
 # all_spawned = a cota inteira já nasceu (habilita o "finalzinho" e o esvaziar).
 # O HudFrame usa o quadro 0 (tubo vazio). O WaveMobCounter desenha o sangue,
-# atualiza o número do balão e mantém o rótulo tradicional da posição superior.
+# enquanto a plaquinha da raid acompanha a preferência de posição da HUD.
 # horde = boss Gorilla: conta a leva de magos do escudo (ver WaveProgress.observe_horde).
 func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false, horde: bool = false) -> void:
 	if total <= 0:
 		hud_frame.visible = false
 		return
-	_raid_label.text = tr("HUD_RAID_INTRO") % wave_number
+	_raid_label.set_raid(wave_number)
 	hud_frame.visible = true
 	if _mob_counter == null:
 		_mob_counter = _WAVE_MOB_COUNTER_SCRIPT.new()
