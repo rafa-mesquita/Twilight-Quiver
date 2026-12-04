@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/props/cerca.tscn" id="1_cerca"]
+[ext_resource type="Texture2D" path="res://assets/props/portao-fechado.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="RectShape_portao"]
+size = Vector2(96, 6)
+
+[sub_resource type="RectangleShape2D" id="RectShape_fade"]
+size = Vector2(96, 24)
+
+[node name="PortaoFechado" instance=ExtResource("1_cerca")]
+
+[node name="Shadow" parent="." index="0"]
+scale = Vector2(3, 1)
+
+[node name="Sprite2D" parent="." index="1"]
+texture = ExtResource("2_sprite")
+offset = Vector2(-48, -28)
+
+[node name="CollisionShape2D" parent="StaticBody2D" index="0"]
+shape = SubResource("RectShape_portao")
+
+[node name="CollisionShape2D" parent="FadeArea" index="0"]
+position = Vector2(0, -11)
+shape = SubResource("RectShape_fade")

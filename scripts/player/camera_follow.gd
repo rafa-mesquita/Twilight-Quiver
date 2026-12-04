@@ -4,6 +4,12 @@ extends Camera2D
 # tirar o Camera2D de dentro de World no editor e deixar a edição do mapa limpa.
 # Suporta "overview mode" pra zoom out total (usado em placement de estruturas).
 
+# Faixa visual abaixo do limite da arena que abre espaço para o HUD no rodapé.
+# O limit_bottom continua sendo a referência dos projéteis e habilidades.
+const BOTTOM_HUD_OVERSCROLL: float = 144.0
+# Altura dos pés do jogador na tela quando a câmera acompanha a borda inferior.
+const BOTTOM_HUD_PLAYER_SCREEN_RATIO: float = 0.737
+
 @export var follow_offset: Vector2 = Vector2(0, -16)
 # Modo overview: usado durante placement de estruturas pra mostrar mapa inteiro.
 @export var overview_zoom: Vector2 = Vector2(2.1, 2.1)
@@ -30,6 +36,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if overview_mode or cinematic_mode:
+		if offset.y != 0.0:
+			offset.y = 0.0
 		return
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Node2D
@@ -40,6 +48,13 @@ func _process(delta: float) -> void:
 		_shake_remaining -= delta
 		var amt: float = _shake_strength * (_shake_remaining / _shake_duration) if _shake_duration > 0.0 else 0.0
 		pos += Vector2(randf_range(-amt, amt), randf_range(-amt, amt))
+	var bottom_offset := 0.0
+	if GameState.hud_left_block_at_bottom:
+		var space_below_player := get_viewport_rect().size.y * (1.0 - BOTTOM_HUD_PLAYER_SCREEN_RATIO) / zoom.y
+		var bottom_edge := pos.y - follow_offset.y + space_below_player
+		bottom_offset = clampf(bottom_edge - float(limit_bottom), 0.0, BOTTOM_HUD_OVERSCROLL)
+	if offset.y != bottom_offset:
+		offset.y = bottom_offset
 	global_position = pos
 
 

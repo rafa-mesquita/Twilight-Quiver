@@ -2533,6 +2533,7 @@ const _MAIN_DECORATIVE_PROP_SCENES: Array[String] = [
 	"res://scenes/world/props/arvore_2.tscn",
 	"res://scenes/world/props/casa.tscn",
 	"res://scenes/world/props/cerca.tscn",
+	"res://scenes/world/props/portao_fechado.tscn",
 	"res://scenes/world/props/cerca_cima.tscn",
 	"res://scenes/world/props/cerca_cima_end.tscn",
 	"res://scenes/world/props/poco.tscn",
