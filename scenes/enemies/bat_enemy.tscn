@@ -122,3 +122,4 @@ shape = SubResource("BatHitbox")
 
 [node name="HpBar" parent="." instance=ExtResource("4_hp")]
 position = Vector2(-8, -24)
+fg_color = Color(0.431, 0.129, 0.129, 1)

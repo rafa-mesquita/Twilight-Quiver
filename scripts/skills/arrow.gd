@@ -601,6 +601,7 @@ func _apply_tide_visuals() -> void:
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	water.z_index = 1
 	water.modulate.a = TIDE_PROJ_ALPHA
+	water.scale.y = 0.8  # Afina o desenho no eixo transversal ao voo.
 	# Cabeça do jato na origem do projétil (colisão); o corpo fica pra trás.
 	water.offset = Vector2(TIDE_PROJ_FRAME) * 0.5 - TIDE_PROJ_HEAD
 	add_child(water)
