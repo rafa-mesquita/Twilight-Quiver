@@ -81,6 +81,8 @@ const BOSS_INDICATOR_KINDS: Array[String] = [EdgeIndicator.KIND_GORILLA, EdgeInd
 var _boss_edge_indicators: Dictionary[String, EdgeIndicator] = {}
 const FrostwispField = preload("res://scripts/skills/frostwisp_field.gd")
 var _frostwisp_edge: EdgeIndicator
+var _stone_cube_edges: Array[EdgeIndicator] = []
+var _edge_sprite_bounds: Dictionary[Texture2D, Rect2] = {}
 
 # Spritesheet do HUD: 9 frames de 45x145, mapeados pra cortes de progresso da wave.
 const HUD_FRAME_WIDTH: int = 45
@@ -1465,6 +1467,7 @@ func _process(delta: float) -> void:
 	_update_boss_hp_bar()
 	_update_boss_edge_indicators()
 	_update_frostwisp_edge_indicator()
+	_update_stone_cube_edges()
 	_poll_skin_unlocks(delta)
 	_update_run_timer_label()
 	# Se o player passar atrás de algum elemento da HUD, deixa translúcido pra ver
@@ -2918,7 +2921,8 @@ func update_last_enemies_indicator(enemies: Array) -> void:
 		if enemy == null or not is_instance_valid(enemy) or not (enemy is Node2D) or camera == null:
 			indicator.visible = false
 			continue
-		if enemy.is_in_group(EdgeIndicator.KIND_GORILLA) or enemy.is_in_group(EdgeIndicator.KIND_DUSKROSE):
+		if enemy.is_in_group(EdgeIndicator.KIND_GORILLA) or enemy.is_in_group(EdgeIndicator.KIND_DUSKROSE) \
+				or enemy.is_in_group(EdgeIndicator.KIND_STONE_CUBE):
 			indicator.visible = false
 			continue
 		var enemy_screen: Vector2 = canvas_xform * (enemy as Node2D).global_position
@@ -2980,7 +2984,7 @@ func _update_boss_edge_indicators() -> void:
 		if boss == null or boss.is_queued_for_deletion() or camera == null:
 			edge.hide()
 			continue
-		var boss_rect: Rect2 = _boss_screen_rect(boss)
+		var boss_rect: Rect2 = _enemy_screen_rect(boss)
 		if view.intersects(boss_rect):
 			edge.hide()
 			continue
@@ -2996,15 +3000,26 @@ func _update_boss_edge_indicators() -> void:
 		previous = edge
 
 
-func _boss_screen_rect(boss: Node2D) -> Rect2:
-	var sprite := boss.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+func _enemy_screen_rect(enemy: Node2D, trim_sprite_padding: bool = false) -> Rect2:
+	var sprite := enemy.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(sprite.animation):
 		var frame: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 		if frame != null:
 			var size_px: Vector2 = frame.get_size()
 			var corner: Vector2 = sprite.offset - size_px * 0.5 if sprite.centered else sprite.offset
-			return sprite.get_global_transform_with_canvas() * Rect2(corner, size_px)
-	return Rect2(boss.get_global_transform_with_canvas().origin, Vector2.ONE)
+			var sprite_rect := Rect2(corner, size_px)
+			if trim_sprite_padding:
+				# Ignora a margem transparente do spritesheet ao cruzar a borda.
+				if not _edge_sprite_bounds.has(frame):
+					var image := frame.get_image()
+					_edge_sprite_bounds[frame] = Rect2(image.get_used_rect()) if image != null \
+						else Rect2(Vector2.ZERO, size_px)
+				var content: Rect2 = _edge_sprite_bounds[frame]
+				if sprite.flip_h:
+					content.position.x = size_px.x - content.end.x
+				sprite_rect = Rect2(corner + content.position, content.size)
+			return sprite.get_global_transform_with_canvas() * sprite_rect
+	return Rect2(enemy.get_global_transform_with_canvas().origin, Vector2.ONE)
 
 
 func _separate_boss_edges(position_on_edge: Vector2, other: Vector2, bounds: Rect2) -> Vector2:
@@ -3034,12 +3049,48 @@ func _update_frostwisp_edge_indicator() -> void:
 	var target: Vector2 = screen_rect.get_center()
 	var direction: Vector2 = (target - view.get_center()).normalized()
 	var edge_position := _edge_indicator_position(direction, view.size)
-	_frostwisp_edge.position = _frostwisp_edge_position(edge_position, view.grow(-EDGE_INDICATOR_MARGIN))
+	_frostwisp_edge.position = _available_edge_position(
+		edge_position, view.grow(-EDGE_INDICATOR_MARGIN), _occupied_edge_positions())
 	_frostwisp_edge.ang = (target - _frostwisp_edge.position).angle()
 	_frostwisp_edge.show()
 
 
-func _frostwisp_edge_position(preferred: Vector2, bounds: Rect2) -> Vector2:
+func _update_stone_cube_edges() -> void:
+	var viewport := get_viewport()
+	var count := 0
+	if viewport.get_camera_2d() != null:
+		var view := viewport.get_visible_rect()
+		var bounds := view.grow(-EDGE_INDICATOR_MARGIN)
+		var occupied: Array[Vector2] = []
+		for stone: Node2D in get_tree().get_nodes_in_group(EdgeIndicator.KIND_STONE_CUBE):
+			if stone.is_queued_for_deletion() or not stone.is_in_group("enemy"):
+				continue
+			var stone_rect := _enemy_screen_rect(stone, true)
+			if view.intersects(stone_rect):
+				continue
+			if count == 0:
+				occupied = _occupied_edge_positions()
+				if _frostwisp_edge.visible:
+					occupied.append(_frostwisp_edge.position)
+			if count == _stone_cube_edges.size():
+				var new_edge := EdgeIndicator.new()
+				new_edge.kind = EdgeIndicator.KIND_STONE_CUBE
+				add_child(new_edge)
+				move_child(new_edge, mini(intro_overlay.get_index(), death_overlay.get_index()))
+				_stone_cube_edges.append(new_edge)
+			var edge := _stone_cube_edges[count]
+			var target := stone_rect.get_center()
+			var preferred := _edge_indicator_position((target - view.get_center()).normalized(), view.size)
+			edge.position = _available_edge_position(preferred, bounds, occupied)
+			edge.ang = (target - edge.position).angle()
+			edge.show()
+			occupied.append(edge.position)
+			count += 1
+	for i in range(count, _stone_cube_edges.size()):
+		_stone_cube_edges[i].hide()
+
+
+func _occupied_edge_positions() -> Array[Vector2]:
 	var indicators: Array[Control] = [tower_alert]
 	indicators.append_array(_last_enemy_indicators)
 	indicators.append_array(_boss_edge_indicators.values())
@@ -3047,6 +3098,10 @@ func _frostwisp_edge_position(preferred: Vector2, bounds: Rect2) -> Vector2:
 	for indicator in indicators:
 		if indicator.visible:
 			occupied.append(indicator.position)
+	return occupied
+
+
+func _available_edge_position(preferred: Vector2, bounds: Rect2, occupied: Array[Vector2]) -> Vector2:
 	var on_side := is_equal_approx(preferred.x, bounds.position.x) or is_equal_approx(preferred.x, bounds.end.x)
 	var along_edge := Vector2.DOWN if on_side else Vector2.RIGHT
 	for step in occupied.size() + 1:

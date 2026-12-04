@@ -13,6 +13,7 @@ const KIND_ENEMY := "enemy"
 const KIND_GORILLA := "mage_monkey"
 const KIND_DUSKROSE := "duskrose"
 const KIND_FROSTWISP := "frostwisp"
+const KIND_STONE_CUBE := "stone_cube"
 
 const C_LIGHT := Color("a5a4ca")
 const C_MID := Color("3c3b5c")
@@ -23,8 +24,9 @@ const PALETTES := {
 	KIND_GORILLA: [BossHpArt.P_MAIN, BossHpArt.P_LIGHT, BossHpArt.P_DARK],
 	KIND_DUSKROSE: [BossHpArt.R_MAIN, BossHpArt.R_LIGHT, BossHpArt.R_DARK],
 	KIND_FROSTWISP: [Color("83d5fa"), Color("cef3ff"), Color("438cb8")],
+	KIND_STONE_CUBE: [Color("a5a9b1"), Color("d9dde3"), Color("626672")],
 }
-# Os retratos e a Frostwisp usam mais tons que os ícones de torre e inimigo.
+# Retratos e ícones especiais usam mais tons que os de torre e inimigo comum.
 const ICON_PALETTES := {
 	KIND_GORILLA: {
 		"d": BossHpArt.P_DEEP, "s": BossHpArt.P_DARK, "x": BossHpArt.P_MAIN,
@@ -39,6 +41,9 @@ const ICON_PALETTES := {
 	KIND_FROSTWISP: {
 		"s": Color("359dca"), "x": Color("8bd8fa"), "+": Color("cef3ff"),
 		"a": Color("f1b743"),
+	},
+	KIND_STONE_CUBE: {
+		"d": Color("53565d"), "x": Color("93979d"), "+": Color("bfc3c8"),
 	},
 }
 const ICONS := {
@@ -96,6 +101,17 @@ const ICONS := {
 		"...sxxxxs..",
 		"....sssss..",
 		".....sa....",
+	],
+	KIND_STONE_CUBE: [
+		"..+++++..",
+		".+++++++.",
+		"dd+++++xx",
+		"ddxxxxxxx",
+		"ddxxxxxxx",
+		"ddxxxxxxx",
+		"ddxxxxxxx",
+		".ddxxxxx.",
+		"..ddxxx..",
 	],
 }
 const CHEVRON := [Vector2(5, 0), Vector2(-3, -6), Vector2(0, 0), Vector2(-3, 6)]

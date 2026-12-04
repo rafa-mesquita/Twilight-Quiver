@@ -119,6 +119,7 @@ func _initialize() -> void:
 	check(gorilla_edge.visible and not duskrose_edge.visible, "boss removido limpa seu indicador sem afetar o outro")
 	gorilla.queue_free()
 	await _frames(2)
+	await _check_stone_cube_edge(world, hud, cam, enemy)
 	await _check_frostwisp_edge(world, hud, cam)
 
 	print("RESULT failures=%d" % failures)
@@ -162,3 +163,60 @@ func _check_frostwisp_edge(world: Node2D, hud: Node, camera: Camera2D) -> void:
 	check(edge != null and edge.visible, "indicador volta se o campo sair da tela antes de acabar")
 	await create_timer(1.0).timeout
 	check(edge != null and not edge.visible, "indicador some quando o campo expira")
+
+
+func _check_stone_cube_edge(world: Node2D, hud: Node, camera: Camera2D, enemy: Node2D) -> void:
+	var scene := load("res://scenes/enemies/stone_cube_enemy.tscn") as PackedScene
+	var view := root.get_visible_rect().size
+	var stone := scene.instantiate() as Node2D
+	stone.position = Vector2(view.x, 0.0)
+	stone.damage_sound = null
+	world.add_child(stone)
+	stone.set_physics_process(false)
+	await _frames(2)
+	var edges := _visible_stone_edges(hud)
+	check(edges.size() == 1, "Mob Pedra usa medalhão próprio fora da tela antes do fim da wave")
+	check(edges.size() == 1 and absf(edges[0].ang) < 0.05, "seta do Mob Pedra aponta para a direita")
+
+	hud.update_last_enemies_indicator([stone, enemy])
+	check(not hud._last_enemy_indicators[0].visible and hud._last_enemy_indicators[1].visible,
+		"Mob Pedra fica sem caveira duplicada; inimigo comum mantém seu indicador")
+	hud.update_last_enemies_indicator([])
+
+	camera.position.x = stone.position.x - view.x * 0.5 - 5.0
+	camera.force_update_scroll()
+	await _frames(2)
+	check(_visible_stone_edges(hud).is_empty(), "parte do sprite na tela já esconde o medalhão")
+	camera.position.x = 0.0
+	camera.force_update_scroll()
+	await _frames(2)
+	check(_visible_stone_edges(hud).size() == 1, "medalhão volta quando a câmera deixa o Mob Pedra fora da tela")
+	stone.position = Vector2(0.0, view.y * 0.5 + 25.0)
+	await _frames(2)
+	edges = _visible_stone_edges(hud)
+	check(edges.size() == 1 and absf(edges[0].ang - PI * 0.5) < 0.05,
+		"margem transparente do sprite na tela não esconde o medalhão apontado para baixo")
+	stone.position = Vector2(view.x, 0.0)
+
+	var second := scene.instantiate() as Node2D
+	second.position = stone.position + Vector2(0.0, 20.0)
+	world.add_child(second)
+	second.set_physics_process(false)
+	await _frames(2)
+	edges = _visible_stone_edges(hud)
+	check(edges.size() == 2 and edges[0].position.distance_to(edges[1].position) >= 87.0,
+		"dois Mob Pedra na mesma direção têm medalhões separados")
+	stone.take_damage(10000.0)
+	await _frames(2)
+	check(_visible_stone_edges(hud).size() == 1, "abate fora da tela esconde só o medalhão do Mob Pedra abatido")
+	CurseAllyHelper.convert_to_ally(second, false, false, false)
+	await _frames(2)
+	check(_visible_stone_edges(hud).is_empty(), "Mob Pedra convertido em aliado não gera alerta de inimigo")
+
+
+func _visible_stone_edges(hud: Node) -> Array[EdgeIndicator]:
+	var edges: Array[EdgeIndicator] = []
+	for child in hud.get_children():
+		if child is EdgeIndicator and child.kind == "stone_cube" and child.visible:
+			edges.append(child)
+	return edges
