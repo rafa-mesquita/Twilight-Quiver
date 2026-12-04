@@ -45,6 +45,9 @@ const _CONTROL_TEX_CLICK: Texture2D = preload("res://assets/Hud/control_click.pn
 const _CONTROL_TEX_SPACE: Texture2D = preload("res://assets/Hud/control_space.png")
 const _CONTROL_TEX_Q: Texture2D = preload("res://assets/Hud/control_q.png")
 var _leaderboard_client: Node = null
+# Envio automático de score/telemetria no fim da run: só em release. Teste liga
+# pra exercitar o caminho de release no build de debug.
+var _auto_send_enabled: bool = not OS.is_debug_build()
 
 # Toast de unlock de skin em TEMPO REAL (canto inferior direito). O death screen
 # continua mostrando a celebração completa; este é o aviso imediato. O HUD faz um
@@ -1690,7 +1693,7 @@ func play_victory() -> bool:
 # "Terminar aqui" da vitória: encerra a run salvando tudo, igual ao "Voltar ao
 # Menu" da pausa (stats/unlocks, pétalas, score do leaderboard).
 func end_run_to_menu() -> void:
-	_quit_to_menu_with_save()
+	_quit_to_menu_with_save(true)
 
 
 # Penas animadas do contador: tira os pixels das penas da moldura (quadro 0 do
@@ -1953,7 +1956,7 @@ func _show_restart_button() -> void:
 
 	# Em release: auto-envia score + telemetria. Em debug: nada é enviado,
 	# botões manuais (criados abaixo em _show_dev_send_buttons) fazem o envio.
-	if not OS.is_debug_build():
+	if _auto_send_enabled:
 		_auto_submit_score()
 		_track_run_end(wave_num)
 	else:
@@ -2387,12 +2390,24 @@ func _track_run_end(wave_num: int) -> void:
 	t.end_run()
 
 
-func _auto_submit_score() -> void:
+# detached = a cena vai trocar logo em seguida ("Terminar aqui"). O cliente
+# normal é filho do HUD e morreria com ele antes de mandar o POST; o avulso fica
+# na raiz da árvore e se libera sozinho quando o envio termina.
+func _auto_submit_score(detached: bool = false) -> void:
 	if not _run_counts():
 		return
 	var nick: String = _load_nickname()
 	if nick.is_empty():
 		push_warning("[leaderboard] skip submit: nickname vazio")
+		return
+	if detached:
+		var client: Node = _LEADERBOARD_CLIENT.new()
+		client.free_when_idle = true
+		client.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child(client)
+		var detached_payload: Dictionary = _build_run_payload(nick)
+		print("[leaderboard] submitting (avulso): ", detached_payload)
+		client.submit_run(detached_payload)
 		return
 	if _leaderboard_client == null:
 		_leaderboard_client = _LEADERBOARD_CLIENT.new()
@@ -2797,14 +2812,16 @@ func _build_quit_confirm_layer() -> void:
 	add_child(_quit_confirm_layer)
 
 
-func _quit_to_menu_with_save() -> void:
+# detach_submit: só o "Terminar aqui" da vitória (ver _auto_submit_score). A saída
+# pela pausa segue com o cliente filho do HUD — decisão pendente do Rafa.
+func _quit_to_menu_with_save(detach_submit: bool = false) -> void:
 	# Confirmado: salva o progresso da run (igual ao death) e volta pro menu.
 	get_tree().paused = false
-	_save_run_progress_like_death()
+	_save_run_progress_like_death(detach_submit)
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
-func _save_run_progress_like_death() -> void:
+func _save_run_progress_like_death(detach_submit: bool = false) -> void:
 	# Mesmo save do death screen: persiste stats de skin (unlocks aplicam) e, em
 	# release, envia score pro leaderboard + telemetria run_end. Em debug só as
 	# skins (igual ao death, que mostra botões manuais em vez de auto-enviar).
@@ -2822,8 +2839,8 @@ func _save_run_progress_like_death() -> void:
 	var _pp := get_tree().get_first_node_in_group("player")
 	if _pp != null and "petals" in _pp:
 		PetalBank.deposit(int(_pp.petals))
-	if not OS.is_debug_build():
-		_auto_submit_score()
+	if _auto_send_enabled:
+		_auto_submit_score(detach_submit)
 		_track_run_end(wave_num)
 		if has_node("/root/Telemetry"):
 			get_node("/root/Telemetry").flush_now()

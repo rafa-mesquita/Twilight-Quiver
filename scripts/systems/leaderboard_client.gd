@@ -30,16 +30,29 @@ const _CONFIG := preload("res://scripts/systems/api_config.gd")
 
 enum _Op { UPLOAD, FETCH, FETCH_TIME21, FETCH_ARCHIVE, FETCH_VERSIONS }
 
+# Teste: aponta as requests pra um servidor local em vez do backend de produção.
+static var base_url_override: String = ""
+
+
+static func _base_url() -> String:
+	return base_url_override if not base_url_override.is_empty() else _CONFIG.API_BASE_URL
+
+
 var _http: HTTPRequest
 var _queue: Array = []
 var _busy: bool = false
 var _current_op: int = -1
+# Cliente avulso, pendurado na raiz pra sobreviver a uma troca de cena (ex.: score
+# do "Terminar aqui" da vitória): se libera sozinho quando a fila esvazia.
+var free_when_idle: bool = false
 
 
 func _ready() -> void:
 	_http = HTTPRequest.new()
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
+	if free_when_idle:
+		_http.timeout = 20.0  # rede travada não deixa o nó pendurado pra sempre
 
 
 func submit_run(payload: Dictionary) -> void:
@@ -48,7 +61,7 @@ func submit_run(payload: Dictionary) -> void:
 		return
 	_enqueue({
 		"op": _Op.UPLOAD,
-		"url": _CONFIG.API_BASE_URL + _CONFIG.RUNS_ENDPOINT,
+		"url": _base_url() + _CONFIG.RUNS_ENDPOINT,
 		"headers": _CONFIG.build_headers(true),
 		"method": HTTPClient.METHOD_POST,
 		"body": JSON.stringify(payload),
@@ -59,7 +72,7 @@ func fetch_top(limit: int = 20, version_filter: String = "") -> void:
 	if not _CONFIG.is_configured():
 		fetch_failed.emit("API nao configurada")
 		return
-	var url: String = "%s%s?limit=%d" % [_CONFIG.API_BASE_URL, _CONFIG.RUNS_ENDPOINT, limit]
+	var url: String = "%s%s?limit=%d" % [_base_url(), _CONFIG.RUNS_ENDPOINT, limit]
 	if not version_filter.is_empty():
 		url += "&version=%s" % version_filter.uri_encode()
 	_enqueue({
@@ -78,7 +91,7 @@ func fetch_time21(limit: int = 20, version_filter: String = "") -> void:
 	if not _CONFIG.is_configured():
 		time21_fetch_failed.emit("API nao configurada")
 		return
-	var url: String = "%s%s?limit=%d&board=time_w21" % [_CONFIG.API_BASE_URL, _CONFIG.RUNS_ENDPOINT, limit]
+	var url: String = "%s%s?limit=%d&board=time_w21" % [_base_url(), _CONFIG.RUNS_ENDPOINT, limit]
 	if not version_filter.is_empty():
 		url += "&version=%s" % version_filter.uri_encode()
 	_enqueue({
@@ -97,7 +110,7 @@ func fetch_archive(limit: int = 20) -> void:
 	if not _CONFIG.is_configured():
 		archive_fetch_failed.emit("API nao configurada")
 		return
-	var url: String = "%s%s?limit=%d&archive=true" % [_CONFIG.API_BASE_URL, _CONFIG.RUNS_ENDPOINT, limit]
+	var url: String = "%s%s?limit=%d&archive=true" % [_base_url(), _CONFIG.RUNS_ENDPOINT, limit]
 	_enqueue({
 		"op": _Op.FETCH_ARCHIVE,
 		"url": url,
@@ -113,7 +126,7 @@ func fetch_versions() -> void:
 		return
 	_enqueue({
 		"op": _Op.FETCH_VERSIONS,
-		"url": _CONFIG.API_BASE_URL + _CONFIG.RUNS_VERSIONS_ENDPOINT,
+		"url": _base_url() + _CONFIG.RUNS_VERSIONS_ENDPOINT,
 		"headers": _CONFIG.build_headers(),
 		"method": HTTPClient.METHOD_GET,
 		"body": "",
@@ -126,7 +139,11 @@ func _enqueue(req: Dictionary) -> void:
 
 
 func _process_queue() -> void:
-	if _busy or _queue.is_empty():
+	if _busy:
+		return
+	if _queue.is_empty():
+		if free_when_idle:
+			queue_free()
 		return
 	var req: Dictionary = _queue.pop_front()
 	_busy = true
