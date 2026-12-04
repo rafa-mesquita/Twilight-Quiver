@@ -64,7 +64,8 @@ const _REPLAY_SECONDS_ITEMS: Array[String] = ["4s", "3s", "2s", "1s", "0.5s"]
 # --- Locale ---
 @onready var locale_dropdown: Button = $Center/Panel/Margin/Scroll/VBox/LocaleRow/LocaleDropdown
 
-# --- HUD (esconder informações de tempo) ---
+# --- HUD ---
+@onready var hud_position_dropdown: CustomSelect = $Center/Panel/Margin/Scroll/VBox/HudPositionRow/HudPositionDropdown
 @onready var hide_timer_check: CheckBox = $Center/Panel/Margin/Scroll/VBox/HideTimerRow/HideTimerCheck
 @onready var hide_time_info_check: CheckBox = $Center/Panel/Margin/Scroll/VBox/HideTimeInfoRow/HideTimeInfoCheck
 
@@ -163,6 +164,8 @@ func _populate_dropdowns() -> void:
 	locale_dropdown.clear_items()
 	for entry in LocaleManager.SUPPORTED_LOCALES:
 		locale_dropdown.add_item(str(entry["label"]))
+	hud_position_dropdown.add_item("SETTINGS_HUD_TOP_LEFT")
+	hud_position_dropdown.add_item("SETTINGS_HUD_BOTTOM_LEFT")
 	replay_seconds_dropdown.clear_items()
 	for label in _REPLAY_SECONDS_ITEMS:
 		replay_seconds_dropdown.add_item(label)
@@ -217,6 +220,7 @@ func _load_current_settings() -> void:
 	locale_dropdown.select(locale_idx)
 
 	# HUD
+	hud_position_dropdown.select(1 if GameState.hud_left_block_at_bottom else 0)
 	hide_timer_check.button_pressed = bool(cfg.get_value("hud", "hide_run_timer", GameState.DEFAULT_HIDE_RUN_TIMER))
 	hide_time_info_check.button_pressed = bool(cfg.get_value("hud", "hide_time_info", GameState.DEFAULT_HIDE_TIME_INFO))
 
@@ -276,6 +280,7 @@ func _on_apply_pressed() -> void:
 	var locale_code: String = str(LocaleManager.SUPPORTED_LOCALES[loc_idx]["code"])
 
 	# --- HUD ---
+	var at_bottom: bool = hud_position_dropdown.get_selected() == 1
 	var hide_timer: bool = hide_timer_check.button_pressed
 	var hide_time_info: bool = hide_time_info_check.button_pressed
 
@@ -297,6 +302,7 @@ func _on_apply_pressed() -> void:
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "fps_cap", fps_cap)
 	cfg.set_value("video", "show_fps", show_fps)
+	cfg.set_value("hud", "left_block_at_bottom", at_bottom)
 	cfg.set_value("hud", "hide_run_timer", hide_timer)
 	cfg.set_value("hud", "hide_time_info", hide_time_info)
 	cfg.set_value("replay", "enabled", replay_enabled)
@@ -311,7 +317,7 @@ func _on_apply_pressed() -> void:
 	GameState.apply_ultrawide(ultrawide_check.button_pressed)
 	GameState.apply_audio_settings(master, music, sfx)
 	GameState.apply_video_settings(vsync, fps_cap, show_fps)
-	GameState.apply_hud_settings(hide_timer, hide_time_info)
+	GameState.apply_hud_settings(hide_timer, hide_time_info, at_bottom)
 	GameState.apply_replay_settings(replay_enabled, replay_secs)
 
 

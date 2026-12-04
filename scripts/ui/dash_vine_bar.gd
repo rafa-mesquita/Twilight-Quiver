@@ -28,6 +28,10 @@ const C_SHIMMER := Color("e8f4ff")
 
 var ratio: float = 1.0
 var ready_now: bool = true
+var attaches_below: bool = false:
+	set(value):
+		attaches_below = value
+		queue_redraw()
 
 var _shown: float = 1.0
 var _ready_flash: float = 0.0
@@ -60,6 +64,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if attaches_below:
+		# Espelha a vinha em torno do enchimento, com as gavinhas voltadas para o HP.
+		draw_set_transform(Vector2(0, Y0 + Y1 + 1), 0.0, Vector2(1, -1))
 	draw_texture(TEX_BACK, Vector2.ZERO)
 	var fx: int = X0 + int(round(_shown * WIDTH))
 	if fx > X0:

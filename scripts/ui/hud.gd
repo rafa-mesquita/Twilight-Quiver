@@ -97,6 +97,8 @@ var _hp_vine: HpVineBar = null
 var _dash_vine: DashVineBar = null
 # Penas animadas à esquerda do hexágono do contador.
 var _counter_feathers: CounterFeathers = null
+var _counter_upper_frame: AtlasTexture
+var _counter_lower_frame: AtlasTexture
 # Player atrás da HUD: fica translúcido pra dar pra ver atrás.
 const HUD_TRANSPARENT_ALPHA: float = 0.4
 const HUD_OPAQUE_ALPHA: float = 1.0
@@ -111,14 +113,21 @@ const BOSS_BAR_BOTTOM_TRANSPARENT_ALPHA: float = 1.0
 # Scale aplicado em runtime pra HudFrame não ocupar o editor (45×145 nativo).
 # Tunable — se ajustar via HUD editor e fizer "Print Values", trocar este valor aqui.
 const HUD_RUNTIME_SCALE: Vector2 = Vector2(3, 3)
+const _BOTTOM_HP_SHIFT: int = HUD_FRAME_HEIGHT - 1 - HpVineBar.Y0 - HpVineBar.Y1
+const _BOTTOM_DASH_ORIGIN: int = 70  # As gavinhas alcançam a borda superior do HP.
+const _BOTTOM_ICON_ROW_SHIFT: int = -26
+
+var _left_hud_at_bottom: bool = false
 
 @onready var hud_frame: TextureRect = $HudFrame
 @onready var wave_number_label: Label = $HudFrame/WaveNumberLabel
 @onready var run_timer_label: Label = $RunTimerLabel
-@onready var gold_count_label: Label = $GoldDisplay/CountLabel
-# PetalDisplay (construído em código em _build_petal_display) — meta-moeda.
-var _petal_count_label: Label = null
-var _petal_icon: Sprite2D = null
+@onready var _raid_label: Label = $RaidLabel
+@onready var _equipped_items_display: HBoxContainer = $EquippedItemsDisplay
+@onready var _currency_row: HBoxContainer = $CurrencyRow
+@onready var gold_count_label: Label = $CurrencyRow/GoldDisplay/CountLabel
+@onready var _petal_count_label: Label = $CurrencyRow/PetalDisplay/CountLabel
+@onready var _petal_icon: TextureRect = $CurrencyRow/PetalDisplay/PetalIcon
 var _petal_deposit_label: Label = null
 @onready var hp_bar: Control = $HpBar
 @onready var hp_bar_fill: ColorRect = $HpBar/Fill
@@ -320,7 +329,10 @@ func _ready() -> void:
 	# Esconde no runtime — script mostra quando a wave começa. No editor fica visível
 	# pra você poder ajustar a posição da arte e da label do número.
 	hud_frame.visible = false
+	hud_frame.visibility_changed.connect(_update_raid_label_visibility)
 	_build_hp_vine()
+	_apply_left_hud_position(GameState.hud_left_block_at_bottom)
+	GameState.hud_left_position_changed.connect(_apply_left_hud_position)
 	for bar in [boss_hp_bar, boss_hp_bar2]:
 		_install_boss_art(bar)
 	for icon: Control in _icon_row():
@@ -340,7 +352,7 @@ func _ready() -> void:
 	# (separados, não tocados aqui).
 	for control_path in [
 		"HudFrame", "HpBar", "DashCdBar", "FireSkillIcon", "ChainLightningSkillIcon", "CurseSkillIcon",
-		"IceSkillIcon", "StoneSkillIcon", "EsquivandoSkillIcon", "PerfuranteCounterIcon", "GoldDisplay", "TowerAlertIndicator",
+		"IceSkillIcon", "StoneSkillIcon", "EsquivandoSkillIcon", "PerfuranteCounterIcon", "TowerAlertIndicator",
 	]:
 		var n := get_node_or_null(control_path)
 		if n != null:
@@ -348,7 +360,6 @@ func _ready() -> void:
 	# Marca a coluna de upgrades como mouse-pass-through (consistente com resto da HUD).
 	_set_mouse_filter_recursive($UpgradeColumn)
 	# Conecta nos signals de gold/hp/dash do player. Defer pra player já estar pronto.
-	_build_petal_display()
 	_build_equipped_items_display()
 	_connect_player_signals.call_deferred()
 	# Toast de unlock de skin em tempo real (canto inferior direito).
@@ -633,9 +644,6 @@ func _update_boss_hp_bar() -> void:
 		boss_name_label.text = name_text
 		_boss_art(boss_hp_bar).snap()
 		_boss_art(boss_hp_bar).set_style(_boss_art_style_for(_current_boss))
-		# Posicionamento: Duskrose fica no TOPO do mapa, então a barra dela
-		# vai pro RODAPÉ pra não sobrepor visualmente. Outros bosses (Mage
-		# Monkey no centro) usam a posição padrão no topo da tela.
 		_position_boss_hp_bar_for(_current_boss as Node)
 		# Sync alpha com o estado atual do fade — se o player já está atrás
 		# da HUD quando a barra aparece, ela já entra translúcida (em vez de
@@ -657,9 +665,7 @@ func _update_boss_hp_bar() -> void:
 	boss_hp_label.text = "%d/%d" % [int(round(hp)), int(round(maxhp))]
 
 
-# Anchor presets pra barra de HP do boss. Default = topo da tela (offset
-# positivo do topo). Duskrose anchora no rodapé (offset negativo do bottom).
-# Largura sempre centralizada (anchor_left/right = 0.5).
+# Âncoras das barras de chefe. A barra solo fica centralizada na horizontal.
 const _BOSS_BAR_TOP_OFFSET_TOP: float = 104.0  # +24: coroa e nome em cima
 const _BOSS_BAR_TOP_OFFSET_BOTTOM: float = 176.0
 const _BOSS_BAR_BOTTOM_OFFSET_TOP: float = -152.0  # 152px acima da base
@@ -667,11 +673,13 @@ const _BOSS_BAR_BOTTOM_OFFSET_BOTTOM: float = -80.0  # 80px acima da base
 
 
 func _position_boss_hp_bar_for(boss: Node) -> void:
-	# Duskrose: anchora no RODAPÉ (boss tá no topo do mapa, não pode sobrepor).
-	# Resto: anchora no TOPO (default — boss tá no centro/bottom do mapa).
 	if boss == null:
 		return
-	var bottom_anchor: bool = boss.is_in_group("duskrose")
+	# Recoloca a barra no centro se a largura/posição veio de uma luta dupla.
+	var half_width: float = boss_hp_bar.custom_minimum_size.x * 0.5
+	boss_hp_bar.offset_left = -half_width
+	boss_hp_bar.offset_right = half_width
+	var bottom_anchor: bool = boss.is_in_group("duskrose") or boss.is_in_group("mage_monkey")
 	_boss_bar_bottom_anchored = bottom_anchor
 	if bottom_anchor:
 		boss_hp_bar.anchor_top = 1.0
@@ -686,8 +694,7 @@ func _position_boss_hp_bar_for(boss: Node) -> void:
 
 
 func _boss_bar_alpha_for(player_overlapping: bool) -> float:
-	# Duskrose: barra fica no rodapé sobreposta à área jogável — nunca 100% opaca,
-	# e quando player passa por baixo cai mais agressivamente que o resto da HUD.
+	# Barras no rodapé têm transparência própria no shader.
 	if _boss_bar_bottom_anchored:
 		return BOSS_BAR_BOTTOM_TRANSPARENT_ALPHA if player_overlapping else BOSS_BAR_BOTTOM_OPAQUE_ALPHA
 	return HUD_TRANSPARENT_ALPHA if player_overlapping else HUD_OPAQUE_ALPHA
@@ -716,7 +723,7 @@ func _apply_dual_bar_layout() -> void:
 	# Duas barras MAIORES, centralizadas como par (ancoradas no centro horizontal),
 	# simétricas em volta do meio da tela, na base. Tunáveis: BAR_SCALE / GAP.
 	var BAR_SCALE: float = 0.85   # tamanho das barras (era 0.62)
-	var BAR_W: float = 720.0      # largura base do BossHpBar (pré-scale)
+	var BAR_W: float = boss_hp_bar.custom_minimum_size.x
 	var GAP: float = 50.0         # espaço entre as duas barras
 	var scaled_w: float = BAR_W * BAR_SCALE
 	for bar in [boss_hp_bar, boss_hp_bar2]:
@@ -858,47 +865,6 @@ func _on_gold_changed(total: int) -> void:
 	gold_count_label.text = str(total)
 
 
-func _build_petal_display() -> void:
-	# Cria o display de pétalas em código, NA MESMA LINHA do GoldDisplay, à
-	# direita do número do gold. Ícone = sprite da pétala (assets/Hud/petals.png).
-	if has_node("PetalDisplay"):
-		return
-	# Aproxima o GoldDisplay da pétala (estava muito espaçado à esquerda).
-	var gold_disp := get_node_or_null("GoldDisplay") as Control
-	if gold_disp != null:
-		gold_disp.position.x += 55.0
-	var disp := Control.new()
-	disp.name = "PetalDisplay"
-	disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	disp.offset_left = 150.0
-	disp.offset_top = 80.0
-	disp.offset_right = 380.0
-	disp.offset_bottom = 132.0
-	add_child(disp)
-	var icon := Sprite2D.new()
-	icon.name = "PetalIcon"
-	icon.texture = load("res://assets/Hud/petals.png") as Texture2D
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon.position = Vector2(1610, 24)
-	icon.scale = Vector2(1.8, 1.8)
-	disp.add_child(icon)
-	_petal_icon = icon
-	var lbl := Label.new()
-	lbl.name = "CountLabel"
-	lbl.offset_left = 1634.0
-	lbl.offset_right = 1764.0
-	lbl.offset_bottom = 52.0
-	lbl.text = "0"
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.82, 1.0))
-	lbl.add_theme_font_size_override("font_size", 39)
-	var pf := load("res://font/Silver.ttf") as Font
-	if pf != null:
-		lbl.add_theme_font_override("font", pf)
-	disp.add_child(lbl)
-	_petal_count_label = lbl
-
-
 func _on_petals_changed(total: int) -> void:
 	if _petal_count_label != null:
 		_petal_count_label.text = str(total)
@@ -909,8 +875,7 @@ func _on_petal_gain_fx(amount: int, world_pos: Vector2) -> void:
 	# no level-up / pickup no drop) até o ícone do PetalDisplay.
 	if _petal_icon == null:
 		return
-	var target: Vector2 = _petal_icon.global_position
-	var origin: Vector2 = target + Vector2(0, 140)
+	var origin: Vector2 = _petal_icon.get_global_rect().get_center() + Vector2(0, 140)
 	if not is_inf(world_pos.x) and not is_inf(world_pos.y):
 		origin = get_viewport().get_canvas_transform() * world_pos
 	var n: int = clampi(amount, 1, 5)
@@ -920,10 +885,14 @@ func _on_petal_gain_fx(amount: int, world_pos: Vector2) -> void:
 		fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		fx.scale = Vector2(1.1, 1.1)
 		add_child(fx)
-		fx.global_position = origin + Vector2(randf_range(-24, 24), randf_range(-24, 24))
+		var start := origin + Vector2(randf_range(-24, 24), randf_range(-24, 24))
+		fx.global_position = start
 		var d: float = float(i) * 0.06
 		var tw := fx.create_tween().set_parallel(true)
-		tw.tween_property(fx, "global_position", target, 0.5).set_delay(d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		# O ícone pode se mover se o contador ganhar um dígito ou a tela mudar de tamanho.
+		var move_to_icon := func(weight: float) -> void:
+			fx.global_position = start.lerp(_petal_icon.get_global_rect().get_center(), weight)
+		tw.tween_method(move_to_icon, 0.0, 1.0, 0.5).set_delay(d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_property(fx, "modulate:a", 0.0, 0.5).set_delay(d + 0.18)
 		tw.chain().tween_callback(fx.queue_free)
 
@@ -1077,6 +1046,47 @@ func _icon_row() -> Array:
 		perfurante_counter_icon, ricochete_counter_icon,
 		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
 	]
+
+
+func _apply_left_hud_position(at_bottom: bool) -> void:
+	if _left_hud_at_bottom == at_bottom:
+		return
+	_left_hud_at_bottom = at_bottom
+	# Alinha o centro do sangue da barra de HP ao centro da barra solo no rodapé.
+	var hp_center: float = ((HpVineBar.Y0 + HpVineBar.Y1 + 1) * 0.5 + _BOTTOM_HP_SHIFT) * HUD_RUNTIME_SCALE.y
+	var boss_center: float = (_BOSS_BAR_BOTTOM_OFFSET_TOP + _BOSS_BAR_BOTTOM_OFFSET_BOTTOM) * 0.5
+	var anchor: float = 1.0 if at_bottom else 0.0
+	var direction: float = 1.0 if at_bottom else -1.0
+	var shift: float = (boss_center - hp_center) * direction
+	var art_scale: float = HUD_RUNTIME_SCALE.y * direction
+	_shift_left_hud_control(hud_frame, anchor, shift)
+	_shift_left_hud_control(hp_bar, anchor, shift + _BOTTOM_HP_SHIFT * art_scale)
+	_shift_left_hud_control(dash_cd_bar, anchor, shift + (_BOTTOM_DASH_ORIGIN - DashVineBar.ORIGIN_Y) * art_scale)
+	for icon: Control in _icon_row():
+		_shift_left_hud_control(icon, anchor, shift + _BOTTOM_ICON_ROW_SHIFT * art_scale)
+
+	wave_number_label.position.y = HUD_FRAME_HEIGHT - wave_number_label.position.y - wave_number_label.size.y
+	_dash_vine.attaches_below = at_bottom
+	_apply_mob_counter_layout()
+	_update_raid_label_visibility()
+
+
+func _shift_left_hud_control(control: Control, anchor: float, shift: float) -> void:
+	control.set_anchor(SIDE_TOP, anchor, true)
+	control.set_anchor(SIDE_BOTTOM, anchor, true)
+	control.offset_top += shift
+	control.offset_bottom += shift
+
+
+func _apply_mob_counter_layout() -> void:
+	if _mob_counter != null:
+		_mob_counter.inverted_frame = _left_hud_at_bottom
+	if _counter_lower_frame != null:
+		hud_frame.texture = _counter_lower_frame if _left_hud_at_bottom else _counter_upper_frame
+	if _counter_feathers != null:
+		_counter_feathers.keep_roots_attached = _left_hud_at_bottom
+		_counter_feathers.position.y = HUD_FRAME_HEIGHT if _left_hud_at_bottom else 0.0
+		_counter_feathers.scale.y = -1.0 if _left_hud_at_bottom else 1.0
 
 
 func _layout_skill_icons() -> void:
@@ -1439,6 +1449,10 @@ func _update_run_timer_label() -> void:
 	run_timer_label.text = "%d:%02d" % [total_sec / 60, total_sec % 60]
 
 
+func _update_raid_label_visibility() -> void:
+	_raid_label.visible = _left_hud_at_bottom and hud_frame.visible
+
+
 # Elementos pequenos do canto da HUD que ficam translúcidos com o player embaixo
 # (além de HpBar/BossHpBar/coluna de aprimoramentos, tratados à parte).
 func _fadeable_icons() -> Array[Control]:
@@ -1448,8 +1462,7 @@ func _fadeable_icons() -> Array[Control]:
 		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
 		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
-		get_node_or_null("GoldDisplay"), get_node_or_null("PetalDisplay"),
-		get_node_or_null("EquippedItemsDisplay"),
+		_currency_row, _equipped_items_display,
 	]:
 		if c != null and is_instance_valid(c):
 			out.append(c)
@@ -1729,10 +1742,12 @@ func _install_counter_feathers(atlas: AtlasTexture) -> void:
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	var data: Dictionary = CounterFeathers.extract(img.get_region(Rect2i(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)))
-	var bare := AtlasTexture.new()
-	bare.atlas = ImageTexture.create_from_image(data["base"])
-	bare.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
-	hud_frame.texture = bare
+	var base: Image = data["base"]
+	_counter_upper_frame = AtlasTexture.new()
+	_counter_upper_frame.atlas = ImageTexture.create_from_image(base)
+	_counter_upper_frame.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
+	_counter_lower_frame = _counter_upper_frame.duplicate() as AtlasTexture
+	_counter_lower_frame.atlas = ImageTexture.create_from_image(WaveMobCounter.build_lower_frame(base))
 	_counter_feathers = CounterFeathers.new()
 	_counter_feathers.name = "CounterFeathers"
 	_counter_feathers.pieces = data["pieces"]
@@ -1744,13 +1759,14 @@ func _install_counter_feathers(atlas: AtlasTexture) -> void:
 # remaining = mobs que faltam pra wave fechar (cota não nascida + vivos, com
 # invocações); total = tudo que entrou/vai entrar na wave (ver WaveProgress).
 # all_spawned = a cota inteira já nasceu (habilita o "finalzinho" e o esvaziar).
-# O HudFrame fica sempre no quadro 0 (tubo vazio); o sangue, o número no balão
-# e o "Raid N" são do WaveMobCounter.
+# O HudFrame usa o quadro 0 (tubo vazio). O WaveMobCounter desenha o sangue,
+# atualiza o número do balão e mantém o rótulo tradicional da posição superior.
 # horde = boss Gorilla: conta a leva de magos do escudo (ver WaveProgress.observe_horde).
 func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false, horde: bool = false) -> void:
 	if total <= 0:
 		hud_frame.visible = false
 		return
+	_raid_label.text = tr("HUD_RAID_INTRO") % wave_number
 	hud_frame.visible = true
 	if _mob_counter == null:
 		_mob_counter = _WAVE_MOB_COUNTER_SCRIPT.new()
@@ -1761,6 +1777,7 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 		if atlas != null:
 			atlas.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
 			_install_counter_feathers(atlas)
+		_apply_mob_counter_layout()
 	_mob_counter.set_progress(remaining, total, all_spawned, wave_number, horde)
 
 
@@ -3120,30 +3137,14 @@ func _on_restart_pressed() -> void:
 func _build_equipped_items_display() -> void:
 	# 3 slots de itens equipados (read-only), canto superior direito, ACIMA do
 	# gold/pétalas. Sempre visíveis: vazio = moldura limpa; equipado = ícone.
-	# Itens são fixos na run (equipados pré-jogo), então constrói só uma vez.
-	if has_node("EquippedItemsDisplay"):
-		return
-	var disp := Control.new()
-	disp.name = "EquippedItemsDisplay"
-	disp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(disp)
 	var equipped: Array = InventoryItems.get_equipped()
-	var slot_size: float = 56.0
-	var gap: float = 8.0
-	var count: int = InventoryItems.MAX_SLOTS
-	var total_w: float = count * slot_size + (count - 1) * gap
-	# Alinhado à direita (borda ~1820), acima do gold/pétalas.
-	var start_x: float = 1820.0 - total_w
-	var start_y: float = 14.0
-	for i in count:
+	for i in InventoryItems.MAX_SLOTS:
 		var id: String = String(equipped[i]) if i < equipped.size() else ""
-		var x: float = start_x + i * (slot_size + gap)
-		disp.add_child(_make_hud_item_slot(id, Vector2(x, start_y), slot_size))
+		_equipped_items_display.add_child(_make_hud_item_slot(id, 56.0))
 
 
-func _make_hud_item_slot(id: String, pos: Vector2, sz: float) -> Control:
+func _make_hud_item_slot(id: String, sz: float) -> Control:
 	var slot := Control.new()
-	slot.position = pos
 	slot.custom_minimum_size = Vector2(sz, sz)
 	slot.size = Vector2(sz, sz)
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE

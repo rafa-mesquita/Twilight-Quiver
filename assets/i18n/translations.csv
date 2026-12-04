@@ -64,6 +64,9 @@ SETTINGS_ULTRAWIDE,Preencher tela (ultrawide),Fill screen (ultrawide),Llenar pan
 SETTINGS_FPS_CAP,FPS máximo,Max FPS,FPS máximo,FPS max
 SETTINGS_SHOW_FPS,Mostrar FPS,Show FPS,Mostrar FPS,Afficher FPS
 SETTINGS_HEADER_HUD,INTERFACE,INTERFACE,INTERFAZ,INTERFACE
+SETTINGS_HUD_POSITION,Posição da HUD,HUD position,Posición de la interfaz,Position de l’interface
+SETTINGS_HUD_TOP_LEFT,Superior esquerdo,Top left,Superior izquierda,En haut à gauche
+SETTINGS_HUD_BOTTOM_LEFT,Inferior esquerdo,Bottom left,Inferior izquierda,En bas à gauche
 SETTINGS_HIDE_TIMER,Esconder cronômetro,Hide timer,Ocultar cronómetro,Masquer le chronomètre
 SETTINGS_HIDE_TIME_INFO,Esconder tempos de round/run,Hide round/run times,Ocultar tiempos de ronda/run,Masquer les temps de manche/partie
 SETTINGS_HEADER_REPLAY,REPLAY,REPLAY,REPETICIÓN,REPLAY

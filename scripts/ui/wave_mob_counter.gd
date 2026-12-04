@@ -15,10 +15,13 @@ extends Control
 
 const FRAME_W: int = 45
 const FRAME_H: int = 145
+const RAID_LABEL_TOP: int = 142
+const RAID_LABEL_HEIGHT: int = 20
 # Interior do tubo (1×), medido do hud.png (diferença quadro 8 − quadro 0).
 const TUBE_TOP: int = 73
 const TUBE_BOTTOM: int = 138
 const TUBE_ROWS: int = TUBE_BOTTOM - TUBE_TOP + 1
+const _LOWER_TUBE_DROP: int = 10
 const COL_BODY := Color("580b0b")
 const COL_SHEEN := Color("6a1818")
 const COL_SURFACE := Color("8e2b25")
@@ -38,6 +41,12 @@ var remaining: int = 0
 var total: int = 0
 var all_spawned: bool = false
 var wave_number: int = 0
+var inverted_frame: bool = false:
+	set(value):
+		inverted_frame = value
+		if _tag_label != null:
+			_tag_label.visible = not value
+		queue_redraw()
 signal mob_killed  # número caiu (abate) — as penas do contador reagem
 
 var horde: bool = false  # boss Gorilla: conta a leva de magos do escudo
@@ -57,6 +66,21 @@ var _drain_t: float = 0.0
 var _drain_from: float = 1.0
 
 
+static func build_lower_frame(source: Image) -> Image:
+	var flipped := source.duplicate() as Image
+	flipped.flip_y()
+	var frame := Image.create_empty(FRAME_W, FRAME_H, false, Image.FORMAT_RGBA8)
+	# Aproxima o tubo do hexágono.
+	var tube := Rect2i(0, 0, FRAME_W, FRAME_H - 56)
+	frame.blit_rect(flipped, tube, Vector2i(0, _LOWER_TUBE_DROP))
+	# Os pixels vizinhos cobrem a haste que cruza a borda do tubo no sprite original.
+	var tube_edge := Rect2i(20, FRAME_H - 65, 2, 9)
+	frame.blit_rect(flipped, tube_edge, Vector2i(22, tube_edge.position.y + _LOWER_TUBE_DROP))
+	var badge := Rect2i(0, FRAME_H - 47, FRAME_W, 22)
+	frame.blend_rect(flipped, badge, badge.position)
+	return frame
+
+
 func setup(p_number_label: Label) -> void:
 	number_label = p_number_label
 	if number_label != null:
@@ -70,8 +94,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	size = Vector2(FRAME_W, FRAME_H)
 	_tag_label = _mk_label(15)
-	_tag_label.position = Vector2(0, 142)
-	_tag_label.size = Vector2(FRAME_W, 16)
+	_tag_label.position = Vector2(0, RAID_LABEL_TOP)
+	_tag_label.size = Vector2(FRAME_W, RAID_LABEL_HEIGHT)
 	_tag_label.modulate = Color(1, 1, 1, 0.75)
 	for i in CELL_COUNT:
 		_cells.append([randf() * TAU, (float(i) + 0.5) / float(CELL_COUNT), randf_range(0.6, 1.1), 1 + (i % 2)])
@@ -146,10 +170,10 @@ func _float_plus(n: int) -> void:
 	var l := _mk_label(15)
 	l.text = "+%d" % n
 	l.add_theme_color_override("font_color", COL_SUMMON)
-	l.position = Vector2(31, 16)
+	l.position = Vector2(31, number_label.position.y - 9.25 if number_label != null else 16.0)
 	l.size = Vector2(16, 10)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", 4.0, 0.7)
+	tw.tween_property(l, "position:y", l.position.y - 12.0, 0.7)
 	tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.25)
 	tw.chain().tween_callback(l.queue_free)
 
@@ -205,7 +229,9 @@ func _fill_rows() -> int:
 	return int(round(_shown_ratio * float(TUBE_ROWS)))
 
 
-static func _span(y: int) -> Vector2i:
+func _span(y: int) -> Vector2i:
+	if inverted_frame:
+		y = TUBE_TOP + TUBE_BOTTOM - y
 	match y:
 		73: return Vector2i(20, 21)
 		74: return Vector2i(20, 22)
@@ -232,6 +258,9 @@ func _draw() -> void:
 	var rows: int = _fill_rows()
 	if rows <= 0:
 		return
+	if inverted_frame:
+		# Só a moldura é espelhada. O sangue continua subindo do fundo do tubo.
+		draw_set_transform(Vector2(0, FRAME_H - 1 - TUBE_BOTTOM - TUBE_TOP + _LOWER_TUBE_DROP))
 	var surface_y: int = TUBE_BOTTOM - rows + 1
 	# Superfície inclinada que balança devagar (a arte original tem o topo em
 	# diagonal); chacoalha mais no abate e no ralo.

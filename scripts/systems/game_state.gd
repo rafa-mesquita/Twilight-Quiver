@@ -179,16 +179,20 @@ func apply_video_settings(vsync: bool, fps_cap: int, show_fps: bool) -> void:
 		_fps_overlay.visible = show_fps
 
 
-# ---------- HUD settings (esconder informações de tempo) ----------
+# ---------- HUD settings ----------
+
+signal hud_left_position_changed(at_bottom: bool)
 
 const DEFAULT_HIDE_RUN_TIMER: bool = false
 const DEFAULT_HIDE_TIME_INFO: bool = false
+const DEFAULT_HUD_LEFT_BLOCK_AT_BOTTOM: bool = false
 
 # Esconde o cronômetro live no HUD durante a run. Lido todo frame pelo HUD.
 var hide_run_timer: bool = false
 # Esconde os tempos de round/run mostrados entre rounds (tela "Wave Limpa") e na
 # tela de morte. Lido na hora de montar esses textos.
 var hide_time_info: bool = false
+var hud_left_block_at_bottom: bool = DEFAULT_HUD_LEFT_BLOCK_AT_BOTTOM
 
 
 func _load_and_apply_hud_settings() -> void:
@@ -196,12 +200,16 @@ func _load_and_apply_hud_settings() -> void:
 	cfg.load(_SETTINGS_PATH)
 	var hide_timer: bool = bool(cfg.get_value("hud", "hide_run_timer", DEFAULT_HIDE_RUN_TIMER))
 	var hide_info: bool = bool(cfg.get_value("hud", "hide_time_info", DEFAULT_HIDE_TIME_INFO))
-	apply_hud_settings(hide_timer, hide_info)
+	var at_bottom: bool = cfg.get_value("hud", "left_block_at_bottom", DEFAULT_HUD_LEFT_BLOCK_AT_BOTTOM) == true
+	apply_hud_settings(hide_timer, hide_info, at_bottom)
 
 
-func apply_hud_settings(hide_timer: bool, hide_info: bool) -> void:
+func apply_hud_settings(hide_timer: bool, hide_info: bool, at_bottom: bool) -> void:
 	hide_run_timer = hide_timer
 	hide_time_info = hide_info
+	if hud_left_block_at_bottom != at_bottom:
+		hud_left_block_at_bottom = at_bottom
+		hud_left_position_changed.emit(at_bottom)
 
 
 # ---------- Replay settings (gravação de vídeo da morte) ----------

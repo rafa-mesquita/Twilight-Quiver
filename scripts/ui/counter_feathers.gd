@@ -26,8 +26,13 @@ const GROUPS := [
 ]
 
 var pieces: Array = []  # [x, y, Color, grupo]
+var keep_roots_attached: bool = false:
+	set(value):
+		keep_roots_attached = value
+		queue_redraw()
 var _t: float = 0.0
 var _flare: float = 0.0
+var _opening: float = 0.0
 
 
 ## Separa as penas da moldura (quadro 0 do hud.png, 45×145).
@@ -68,7 +73,15 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_flare = maxf(_flare - delta * FLARE_DECAY, 0.0)
+	_opening = move_toward(_opening, _flare, delta * 12.0)
 	queue_redraw()
+
+
+func _attached_offset(x: float, y: float, anchor: Vector2, sway: float) -> float:
+	var across := smoothstep(2.0, 9.0, absf(x - anchor.x))
+	var along := smoothstep(2.0, 8.0, absf(y - anchor.y))
+	var flare := _opening * minf(Vector2(x, y).distance_to(anchor) / 22.0, 1.0) * 1.4
+	return (sway - flare) * across * along
 
 
 func _draw() -> void:
@@ -81,9 +94,7 @@ func _draw() -> void:
 		var c: Color = p[2]
 		var dist: float = Vector2(x, y).distance_to(anchor)
 		var dy: float = absf(y - anchor.y)
-		var dx: int = int(round(SWAY_AMP * sin(_t * 2.2 - float(y) * 0.35 + ph) * clampf(dy / 10.0, 0.0, 1.0) * 1.3))
-		if _flare > 0.0:
-			dx -= int(round(_flare * clampf(dist / 22.0, 0.0, 1.0) * 1.4))
+		var sway := SWAY_AMP * sin(_t * 2.2 - float(y) * 0.35 + ph) * clampf(dy / 10.0, 0.0, 1.0) * 1.3
 		var band: float = fmod(_t + ph * 0.3, 2.6) * 16.0
 		if absf(dist - band) < 1.6:
 			if c.is_equal_approx(C_LIGHT):
@@ -94,4 +105,11 @@ func _draw() -> void:
 				c = C_MID
 		if _flare > 0.0 and not c.is_equal_approx(C_DARK):
 			c = c.lerp(LILAC, _flare * 0.6)
-		draw_rect(Rect2(x + dx, y, 1, 1), c)
+		if keep_roots_attached:
+			# Pixels vizinhos compartilham a mesma borda durante o balanço.
+			var left := float(x) + _attached_offset(float(x), float(y), anchor, sway)
+			var right := float(x + 1) + _attached_offset(float(x + 1), float(y), anchor, sway)
+			draw_rect(Rect2(left, y, right - left, 1), c)
+		else:
+			var dx: int = roundi(sway) - roundi(_flare * minf(dist / 22.0, 1.0) * 1.4)
+			draw_rect(Rect2(x + dx, y, 1, 1), c)

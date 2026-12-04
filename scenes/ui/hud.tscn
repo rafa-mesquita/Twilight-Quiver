@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" uid="uid://bcaos76ts3ecf" path="res://assets/Hud/skillsIcons/graviton.png" id="17_graviton_icon"]
 [ext_resource type="Texture2D" uid="uid://h64wuuuu6d6q" path="res://assets/Hud/skillsIcons/repulsor.png" id="18_repulsor_icon"]
 [ext_resource type="Texture2D" uid="uid://1x55lfiuetvx" path="res://assets/Hud/skillsIcons/arrow_rain_counter.png" id="19_rain_icon"]
+[ext_resource type="Texture2D" uid="uid://cggc6h55ac0ak" path="res://assets/Hud/petals.png" id="20_petal_icon"]
 
 [sub_resource type="AtlasTexture" id="AtlasTex_hud_frame"]
 atlas = ExtResource("2_hud_sheet")
@@ -96,6 +97,22 @@ theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 45
 text = "0:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RaidLabel" type="Label" parent="."]
+visible = false
+z_index = 1
+offset_left = 830.0
+offset_top = 61.0
+offset_right = 1090.0
+offset_bottom = 97.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.8, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.09, 0.15, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 36
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -1015,26 +1032,77 @@ text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="GoldDisplay" type="Control" parent="." unique_id=2014247811]
+[node name="EquippedItemsDisplay" type="HBoxContainer" parent="."]
 layout_mode = 3
-anchors_preset = 0
-offset_left = 150.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -14.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = 70.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="CurrencyRow" type="HBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -14.0
 offset_top = 80.0
-offset_right = 380.0
+offset_right = -14.0
 offset_bottom = 132.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
 
-[node name="CoinIcon" type="Sprite2D" parent="GoldDisplay" unique_id=2077715300]
+[node name="GoldDisplay" type="HBoxContainer" parent="CurrencyRow" unique_id=2014247811]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="CoinIcon" type="TextureRect" parent="CurrencyRow/GoldDisplay" unique_id=2077715300]
 texture_filter = 1
-position = Vector2(1474, 24)
-scale = Vector2(4, 4)
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
 texture = SubResource("AtlasTex_coin_hud")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="CountLabel" type="Label" parent="GoldDisplay" unique_id=1534236412]
-layout_mode = 0
-offset_left = 1502.0
-offset_right = 1682.0
-offset_bottom = 52.0
+[node name="CountLabel" type="Label" parent="CurrencyRow/GoldDisplay" unique_id=1534236412]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 39
+text = "0"
+vertical_alignment = 1
+
+[node name="PetalDisplay" type="HBoxContainer" parent="CurrencyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PetalIcon" type="TextureRect" parent="CurrencyRow/PetalDisplay"]
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("20_petal_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CountLabel" type="Label" parent="CurrencyRow/PetalDisplay"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.82, 1)
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 39
 text = "0"
@@ -1045,9 +1113,9 @@ layout_mode = 3
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -90.0
-offset_top = 100.0
-offset_right = -10.0
+offset_left = -94.0
+offset_top = 144.0
+offset_right = -14.0
 offset_bottom = 1000.0
 grow_horizontal = 0
 mouse_filter = 2
