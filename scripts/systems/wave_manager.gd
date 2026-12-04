@@ -334,7 +334,7 @@ func _update_last_enemies_indicator() -> void:
 		return
 	var enemies: Array = get_tree().get_nodes_in_group("enemy")
 	var count: int = enemies.size()
-	var show: bool = _all_enemies_spawned() and count > 0 and count <= _LAST_ENEMY_MARKER_THRESHOLD
+	var show: bool = wave_active and _all_enemies_spawned() and count > 0 and count <= _LAST_ENEMY_MARKER_THRESHOLD
 	if show:
 		hud.update_last_enemies_indicator(enemies)
 	else:
@@ -1035,6 +1035,7 @@ func _prepare_wave7_spawn_assignments() -> void:
 
 func _finish_wave() -> void:
 	wave_active = false
+	_update_last_enemies_indicator()
 	# Garante que a barra mostra 100% antes da tela de "Wave Limpa".
 	_emit_progress()
 	# Unlocks de skin amarrados à conclusão de wave:
@@ -1444,6 +1445,7 @@ func _open_shop() -> void:
 func _on_player_died() -> void:
 	stopped = true
 	wave_active = false
+	_update_last_enemies_indicator()
 	var _p_died := get_tree().get_first_node_in_group("player")
 	if _p_died != null and _p_died.has_method("set_run_timer_active"):
 		_p_died.set_run_timer_active(false)

@@ -1638,7 +1638,7 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 			title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			title_label.offset_left = base_offsets.x
 			title_label.offset_right = base_offsets.y
-			if not is_placeholder and (slot_id_str == "multi_arrow" or slot_id_str == "double_arrows"):
+			if not is_placeholder and UPGRADE_CATEGORIES.get(slot_id_str) == "SHOP_UPG_CAT_ARROW_VOLLEY":
 				# A arte de 38 px ocupa 304 px no card, então 2 pixels da arte são 16 no label.
 				title_label.offset_left += 16.0
 		title_label.text = slot.get("name", "—")

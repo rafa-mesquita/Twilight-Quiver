@@ -1500,7 +1500,6 @@ func _process(delta: float) -> void:
 	_update_boss_hp_bar()
 	_update_boss_edge_indicators()
 	_update_frostwisp_edge_indicator()
-	_update_stone_cube_edges()
 	_poll_skin_unlocks(delta)
 	_update_run_timer_label()
 	# Se o player passar atrás de algum elemento da HUD, deixa translúcido pra ver
@@ -2973,6 +2972,7 @@ func update_last_enemies_indicator(enemies: Array) -> void:
 		indicator.position = _edge_indicator_position(dir, view_size)
 		(indicator.get_child(0) as EdgeIndicator).ang = dir.angle()
 		indicator.visible = true
+	_update_stone_cube_edges(enemies)
 
 
 func _build_last_enemy_indicator_pool() -> void:
@@ -3093,15 +3093,19 @@ func _update_frostwisp_edge_indicator() -> void:
 	_frostwisp_edge.show()
 
 
-func _update_stone_cube_edges() -> void:
+func _update_stone_cube_edges(enemies: Array) -> void:
 	var viewport := get_viewport()
 	var count := 0
-	if viewport.get_camera_2d() != null:
+	if not enemies.is_empty() and viewport != null and viewport.get_camera_2d() != null:
 		var view := viewport.get_visible_rect()
 		var bounds := view.grow(-EDGE_INDICATOR_MARGIN)
 		var occupied: Array[Vector2] = []
-		for stone: Node2D in get_tree().get_nodes_in_group(EdgeIndicator.KIND_STONE_CUBE):
-			if stone.is_queued_for_deletion() or not stone.is_in_group("enemy"):
+		for enemy in enemies:
+			if not is_instance_valid(enemy) or not enemy is Node2D:
+				continue
+			var stone := enemy as Node2D
+			if stone.is_queued_for_deletion() or not stone.is_in_group(EdgeIndicator.KIND_STONE_CUBE) \
+					or not stone.is_in_group("enemy"):
 				continue
 			var stone_rect := _enemy_screen_rect(stone, true)
 			if view.intersects(stone_rect):

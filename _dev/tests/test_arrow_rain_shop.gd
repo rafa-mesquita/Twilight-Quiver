@@ -33,6 +33,7 @@ func _initialize() -> void:
 	check(load("res://assets/Hud/shop/upgrade/arrow_rain.png").get_size() == Vector2(152, 47), "carta 4×38×47")
 	check(wm.FREE_REWARD_CARD_PATHS.has("arrow_rain") and ResourceLoader.exists(wm.FREE_REWARD_CARD_PATHS["arrow_rain"]), "arte no boas-vindas")
 	check(wm.FREE_REWARD_CARD_PATHS["arrow_rain"] != wm.FREE_REWARD_CARD_PATHS["double_arrows"], "arte própria")
+	await _check_volley_card_titles()
 
 	# Player real: boas-vindas / amuleto filtram via _welcome_upgrade_pool e _player_blocks_upgrade
 	var world := Node2D.new()
@@ -69,3 +70,25 @@ func _initialize() -> void:
 	check(has_id.call(amulet_pool, "arrow_rain"), "(d) filtro do amuleto inclui arrow_rain p/ player novo")
 	print("RESULT failures=%d" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+func _check_volley_card_titles() -> void:
+	var rain: Image = load("res://assets/Hud/shop/upgrade/arrow_rain.png").get_image()
+	var multi: Image = load("res://assets/Hud/shop/upgrade/multi_arrow.png").get_image()
+	check(rain.get_pixel(6, 7) == multi.get_pixel(6, 7) and rain.get_pixel(6, 8) == multi.get_pixel(6, 8),
+		"Chuva de Flechas tem o mesmo preenchimento marrom da faixa no nível 1")
+	var shop: Node = load("res://scenes/ui/wave_shop.tscn").instantiate()
+	root.add_child(shop)
+	await process_frame
+	var card: Control = shop.upg_cards[0]
+	var title: Label = card.get_node("TitleLabel")
+	var base_offsets: Vector2 = title.get_meta("base_horizontal_offsets")
+	for id in ["multi_arrow", "double_arrows", "arrow_rain"]:
+		for level in range(1, 5):
+			shop._build_card(card, {"id": id, "name": shop._augment_title_for(id), "available": true}, level, "upgrade")
+			var art: AtlasTexture = card.get_node("Bg").texture
+			check(title.offset_left == base_offsets.x + 16.0 and art.region.position.x == (level - 1) * 38,
+				"%s L%d usa o recuo da categoria e o quadro do nível" % [id, level])
+	shop._build_card(card, {"id": "fire_arrow", "name": "SHOP_UPG_FIRE_ARROW", "available": true}, 1, "upgrade")
+	check(title.offset_left == base_offsets.x, "reutilizar o slot restaura o recuo das outras categorias")
+	shop.queue_free()
