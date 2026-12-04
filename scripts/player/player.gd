@@ -4095,6 +4095,10 @@ func _esquivando_ability_cd_total() -> float:
 	return ESQUIVANDO_ABILITY_CD_BY_LEVEL[mini(esquivando_level - 1, ESQUIVANDO_LEVEL_MAX - 1)] * _mobility_cd_mult()
 
 
+func get_esquivando_buff_remaining() -> float:
+	return _esquivando_ability_buff_remaining if not is_dead and esquivando_level >= ESQUIVANDO_ABILITY_MIN_LEVEL else 0.0
+
+
 # Buff combinado de move speed do Esquivando (stacks + skill do espaço).
 func _esquivando_move_buff() -> float:
 	if esquivando_level <= 0:
@@ -4228,6 +4232,10 @@ func _spawn_esquivando_trail_segment() -> void:
 
 
 # === Adrenalina ===
+
+func get_adrenalina_buff_remaining() -> float:
+	return _adrenalina_skill_remaining if not is_dead and adrenalina_level >= ADRENALINA_SKILL_MIN_LEVEL else 0.0
+
 
 # Buff passivo de move speed: +5% fixo + X% por cada 1 de HP atual abaixo de 100
 # (cresce ao perder vida). L4: +25% extra enquanto a skill do espaço está ativa.

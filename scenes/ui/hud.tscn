@@ -21,6 +21,17 @@
 [ext_resource type="Texture2D" uid="uid://1x55lfiuetvx" path="res://assets/Hud/skillsIcons/arrow_rain_counter.png" id="19_rain_icon"]
 [ext_resource type="Texture2D" uid="uid://cggc6h55ac0ak" path="res://assets/Hud/petals.png" id="20_petal_icon"]
 [ext_resource type="Script" path="res://scripts/ui/raid_badge.gd" id="21_raid_badge"]
+[ext_resource type="Texture2D" path="res://assets/obecjts map/hearts.png" id="22_heart"]
+
+[sub_resource type="AtlasTexture" id="AtlasTex_adrenalina_heart"]
+atlas = ExtResource("22_heart")
+region = Rect2(0, 0, 9, 9)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="EffectTimeBackground"]
+bg_color = Color(0.08, 0.065, 0.1, 0.93)
+border_width_bottom = 2
+border_color = Color(0.54, 0.48, 0.6, 1)
 
 [sub_resource type="AtlasTexture" id="AtlasTex_hud_frame"]
 atlas = ExtResource("2_hud_sheet")
@@ -654,6 +665,73 @@ theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 35
 text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EffectTime" type="Label" parent="EsquivandoSkillIcon"]
+visible = false
+offset_left = 4.0
+offset_top = -8.0
+offset_right = 72.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("EffectTimeBackground")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AdrenalinaEffectIcon" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 306.0
+offset_top = 216.0
+offset_right = 382.0
+offset_bottom = 292.0
+mouse_filter = 2
+
+[node name="Frame" type="ColorRect" parent="AdrenalinaEffectIcon"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.43, 0.18, 0.24, 1)
+
+[node name="Inner" type="ColorRect" parent="AdrenalinaEffectIcon"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+mouse_filter = 2
+color = Color(0.15, 0.075, 0.1, 1)
+
+[node name="Heart" type="TextureRect" parent="AdrenalinaEffectIcon"]
+texture_filter = 1
+offset_left = 16.0
+offset_top = 25.0
+offset_right = 60.0
+offset_bottom = 69.0
+mouse_filter = 2
+texture = SubResource("AtlasTex_adrenalina_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EffectTime" type="Label" parent="AdrenalinaEffectIcon"]
+visible = false
+offset_left = 4.0
+offset_top = -8.0
+offset_right = 72.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("EffectTimeBackground")
 horizontal_alignment = 1
 vertical_alignment = 1
 

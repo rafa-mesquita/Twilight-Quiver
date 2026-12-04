@@ -151,6 +151,9 @@ var _petal_deposit_label: Label = null
 @onready var tide_shield_cd_label: Label = $TideShieldIcon/CdLabel
 @onready var esquivando_skill_icon: Control = $EsquivandoSkillIcon
 @onready var esquivando_stack_label: Label = $EsquivandoSkillIcon/StackLabel
+@onready var _esquivando_effect_time: Label = $EsquivandoSkillIcon/EffectTime
+@onready var _adrenalina_effect_icon: Control = $AdrenalinaEffectIcon
+@onready var _adrenalina_effect_time: Label = $AdrenalinaEffectIcon/EffectTime
 @onready var perfurante_counter_icon: Control = $PerfuranteCounterIcon
 @onready var perfurante_count_label: Label = $PerfuranteCounterIcon/CountLabel
 @onready var perfurante_frame_ring: ColorRect = $PerfuranteCounterIcon/FrameRing
@@ -1047,7 +1050,7 @@ func _update_esquivando_icon_position(_player: Node = null) -> void:
 func _icon_row() -> Array:
 	return [
 		fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon, ice_skill_icon,
-		stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
+		stone_skill_icon, tide_shield_icon, esquivando_skill_icon, _adrenalina_effect_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
 		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
 	]
@@ -1153,6 +1156,22 @@ func _cd_real_secs(remaining: float) -> float:
 	if p != null and p.has_method("cooldown_scale"):
 		return remaining * float(p.cooldown_scale())
 	return remaining
+
+
+func _update_mobility_effect_timers(player: Node) -> void:
+	var esquivando_remaining: float = player.get_esquivando_buff_remaining() \
+		if player != null and player.has_method("get_esquivando_buff_remaining") else 0.0
+	var adrenalina_remaining: float = player.get_adrenalina_buff_remaining() \
+		if player != null and player.has_method("get_adrenalina_buff_remaining") else 0.0
+	_set_effect_time(_esquivando_effect_time, esquivando_remaining)
+	_set_effect_time(_adrenalina_effect_time, adrenalina_remaining)
+	_adrenalina_effect_icon.visible = _adrenalina_effect_time.visible
+
+
+func _set_effect_time(label: Label, remaining: float) -> void:
+	label.visible = remaining > 0.0
+	if label.visible:
+		label.text = "%.1fs" % (ceilf(remaining * 10.0) / 10.0)
 
 
 func _on_dash_cooldown_changed(remaining: float, total: float) -> void:
@@ -1479,7 +1498,7 @@ func _fadeable_icons() -> Array[Control]:
 	var out: Array[Control] = []
 	for c in [
 		dash_cd_bar, fire_skill_icon, chain_lightning_skill_icon, curse_skill_icon,
-		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon,
+		ice_skill_icon, stone_skill_icon, tide_shield_icon, esquivando_skill_icon, _adrenalina_effect_icon,
 		perfurante_counter_icon, ricochete_counter_icon,
 		graviton_counter_icon, repulsor_counter_icon, rain_counter_icon,
 		_currency_row, _equipped_items_display,
@@ -1506,6 +1525,7 @@ func _process(delta: float) -> void:
 	# através. NÃO gateia em hud_frame.visible — o quadro decorativo antigo fica
 	# escondido nesta HUD, mas as barras e a coluna de aprimoramentos continuam.
 	var player := get_tree().get_first_node_in_group("player") as Node2D
+	_update_mobility_effect_timers(player)
 	if player == null or not is_instance_valid(player):
 		return
 	# Posição do player no MESMO espaço de pixels dos Controls da HUD via canvas
