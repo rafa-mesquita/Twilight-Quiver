@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjcmydn0oam7q"
-path="res://.godot/imported/Urban.png-df1e88fe2c09a5525701b049bab4a39e.ctex"
+uid="uid://d1ory61ctgcsy"
+path="res://.godot/imported/noturno.png-82c596bcb33c77deabc6b03bf99320f4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/player/skin/Urban.png"
-dest_files=["res://.godot/imported/Urban.png-df1e88fe2c09a5525701b049bab4a39e.ctex"]
+source_file="res://assets/Hud/playerHud/hair/noturno.png"
+dest_files=["res://.godot/imported/noturno.png-82c596bcb33c77deabc6b03bf99320f4.ctex"]
 
 [params]
 

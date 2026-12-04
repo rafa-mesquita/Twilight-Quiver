@@ -727,10 +727,14 @@ var stats_enemies_killed: int = 0
 var stats_tide_vulnerable_kills: int = 0
 # Dark Balls eliminadas — acumulado entre runs pro unlock da skin Ghostly.
 var stats_dark_ball_kills: int = 0
+# Morcegos eliminados — acumulado entre runs pro unlock da skin Noturno.
+var stats_bat_kills: int = 0
 var stats_allies_made: int = 0
 # Macaquinhos (grupo "monkey") convertidos pelo disparo profano — desbloqueia
 # a skin Linked aos 200 totais acumulados entre runs.
 var stats_monkeys_cursed: int = 0
+# Morcegos (grupo "bat") convertidos em aliados — desbloqueia a skin Conde (5).
+var stats_bats_cursed: int = 0
 # Segundos de stun causados em inimigos nesta run (unlock da skin Earthy).
 var stats_stun_seconds: float = 0.0
 # Quantas skills ativáveis (Q elemental OU espaço: dash/esquivando) o player
@@ -6071,6 +6075,9 @@ func notify_enemy_killed(enemy: Node = null) -> void:
 	# Unlock Ghostly: Dark Balls eliminadas, por qualquer fonte de kill.
 	if enemy != null and enemy.is_in_group("dark_ball"):
 		stats_dark_ball_kills += 1
+	# Unlock Noturno: morcegos eliminados, por qualquer fonte de kill.
+	if enemy != null and enemy.is_in_group("bat"):
+		stats_bat_kills += 1
 
 
 func notify_boss_killed(boss_id: String) -> void:
@@ -6099,6 +6106,10 @@ func notify_ally_made() -> void:
 
 func notify_monkey_cursed() -> void:
 	stats_monkeys_cursed += 1
+
+
+func notify_bat_cursed() -> void:
+	stats_bats_cursed += 1
 
 
 # Segundos de stun que o player causou em inimigos nesta run (qualquer fonte:

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://_dev/ferramentas-skin/video_loja_tons.gd" id="1"]
+
+[node name="VideoLojaTons" type="Node"]
+script = ExtResource("1")

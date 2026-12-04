@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oticliejoydc"
-path="res://.godot/imported/urban.png-fcf3426aec32c4cfe7e4788a9043f0a6.ctex"
+uid="uid://c61nxjn7eo0cd"
+path="res://.godot/imported/conde.png-031a82d8e343849ca6f41eedfa8f65cd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Hud/playerHud/head/urban.png"
-dest_files=["res://.godot/imported/urban.png-fcf3426aec32c4cfe7e4788a9043f0a6.ctex"]
+source_file="res://assets/Hud/playerHud/cape/conde.png"
+dest_files=["res://.godot/imported/conde.png-031a82d8e343849ca6f41eedfa8f65cd.ctex"]
 
 [params]
 

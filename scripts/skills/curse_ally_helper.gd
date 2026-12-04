@@ -112,6 +112,9 @@ static func convert_to_ally(enemy: Node, apply_decay: bool = true, tint: bool = 
 	# skin Linked (200 acumulados entre runs).
 	if p != null and p.has_method("notify_monkey_cursed") and enemy.is_in_group("monkey"):
 		p.notify_monkey_cursed()
+	# Morcegos (grupo "bat") convertidos contam pro unlock da skin Conde.
+	if p != null and p.has_method("notify_bat_cursed") and enemy.is_in_group("bat"):
+		p.notify_bat_cursed()
 
 
 static func _spawn_summon_effect(enemy: Node) -> void:

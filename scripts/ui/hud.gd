@@ -2601,6 +2601,8 @@ func _collect_run_stats(wave_num: int) -> Dictionary:
 		"mobility_skill_uses": int(p.get("stats_mobility_skill_uses")) if p != null and "stats_mobility_skill_uses" in p else 0,
 		"tide_vulnerable_kills": int(p.get("stats_tide_vulnerable_kills")) if p != null and "stats_tide_vulnerable_kills" in p else 0,
 		"dark_ball_kills": int(p.get("stats_dark_ball_kills")) if p != null and "stats_dark_ball_kills" in p else 0,
+		"bat_kills": int(p.get("stats_bat_kills")) if p != null and "stats_bat_kills" in p else 0,
+		"bats_cursed": int(p.get("stats_bats_cursed")) if p != null and "stats_bats_cursed" in p else 0,
 		"dmg_dealt": dmg_dealt,
 		"dmg_taken": dmg_taken,
 		"dmg_taken_by_source": dmg_by_src,

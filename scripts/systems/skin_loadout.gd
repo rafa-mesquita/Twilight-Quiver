@@ -80,6 +80,10 @@ const KIT_PART_OVERRIDE: Dictionary = {
 	# Bluey e Ghostly dividem o MESMO cabelo branco (peça "Bluey_Ghostly").
 	"Bluey":     {&"hair": "Bluey_Ghostly"},
 	"Ghostly":   {&"hair": "Bluey_Ghostly"},
+	# Urban e Noturno dividem o MESMO corpo/rosto (peça "Urban_Noturno"), mesmo
+	# motivo do Hawk_Destiny: um card só na aba Corpo.
+	"Urban":     {&"body": "Urban_Noturno"},
+	"Noturno":   {&"body": "Urban_Noturno"},
 }
 
 # Peças PARTILHADAS entre kits (resolvidas via KIT_PART_OVERRIDE), NÃO kits
@@ -99,7 +103,7 @@ const PART_VARIANT_OF: Dictionary = {
 #  - arco/aljava "Hawk" e "Skeleton" viraram a peça partilhada "Hawk_Skeleton".
 #  - "Terracota" foi renomeada pra "Earthy" (todas as peças do kit).
 const PART_NAME_MIGRATIONS: Dictionary = {
-	&"body":   {"Linked": "Linked_Pink", "Terracota": "Earthy", "Hawk": "Hawk_Destiny", "Destiny": "Hawk_Destiny", "Warrior": "Green_Eyes"},
+	&"body":   {"Linked": "Linked_Pink", "Terracota": "Earthy", "Hawk": "Hawk_Destiny", "Destiny": "Hawk_Destiny", "Warrior": "Green_Eyes", "Urban": "Urban_Noturno"},
 	&"legs":   {"Terracota": "Earthy"},
 	&"shirt":  {"Terracota": "Earthy"},
 	&"cape":   {"Terracota": "Earthy", "Warrior": "Sputnik_Warrior"},
@@ -124,6 +128,8 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 #   no_arrow_round  — passar de um round sem disparo manual de flecha (flag)
 #   tide_vulnerable_kills — matar X inimigos vulneráveis pela Fúria da Maré (debuff ativo)
 #   dark_ball_kills — eliminar X Dark Balls (acumulado entre runs)
+#   bat_kills       — eliminar X morcegos (acumulado entre runs)
+#   bats_cursed     — transformar X morcegos em aliados NUMA MESMA run (stat = recorde/máximo)
 #   gold_hoard      — ter X de ouro em mãos AO MESMO TEMPO numa run (stat = recorde/máximo)
 #   shop_petals    — NÃO desbloqueável por gameplay: comprada na loja por pétalas
 #                     (loja ainda não existe; fica como easter egg locked por enquanto)
@@ -258,6 +264,25 @@ const SKIN_QUESTS: Dictionary = {
 		"label": "PLAYER_QUEST_PIRATA",
 		"hidden": false,
 	},
+	"Noturno": {
+		# Eliminar 50 morcegos (saem do poço), por qualquer fonte de kill. Contado em
+		# player.notify_enemy_killed(enemy) (grupo "bat") → run stat "bat_kills" →
+		# record_run acumula em STAT_BAT_KILLS.
+		"type": "bat_kills",
+		"value": 50,
+		"label": "PLAYER_QUEST_NOTURNO",
+		"hidden": false,
+	},
+	"Conde": {
+		# Transformar 5 morcegos em aliados (Maldição) numa única run — NÃO acumula
+		# entre runs (decisão do Rafa). Contado em CurseAllyHelper.convert_to_ally →
+		# player.notify_bat_cursed → run stat "bats_cursed" → record_run guarda o
+		# MAIOR em STAT_BATS_CURSED (não soma).
+		"type": "bats_cursed",
+		"value": 5,
+		"label": "PLAYER_QUEST_CONDE",
+		"hidden": false,
+	},
 	"World_Cup": {
 		# Skin de loja (comprada por pétalas). A loja ainda não existe, então fica
 		# bloqueada como easter egg — o tipo shop_petals nunca satisfaz por gameplay.
@@ -333,6 +358,11 @@ const STAT_NO_ARROW_ROUND: StringName = &"no_arrow_round_done"
 const STAT_TIDE_KILLS: StringName = &"tide_vulnerable_kills_total"
 # Total de Dark Balls eliminadas. Acumula entre runs — unlock da skin Ghostly.
 const STAT_DARK_BALL_KILLS: StringName = &"dark_ball_kills_total"
+# Total de morcegos eliminados. Acumula entre runs — unlock da skin Noturno.
+const STAT_BAT_KILLS: StringName = &"bat_kills_total"
+# Recorde de morcegos transformados em aliados numa mesma run (MÁXIMO entre runs,
+# não soma) — unlock da skin Conde.
+const STAT_BATS_CURSED: StringName = &"max_bats_cursed_run"
 # Recorde de ouro em mãos ao mesmo tempo (MÁXIMO entre runs, não soma) — unlock Pirata.
 const STAT_GOLD_HOARD: StringName = &"max_gold_held"
 # Vida total curada POR ALIADO (capivara/arbusto). Acumula entre runs — unlock
@@ -644,6 +674,10 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 			return get_stat(STAT_TIDE_KILLS) >= int(raw_value)
 		"dark_ball_kills":
 			return get_stat(STAT_DARK_BALL_KILLS) >= int(raw_value)
+		"bat_kills":
+			return get_stat(STAT_BAT_KILLS) >= int(raw_value)
+		"bats_cursed":
+			return get_stat(STAT_BATS_CURSED) >= int(raw_value)
 		"gold_hoard":
 			return get_stat(STAT_GOLD_HOARD) >= int(raw_value)
 		"shop_petals":
@@ -697,6 +731,10 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 			return get_stat(STAT_TIDE_KILLS) + int(rs.get("tide_vulnerable_kills", 0)) >= int(raw_value)
 		"dark_ball_kills":
 			return get_stat(STAT_DARK_BALL_KILLS) + int(rs.get("dark_ball_kills", 0)) >= int(raw_value)
+		"bat_kills":
+			return get_stat(STAT_BAT_KILLS) + int(rs.get("bat_kills", 0)) >= int(raw_value)
+		"bats_cursed":
+			return maxi(get_stat(STAT_BATS_CURSED), int(rs.get("bats_cursed", 0))) >= int(raw_value)
 		"gold_hoard":
 			return maxi(get_stat(STAT_GOLD_HOARD), int(rs.get("max_gold_held", 0))) >= int(raw_value)
 		# runs_completed / no_damage_run: precisam fechar a run → não disparam toast.
@@ -756,6 +794,8 @@ static func quest_progress_suffix(quest: Dictionary) -> String:
 		"active_skills_used": STAT_ACTIVE_SKILLS,
 		"tide_vulnerable_kills": STAT_TIDE_KILLS,
 		"dark_ball_kills": STAT_DARK_BALL_KILLS,
+		"bat_kills": STAT_BAT_KILLS,
+		"bats_cursed": STAT_BATS_CURSED,
 		"gold_hoard": STAT_GOLD_HOARD,
 	}
 	var qtype: String = String(quest.get("type", ""))
@@ -890,6 +930,8 @@ static func record_run(run_stats: Dictionary) -> Array:
 	var run_mobility_uses: int = int(run_stats.get("mobility_skill_uses", 0))
 	var run_tide_kills: int = int(run_stats.get("tide_vulnerable_kills", 0))
 	var run_dark_ball_kills: int = int(run_stats.get("dark_ball_kills", 0))
+	var run_bat_kills: int = int(run_stats.get("bat_kills", 0))
+	var run_bats_cursed: int = int(run_stats.get("bats_cursed", 0))
 
 	if run_wave > get_stat(STAT_MAX_WAVE):
 		set_stat(STAT_MAX_WAVE, run_wave)
@@ -909,6 +951,11 @@ static func record_run(run_stats: Dictionary) -> Array:
 		set_stat(STAT_TIDE_KILLS, get_stat(STAT_TIDE_KILLS) + run_tide_kills)
 	if run_dark_ball_kills > 0:
 		set_stat(STAT_DARK_BALL_KILLS, get_stat(STAT_DARK_BALL_KILLS) + run_dark_ball_kills)
+	if run_bat_kills > 0:
+		set_stat(STAT_BAT_KILLS, get_stat(STAT_BAT_KILLS) + run_bat_kills)
+	# Recorde (máximo, não soma) de morcegos convertidos numa run (unlock Conde).
+	if run_bats_cursed > get_stat(STAT_BATS_CURSED):
+		set_stat(STAT_BATS_CURSED, run_bats_cursed)
 	# Recorde (máximo, não soma) de ouro em mãos ao mesmo tempo (unlock Pirata).
 	var run_max_gold_held: int = int(run_stats.get("max_gold_held", 0))
 	if run_max_gold_held > get_stat(STAT_GOLD_HOARD):
