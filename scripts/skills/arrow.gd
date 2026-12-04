@@ -147,8 +147,20 @@ var tide_per_stack: float = 0.15  # +dano recebido por stack (escala com o níve
 # Dano leve do splash do debuff (stampado pelo player = base 2 × stat Dano) nos
 # inimigos do raio, exceto o alvo direto (que já levou o hit cheio).
 var tide_splash_damage: float = 0.0
-const TIDE_PROJ_SHEET: Texture2D = preload("res://assets/effects/water/water.png")
-const TIDE_IMPACT_SHEET: Texture2D = preload("res://assets/effects/water/water_impact.png")
+# Jato d'água (8 quadros 26x9, virado pra +x, cabeça em x=21). Desenho gerado por
+# _dev/ferramentas-agua/desenhar_tiro_agua.gd na paleta da poça (poça chao.png).
+const TIDE_PROJ_SHEET: Texture2D = preload("res://assets/effects/water/tiro_agua_jato.png")
+const TIDE_PROJ_FRAME := Vector2i(26, 9)
+const TIDE_PROJ_FRAMES: int = 8
+const TIDE_PROJ_FPS: float = 18.0
+const TIDE_PROJ_HEAD := Vector2(21.0, 4.5)
+const TIDE_PROJ_ALPHA: float = 0.75  # água meio transparente (Rafa: mais suave)
+# Paleta da poça (a mesma do jato) pro rastro e gotículas.
+const TIDE_COL_BODY := Color("80ccf2")
+const TIDE_COL_LIGHT := Color("a0dcfb")
+const TIDE_COL_SHINE := Color("e8f5fc")
+# Splash do impacto: mesma anim de water_impact.png, recolorida na paleta da poça.
+const TIDE_IMPACT_SHEET: Texture2D = preload("res://assets/effects/water/water_impact_poca.png")
 const TIDE_AREA_SHEET: Texture2D = preload("res://assets/effects/water/area_debuff.png")
 const TIDE_HIT_SOUND: AudioStream = preload("res://assets/effects/water/water impact.mp3")
 const TIDE_SHOOT_SOUND: AudioStream = preload("res://assets/effects/water/sound atack water.mp3")
@@ -570,40 +582,89 @@ func _apply_stone_visuals() -> void:
 
 
 func _apply_tide_visuals() -> void:
-	# Bolha de água: esconde a flecha normal e mostra o sprite de água (2 frames).
-	# Estoura no impacto (não crava — ver _on_hit). Sons normais de flecha zerados;
-	# a bolha usa os próprios sons de água.
+	# Jato d'água: esconde a flecha normal e mostra o jato (8 quadros: corpo
+	# ondulando, faixas correndo pra trás, espuma na cabeça) + gotículas soltando
+	# atrás. Tudo na paleta da poça. Estoura no impacto (não crava — ver _on_hit).
+	# Sons normais de flecha zerados; o jato usa os próprios sons de água.
+	# Chuva de Flechas: o desenho cai do céu igual (cabeça pra baixo, gotículas
+	# ficam pra cima no rastro da queda).
 	impact_sound = null
 	object_impact_sound = null
 	var normal_sprite := get_node_or_null("Sprite2D") as Sprite2D
 	if normal_sprite != null:
 		normal_sprite.visible = false
 	var water := AnimatedSprite2D.new()
-	water.sprite_frames = _build_sheet_frames(TIDE_PROJ_SHEET, 15, 7, 2, 12.0, true)
+	water.name = "TideSprite"
+	water.sprite_frames = _build_sheet_frames(TIDE_PROJ_SHEET, TIDE_PROJ_FRAME.x, TIDE_PROJ_FRAME.y,
+		TIDE_PROJ_FRAMES, TIDE_PROJ_FPS, true)
 	water.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	water.z_index = 1
-	water.modulate.a = 0.8  # 80% — dá impressão de água levemente transparente
+	water.modulate.a = TIDE_PROJ_ALPHA
+	# Cabeça do jato na origem do projétil (colisão); o corpo fica pra trás.
+	water.offset = Vector2(TIDE_PROJ_FRAME) * 0.5 - TIDE_PROJ_HEAD
 	add_child(water)
 	water.play(&"default")
+	# Quadro inicial aleatório: Multi Arrow não sai com os jatos todos sincronizados.
+	water.frame = randi() % TIDE_PROJ_FRAMES
+	_tide_sprite = water
+	_sync_tide_flip()
+	water.add_child(_make_tide_droplets())
 	# Disparo soa como água (a flecha já toca o ShootSound no _ready — só troca o stream).
 	if shoot_sound != null:
 		shoot_sound.stream = TIDE_SHOOT_SOUND
-	# Rastro tipo o da pedra, mas azul claro (água).
+	# Rastro fino e comprido na cor da poça (o jato "puxa" um fio d'água).
 	if trail != null:
 		var grad := Gradient.new()
 		grad.offsets = PackedFloat32Array([0.0, 1.0])
 		grad.colors = PackedColorArray([
-			Color(0.55, 0.85, 1.0, 0.0),  # cauda: transparente
-			Color(0.6, 0.9, 1.0, 0.38),   # cabeça: azul claro, mais transparente
+			Color(TIDE_COL_LIGHT, 0.0),  # cauda: transparente
+			Color(TIDE_COL_BODY, 0.35),  # cabeça: bem leve (a cauda do jato já some)
 		])
 		trail.gradient = grad
 		trail.default_color = Color.WHITE
-		trail.width = 4.0
+		trail.width = 3.0
 		var wc := Curve.new()
-		wc.add_point(Vector2(0.0, 0.12))  # cauda fina
+		wc.add_point(Vector2(0.0, 0.15))  # cauda fina
 		wc.add_point(Vector2(1.0, 1.0))   # cabeça cheia
 		trail.width_curve = wc
-		trail_max_points = 7
+		trail_max_points = 13
+
+
+var _tide_sprite: AnimatedSprite2D = null
+
+
+# Jato indo pra esquerda: espelha em y pro brilho/espuma continuarem em cima
+# (senão a rotação de ~180° deixa o jato de cabeça pra baixo). Chamado no _ready e
+# a cada frame de voo (ricochete/espectral mudam a direção).
+func _sync_tide_flip() -> void:
+	if _tide_sprite != null:
+		_tide_sprite.flip_v = cos(rotation) < 0.0
+
+
+# Gotículas soltando atrás do jato: pixels na paleta da poça que saem pra trás,
+# caem um pouco (gravidade pra baixo na tela) e somem. Coordenadas globais, então
+# ficam no caminho em vez de seguir o jato.
+func _make_tide_droplets() -> CPUParticles2D:
+	var pt := CPUParticles2D.new()
+	pt.name = "TideDroplets"
+	pt.local_coords = false
+	pt.amount = 14
+	pt.lifetime = 0.3
+	pt.position = Vector2(-2.0, 0.0)
+	pt.direction = Vector2.LEFT
+	pt.spread = 35.0
+	pt.initial_velocity_min = 10.0
+	pt.initial_velocity_max = 45.0
+	pt.gravity = Vector2(0.0, 90.0)
+	pt.scale_amount_min = 1.0
+	pt.scale_amount_max = 1.6
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	ramp.colors = PackedColorArray([
+		Color(TIDE_COL_SHINE, TIDE_PROJ_ALPHA), Color(TIDE_COL_LIGHT, TIDE_PROJ_ALPHA),
+		Color(TIDE_COL_BODY, 0.0)])
+	pt.color_ramp = ramp
+	return pt
 
 
 func _apply_chain_visuals() -> void:
@@ -885,6 +946,7 @@ func _physics_process(delta: float) -> void:
 	# Chuva: o nó não anda (só o desenho cai, via tween em _start_rain_fall).
 	if is_rain or is_stuck:
 		return
+	_sync_tide_flip()
 	if is_spectral:
 		_update_spectral(delta)
 		return

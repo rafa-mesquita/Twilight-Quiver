@@ -37,6 +37,7 @@ const SOURCE_LABELS: Dictionary = {
 	"curse_skill": "DMG_PANEL_CURSE_SKILL",
 	"ice_arrow": "DMG_PANEL_ICE_DOT",
 	"ice_shatter": "DMG_PANEL_ICE_SHATTER",
+	"stone_arrow": "DMG_PANEL_STONE_BLAST",
 	"fenda": "DMG_PANEL_FENDA",
 	"chain_lightning": "DMG_PANEL_CHAIN",
 	"chain_auto_bolt": "DMG_PANEL_CHAIN_AUTO",
