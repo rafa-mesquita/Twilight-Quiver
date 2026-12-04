@@ -68,6 +68,7 @@ var _item_unlock_icon: TextureRect = null
 # Tracking pra exibir indicador quando torre sofre ataque off-screen
 const TOWER_ALERT_HOLD: float = 1.5
 const EDGE_INDICATOR_MARGIN: float = EdgeIndicator.REACH + 8.0
+const EDGE_INDICATOR_SPACING: float = 22.0 * EdgeIndicator.Z
 var _tower_alert_target: Node2D = null
 var _tower_alert_timer: float = 0.0
 
@@ -77,8 +78,9 @@ var _tower_alert_timer: float = 0.0
 const LAST_ENEMY_INDICATOR_COUNT: int = 2
 var _last_enemy_indicators: Array[Control] = []
 const BOSS_INDICATOR_KINDS: Array[String] = [EdgeIndicator.KIND_GORILLA, EdgeIndicator.KIND_DUSKROSE]
-const BOSS_INDICATOR_SPACING: float = 22.0 * EdgeIndicator.Z
 var _boss_edge_indicators: Dictionary[String, EdgeIndicator] = {}
+const FrostwispField = preload("res://scripts/skills/frostwisp_field.gd")
+var _frostwisp_edge: EdgeIndicator
 
 # Spritesheet do HUD: 9 frames de 45x145, mapeados pra cortes de progresso da wave.
 const HUD_FRAME_WIDTH: int = 45
@@ -323,6 +325,12 @@ func _ready() -> void:
 		icon.visibility_changed.connect(_queue_icon_layout)
 	_install_tower_edge()
 	_install_boss_edges()
+	_frostwisp_edge = EdgeIndicator.new()
+	_frostwisp_edge.name = "FrostwispEdge"
+	_frostwisp_edge.kind = EdgeIndicator.KIND_FROSTWISP
+	_frostwisp_edge.hide()
+	add_child(_frostwisp_edge)
+	move_child(_frostwisp_edge, mini(intro_overlay.get_index(), death_overlay.get_index()))
 	_layout_skill_icons()
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
@@ -1456,6 +1464,7 @@ func _process(delta: float) -> void:
 	_update_tower_alert(delta)
 	_update_boss_hp_bar()
 	_update_boss_edge_indicators()
+	_update_frostwisp_edge_indicator()
 	_poll_skin_unlocks(delta)
 	_update_run_timer_label()
 	# Se o player passar atrás de algum elemento da HUD, deixa translúcido pra ver
@@ -2979,7 +2988,7 @@ func _update_boss_edge_indicators() -> void:
 		var dir: Vector2 = (target - view.get_center()).normalized()
 		edge.position = _edge_indicator_position(dir, view.size)
 		edge.ang = dir.angle()
-		if previous != null and edge.position.distance_to(previous.position) < BOSS_INDICATOR_SPACING:
+		if previous != null and edge.position.distance_to(previous.position) < EDGE_INDICATOR_SPACING:
 			var bounds: Rect2 = view.grow(-EDGE_INDICATOR_MARGIN)
 			edge.position = _separate_boss_edges(edge.position, previous.position, bounds)
 			edge.ang = (target - edge.position).angle()
@@ -3002,12 +3011,50 @@ func _separate_boss_edges(position_on_edge: Vector2, other: Vector2, bounds: Rec
 	# Desloca ao longo da borda, com espaço pros dois medalhões mesmo nos cantos.
 	var on_side := is_equal_approx(position_on_edge.x, bounds.position.x) or is_equal_approx(position_on_edge.x, bounds.end.x)
 	var axis := Vector2.AXIS_Y if on_side else Vector2.AXIS_X
-	var spacing: float = BOSS_INDICATOR_SPACING if position_on_edge[axis] >= other[axis] else -BOSS_INDICATOR_SPACING
+	var spacing: float = EDGE_INDICATOR_SPACING if position_on_edge[axis] >= other[axis] else -EDGE_INDICATOR_SPACING
 	var preferred: float = other[axis] + spacing
 	if preferred < bounds.position[axis] or preferred > bounds.end[axis]:
 		preferred = other[axis] - spacing
 	position_on_edge[axis] = clampf(preferred, bounds.position[axis], bounds.end[axis])
 	return position_on_edge
+
+
+func _update_frostwisp_edge_indicator() -> void:
+	var viewport := get_viewport()
+	var field := get_tree().get_first_node_in_group("frostwisp_field") as FrostwispField
+	if field == null or field.is_queued_for_deletion() or viewport.get_camera_2d() == null:
+		_frostwisp_edge.hide()
+		return
+	var view: Rect2 = viewport.get_visible_rect()
+	var radius := Vector2.ONE * field.radius
+	var screen_rect := field.get_global_transform_with_canvas() * Rect2(-radius, radius * 2.0)
+	if view.intersects(screen_rect):
+		_frostwisp_edge.hide()
+		return
+	var target: Vector2 = screen_rect.get_center()
+	var direction: Vector2 = (target - view.get_center()).normalized()
+	var edge_position := _edge_indicator_position(direction, view.size)
+	_frostwisp_edge.position = _frostwisp_edge_position(edge_position, view.grow(-EDGE_INDICATOR_MARGIN))
+	_frostwisp_edge.ang = (target - _frostwisp_edge.position).angle()
+	_frostwisp_edge.show()
+
+
+func _frostwisp_edge_position(preferred: Vector2, bounds: Rect2) -> Vector2:
+	var indicators: Array[Control] = [tower_alert]
+	indicators.append_array(_last_enemy_indicators)
+	indicators.append_array(_boss_edge_indicators.values())
+	var occupied: Array[Vector2] = []
+	for indicator in indicators:
+		if indicator.visible:
+			occupied.append(indicator.position)
+	var on_side := is_equal_approx(preferred.x, bounds.position.x) or is_equal_approx(preferred.x, bounds.end.x)
+	var along_edge := Vector2.DOWN if on_side else Vector2.RIGHT
+	for step in occupied.size() + 1:
+		for side: float in [-1.0, 1.0]:
+			var candidate := (preferred + along_edge * EDGE_INDICATOR_SPACING * step * side).clamp(bounds.position, bounds.end)
+			if not occupied.any(func(other: Vector2) -> bool: return other.distance_to(candidate) < EDGE_INDICATOR_SPACING):
+				return candidate
+	return preferred
 
 
 func _on_restart_pressed() -> void:

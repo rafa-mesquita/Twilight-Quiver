@@ -117,6 +117,48 @@ func _initialize() -> void:
 	duskrose.queue_free()
 	await _frames(2)
 	check(gorilla_edge.visible and not duskrose_edge.visible, "boss removido limpa seu indicador sem afetar o outro")
+	gorilla.queue_free()
+	await _frames(2)
+	await _check_frostwisp_edge(world, hud, cam)
 
 	print("RESULT failures=%d" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+func _check_frostwisp_edge(world: Node2D, hud: Node, camera: Camera2D) -> void:
+	var player := Node2D.new()
+	player.add_to_group("player")
+	world.add_child(player)
+	var wisp: Node2D = load("res://scenes/allies/frostwisp.tscn").instantiate()
+	wisp.attack_speed = 0.0
+	wisp.attack_duration = 0.8
+	world.add_child(wisp)
+	var edge := hud.get_node_or_null("FrostwispEdge") as EdgeIndicator
+	check(edge != null and not edge.visible, "Frostwisp fora do cast não tem indicador visível")
+
+	var view: Vector2 = root.get_visible_rect().size
+	var cast_target := Node2D.new()
+	cast_target.add_to_group("enemy")
+	cast_target.position = Vector2(view.x * 2.0, 0.0)
+	world.add_child(cast_target)
+	wisp._start_attack()
+	await _frames(2)
+	check(edge != null and edge.visible and edge.kind == "frostwisp", "campo ativo fora da tela mostra o medalhão da Frostwisp")
+	check(edge != null and absf(edge.ang) < 0.05, "seta aponta para o campo à direita, mesmo com a ave na tela")
+
+	hud.notify_tower_attacked(cast_target)
+	await _frames(2)
+	var tower_edge: Control = hud.tower_alert
+	check(edge != null and edge.visible and tower_edge.visible and edge.position.distance_to(tower_edge.position) >= 87.0,
+		"campo e alerta de estrutura na mesma direção têm espaço para os dois medalhões")
+
+	camera.position.x = cast_target.position.x - view.x * 0.5 - 20.0
+	camera.force_update_scroll()
+	await _frames(2)
+	check(edge != null and not edge.visible, "indicador some assim que parte do campo entra na tela")
+	camera.position.x = 0.0
+	camera.force_update_scroll()
+	await _frames(2)
+	check(edge != null and edge.visible, "indicador volta se o campo sair da tela antes de acabar")
+	await create_timer(1.0).timeout
+	check(edge != null and not edge.visible, "indicador some quando o campo expira")

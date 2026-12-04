@@ -12,6 +12,7 @@ const KIND_TOWER := "tower"
 const KIND_ENEMY := "enemy"
 const KIND_GORILLA := "mage_monkey"
 const KIND_DUSKROSE := "duskrose"
+const KIND_FROSTWISP := "frostwisp"
 
 const C_LIGHT := Color("a5a4ca")
 const C_MID := Color("3c3b5c")
@@ -21,9 +22,10 @@ const PALETTES := {
 	KIND_ENEMY: [Color("e8453c"), Color("ff9a78"), Color("9a2130")],
 	KIND_GORILLA: [BossHpArt.P_MAIN, BossHpArt.P_LIGHT, BossHpArt.P_DARK],
 	KIND_DUSKROSE: [BossHpArt.R_MAIN, BossHpArt.R_LIGHT, BossHpArt.R_DARK],
+	KIND_FROSTWISP: [Color("83d5fa"), Color("cef3ff"), Color("438cb8")],
 }
-# Luz, sombra e brilhos da barra de HP, com acentos do capuz e das folhas.
-const BOSS_ICON_PALETTES := {
+# Os retratos e a Frostwisp usam mais tons que os ícones de torre e inimigo.
+const ICON_PALETTES := {
 	KIND_GORILLA: {
 		"d": BossHpArt.P_DEEP, "s": BossHpArt.P_DARK, "x": BossHpArt.P_MAIN,
 		"+": BossHpArt.P_LIGHT, "*": BossHpArt.P_CHIP,
@@ -33,6 +35,10 @@ const BOSS_ICON_PALETTES := {
 		"d": BossHpArt.R_DEEP, "s": BossHpArt.R_DARK, "x": BossHpArt.R_MAIN,
 		"+": BossHpArt.R_LIGHT, "*": BossHpArt.R_CHIP,
 		"a": Color("83a46e"), "b": Color("4c6b55"),
+	},
+	KIND_FROSTWISP: {
+		"s": Color("359dca"), "x": Color("8bd8fa"), "+": Color("cef3ff"),
+		"a": Color("f1b743"),
 	},
 }
 const ICONS := {
@@ -79,6 +85,17 @@ const ICONS := {
 		"...aaabbb....",
 		".....a.......",
 		".....b.......",
+	],
+	KIND_FROSTWISP: [
+		".....+.+...",
+		".....+x+...",
+		"s....xxx+..",
+		".ss..xxxxx.",
+		"..ssxxxxxx.",
+		"..ssxxxxxa.",
+		"...sxxxxs..",
+		"....sssss..",
+		".....sa....",
 	],
 }
 const CHEVRON := [Vector2(5, 0), Vector2(-3, -6), Vector2(0, 0), Vector2(-3, 6)]
@@ -127,8 +144,8 @@ func _hex() -> void:
 
 func _icon(col: Color, flash: bool) -> void:
 	var rows: Array = ICONS.get(kind, ICONS[KIND_TOWER])
-	var palette: Dictionary = BOSS_ICON_PALETTES.get(kind, {"x": col})
-	var flash_amount: float = 0.24 if flash and BOSS_ICON_PALETTES.has(kind) else 0.0
+	var palette: Dictionary = ICON_PALETTES.get(kind, {"x": col})
+	var flash_amount: float = 0.24 if flash and ICON_PALETTES.has(kind) else 0.0
 	var h: int = rows.size()
 	var w: int = String(rows[0]).length()
 	for y in h:
