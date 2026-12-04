@@ -1629,6 +1629,17 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 	var text_color: Color = _resolve_text_color(category, slot_id_str, is_placeholder)
 	var title_label: Label = card.get_node_or_null("TitleLabel") as Label
 	if title_label != null:
+		if category == "upgrade":
+			# Guarda o layout da cena antes de ajustar o título de um slot reutilizado.
+			if not title_label.has_meta("base_horizontal_offsets"):
+				title_label.set_meta("base_horizontal_offsets", Vector2(title_label.offset_left, title_label.offset_right))
+			var base_offsets: Vector2 = title_label.get_meta("base_horizontal_offsets")
+			title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			title_label.offset_left = base_offsets.x
+			title_label.offset_right = base_offsets.y
+			if not is_placeholder and (slot_id_str == "multi_arrow" or slot_id_str == "double_arrows"):
+				# A arte de 38 px ocupa 304 px no card, então 2 pixels da arte são 16 no label.
+				title_label.offset_left += 16.0
 		title_label.text = slot.get("name", "—")
 		if category == "estrutura" and bool(slot.get("upgrade", false)):
 			title_label.text = _estrutura_upgrade_title(title_label, String(slot.get("name", "")), int(slot.get("level", 1)))

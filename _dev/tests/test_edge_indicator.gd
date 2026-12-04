@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Indicador de borda (estrutura atacada / últimos inimigos) em pixel art:
+# Indicador de borda (estrutura atacada, últimos inimigos e bosses) em pixel art:
 # medalhão EdgeIndicator que NÃO gira (só a setinha aponta via `ang`), sem o
 # texto antigo, e longe o bastante da borda pra seta caber na tela.
 
@@ -33,7 +33,6 @@ func _initialize() -> void:
 	world.add_child(fwm)
 	var cam := Camera2D.new()
 	world.add_child(cam)
-	cam.make_current()
 	var hud: Node = load("res://scenes/ui/hud.tscn").instantiate()
 	world.add_child(hud)
 	await _frames(2)
@@ -80,6 +79,44 @@ func _initialize() -> void:
 	check(e_edge != null and absf(e_edge.ang - (3.0 * PI / 4.0)) < 0.35, "seta aponta pra baixo-esquerda (ang=%.2f)" % (e_edge.ang if e_edge else -1.0))
 	hud.update_last_enemies_indicator([])
 	check(not ind.visible, "lista vazia: esconde")
+
+	# Bosses reais, com posição controlada e sem início de combate.
+	var gorilla: Node2D = load("res://scenes/enemies/mage_monkey.tscn").instantiate()
+	var duskrose: Node2D = load("res://scenes/enemies/duskrose.tscn").instantiate()
+	for boss in [gorilla, duskrose]:
+		boss.skip_entrance_animation = true
+		boss.process_mode = Node.PROCESS_MODE_DISABLED
+		world.add_child(boss)
+	await _frames(2)
+	var center: Vector2 = cam.get_screen_center_position()
+	gorilla.global_position = center + Vector2(view.x * 2.0, 32.0)
+	duskrose.global_position = center + Vector2(0.0, -view.y * 2.0)
+	var gorilla_edge: EdgeIndicator = hud.get_node("BossEdge_mage_monkey")
+	var duskrose_edge: EdgeIndicator = hud.get_node("BossEdge_duskrose")
+	await _frames(2)
+	check(gorilla_edge.visible and duskrose_edge.visible, "dois bosses fora da tela aparecem sem condição de fim de wave")
+	check(gorilla_edge.kind == EdgeIndicator.KIND_GORILLA and duskrose_edge.kind == EdgeIndicator.KIND_DUSKROSE, "cada boss tem seu próprio medalhão")
+	check(absf(gorilla_edge.ang) < 0.05 and absf(duskrose_edge.ang + PI / 2.0) < 0.05, "as duas setas apontam pros respectivos bosses")
+	hud.update_last_enemies_indicator([gorilla, enemy])
+	check(not ind.visible and hud._last_enemy_indicators[1].visible, "boss sem caveira duplicada; inimigo comum continua com a dele")
+	hud.update_last_enemies_indicator([])
+
+	# Mesmo ponto na tela na raid dupla, incluindo a margem da seta.
+	duskrose.global_position = gorilla.global_position + Vector2(0.0, -12.0)
+	await _frames(2)
+	check(gorilla_edge.visible and duskrose_edge.visible and gorilla_edge.position.distance_to(duskrose_edge.position) >= 88.0, "bosses na mesma direção têm espaço para os dois medalhões")
+	check(duskrose_edge.position.x + EdgeIndicator.REACH <= view.x, "seta do segundo boss cabe na borda")
+
+	# Os pés do gorila passaram da borda inferior, mas o corpo ainda aparece.
+	gorilla.global_position = center + Vector2(0.0, view.y * 0.5 + 5.0)
+	await _frames(2)
+	check(not gorilla_edge.visible and duskrose_edge.visible, "boss parcialmente visível esconde só seu próprio indicador")
+	gorilla.global_position += Vector2(0.0, 100.0)
+	await _frames(2)
+	check(gorilla_edge.visible, "indicador volta quando o corpo inteiro sai da tela")
+	duskrose.queue_free()
+	await _frames(2)
+	check(gorilla_edge.visible and not duskrose_edge.visible, "boss removido limpa seu indicador sem afetar o outro")
 
 	print("RESULT failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

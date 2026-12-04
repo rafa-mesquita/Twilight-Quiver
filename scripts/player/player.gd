@@ -1320,37 +1320,35 @@ func _build_volley() -> Array:
 
 
 # Flechas Duplas — alternativo do Multi Arrow. Clusters apertados (±0.5 a ±2°)
-# com contagem aleatória por roll. Counter de 3 ataques só conta a partir do NV2.
-# Spec atual (post-buff 0.5.7):
-#   NV1: 50% chance de 2 flechas. Secundária a 70% dano.
-#   NV2: 60% chance de 2 flechas. Ambas dano total.
-#   NV3: 75% chance de 2 + 45% chance de 3 → maior prevalece. 3-flechas dá +15%
+# com sorteios independentes e a maior quantidade prevalecendo.
+#   NV1: 40% chance de 2 flechas. Secundária a 70% dano.
+#   NV2: 55% chance de 2 flechas. Ambas dano total.
+#   NV3: 75% chance de 2 + 40% chance de 3. 3-flechas dá +15%
 #        dano em TODAS (recompensa burst).
-#   NV4: 90% chance de 2 + 60% chance de 3 + 5% chance de 5 → maior prevalece.
+#   NV4: 90% chance de 2 + 50% chance de 3 + 5% chance de 5.
 #        3-flechas = +15%, 5-flechas = +30% em TODAS.
 func _build_double_arrows_volley(primary: Vector2) -> Array:
 	var shots: Array = []
 	var lvl: int = double_arrows_level
 	var count: int = 1
 	# Diamante: chances de proc ×1.3, teto 1.0
-	# L1: 50→65% | L2: 60→78% | L3: 75+45→90+58.5%(60) | L4: 90+60+5→95+75+12%
 	var d: bool = is_diamond("double_arrows")
 	match lvl:
 		1:
-			if randf() < (0.65 if d else 0.50):
+			if randf() < (0.52 if d else 0.40):
 				count = 2
 		2:
-			if randf() < (0.78 if d else 0.60):
+			if randf() < (0.715 if d else 0.55):
 				count = 2
 		3:
 			if randf() < (minf(0.75 * 1.3, 1.0) if d else 0.75):
 				count = maxi(count, 2)
-			if randf() < (minf(0.45 * 1.3, 1.0) if d else 0.45):
+			if randf() < (minf(0.40 * 1.3, 1.0) if d else 0.40):
 				count = maxi(count, 3)
 		4:
 			if randf() < (minf(0.90 * 1.3, 1.0) if d else 0.90):
 				count = maxi(count, 2)
-			if randf() < (minf(0.60 * 1.3, 1.0) if d else 0.60):
+			if randf() < (minf(0.50 * 1.3, 1.0) if d else 0.50):
 				count = maxi(count, 3)
 			if randf() < (minf(0.05 * 1.3, 1.0) if d else 0.05):
 				count = maxi(count, 5)

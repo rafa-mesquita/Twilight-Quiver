@@ -3,21 +3,37 @@ extends Control
 
 # Indicador de borda de tela em pixel art (opção "B — medalhão", escolhida pelo
 # Rafa em 2026-12-03; prévia em _dev/ferramentas-ui/previa_indicador.gd):
-# hexágono da HUD com um ícone (torre = estrutura sendo atacada, caveira =
-# último inimigo) e uma setinha que gira em volta apontando pro alvo.
+# hexágono da HUD com um ícone do alvo e uma setinha que gira em volta.
 # O nó NÃO gira: o ângulo vai em `ang` e a seta é rasterizada em 1× (escala Z),
 # então continua pixelada em qualquer direção.
 
 const Z: float = 4.0
 const KIND_TOWER := "tower"
 const KIND_ENEMY := "enemy"
+const KIND_GORILLA := "mage_monkey"
+const KIND_DUSKROSE := "duskrose"
 
 const C_LIGHT := Color("a5a4ca")
 const C_MID := Color("3c3b5c")
 const C_DARK := Color("171b35")
 const PALETTES := {
-	"tower": [Color("e8453c"), Color("ff9a78"), Color("9a2130")],
-	"enemy": [Color("ffb43c"), Color("ffe39a"), Color("b8641e")],
+	KIND_TOWER: [Color("ffb43c"), Color("ffe39a"), Color("b8641e")],
+	KIND_ENEMY: [Color("e8453c"), Color("ff9a78"), Color("9a2130")],
+	KIND_GORILLA: [BossHpArt.P_MAIN, BossHpArt.P_LIGHT, BossHpArt.P_DARK],
+	KIND_DUSKROSE: [BossHpArt.R_MAIN, BossHpArt.R_LIGHT, BossHpArt.R_DARK],
+}
+# Luz, sombra e brilhos da barra de HP, com acentos do capuz e das folhas.
+const BOSS_ICON_PALETTES := {
+	KIND_GORILLA: {
+		"d": BossHpArt.P_DEEP, "s": BossHpArt.P_DARK, "x": BossHpArt.P_MAIN,
+		"+": BossHpArt.P_LIGHT, "*": BossHpArt.P_CHIP,
+		"a": Color("dbab59"), "b": Color("966741"),
+	},
+	KIND_DUSKROSE: {
+		"d": BossHpArt.R_DEEP, "s": BossHpArt.R_DARK, "x": BossHpArt.R_MAIN,
+		"+": BossHpArt.R_LIGHT, "*": BossHpArt.R_CHIP,
+		"a": Color("83a46e"), "b": Color("4c6b55"),
+	},
 }
 const ICONS := {
 	"tower": [
@@ -35,6 +51,34 @@ const ICONS := {
 		"x.x.x",
 		"xxxxx",
 		".x.x.",
+	],
+	KIND_GORILLA: [
+		"....sxxss....",
+		"...s++xssd...",
+		"..s++xxxssd..",
+		".ss+xaaxssdd.",
+		".sxaaabbaasd.",
+		"ssxad*dd*bssd",
+		"dsxddsdsddssd",
+		".dsx++xxxxdd.",
+		"..dsx+ssxdd..",
+		"...dsxxxdd...",
+		"....ddddd....",
+	],
+	KIND_DUSKROSE: [
+		"....ss.ss....",
+		"..ss++s+xsd..",
+		".s+xxx++xxsd.",
+		".s+xss*xxsdd.",
+		".sxxsx++xsdd.",
+		"..sxxssxsdd..",
+		"...s++xxdd...",
+		"....sxdd.....",
+		"..b..a...b...",
+		"..ab.aa.bb...",
+		"...aaabbb....",
+		".....a.......",
+		".....b.......",
 	],
 }
 const CHEVRON := [Vector2(5, 0), Vector2(-3, -6), Vector2(0, 0), Vector2(-3, 6)]
@@ -81,14 +125,18 @@ func _hex() -> void:
 			_px(dx, dy, c)
 
 
-func _icon(col: Color) -> void:
+func _icon(col: Color, flash: bool) -> void:
 	var rows: Array = ICONS.get(kind, ICONS[KIND_TOWER])
+	var palette: Dictionary = BOSS_ICON_PALETTES.get(kind, {"x": col})
+	var flash_amount: float = 0.24 if flash and BOSS_ICON_PALETTES.has(kind) else 0.0
 	var h: int = rows.size()
 	var w: int = String(rows[0]).length()
 	for y in h:
 		for x in w:
-			if String(rows[y])[x] == "x":
-				_px(x - w / 2, y - h / 2, col)
+			var shade: String = String(rows[y])[x]
+			if shade != ".":
+				var ink: Color = palette[shade]
+				_px(x - w / 2, y - h / 2, ink.lightened(flash_amount))
 
 
 ## Pixels da seta (coords locais, sem o balanço) — recalculado só quando o ângulo muda.
@@ -114,7 +162,7 @@ func _draw() -> void:
 	if flash:
 		cols = [cols[1], Color.WHITE, cols[0]]
 	_hex()
-	_icon(cols[0])
+	_icon(cols[0], flash)
 	var bob: Vector2 = Vector2.from_angle(ang) * roundf((sin(_t * 7.0) * 0.5 + 0.5) * 2.0)
 	var shift := Vector2i(int(bob.x), int(bob.y))
 	var px: Dictionary = _chevron_pixels()

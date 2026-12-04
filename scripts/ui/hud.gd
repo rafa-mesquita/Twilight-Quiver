@@ -67,16 +67,18 @@ var _item_unlock_icon: TextureRect = null
 
 # Tracking pra exibir indicador quando torre sofre ataque off-screen
 const TOWER_ALERT_HOLD: float = 1.5
-const TOWER_ALERT_EDGE_MARGIN: float = EdgeIndicator.REACH + 8.0  # seta do medalhão encosta na borda
+const EDGE_INDICATOR_MARGIN: float = EdgeIndicator.REACH + 8.0
 var _tower_alert_target: Node2D = null
 var _tower_alert_timer: float = 0.0
 
 # Indicadores dos últimos inimigos vivos da wave (lazy-criados).
-# Setas amarelas na borda da tela apontando pra cada inimigo off-screen — mesmo
+# Setas vermelhas na borda da tela apontando pra cada inimigo off-screen — mesmo
 # padrão visual do TowerAlertIndicator. Pool fixo de 2 (threshold do wave_manager).
 const LAST_ENEMY_INDICATOR_COUNT: int = 2
-const LAST_ENEMY_EDGE_MARGIN: float = EdgeIndicator.REACH + 8.0
 var _last_enemy_indicators: Array[Control] = []
+const BOSS_INDICATOR_KINDS: Array[String] = [EdgeIndicator.KIND_GORILLA, EdgeIndicator.KIND_DUSKROSE]
+const BOSS_INDICATOR_SPACING: float = 22.0 * EdgeIndicator.Z
+var _boss_edge_indicators: Dictionary[String, EdgeIndicator] = {}
 
 # Spritesheet do HUD: 9 frames de 45x145, mapeados pra cortes de progresso da wave.
 const HUD_FRAME_WIDTH: int = 45
@@ -320,6 +322,7 @@ func _ready() -> void:
 	for icon: Control in _icon_row():
 		icon.visibility_changed.connect(_queue_icon_layout)
 	_install_tower_edge()
+	_install_boss_edges()
 	_layout_skill_icons()
 	# Marca todos os Controls gameplay como MOUSE_FILTER_IGNORE pra cliques sobre
 	# eles (ex: barra de HP) não bloquearem o tiro do player. Buttons da tela de
@@ -1452,6 +1455,7 @@ func _tint_icon(icon: Control, color: Color) -> void:
 func _process(delta: float) -> void:
 	_update_tower_alert(delta)
 	_update_boss_hp_bar()
+	_update_boss_edge_indicators()
 	_poll_skin_unlocks(delta)
 	_update_run_timer_label()
 	# Se o player passar atrás de algum elemento da HUD, deixa translúcido pra ver
@@ -2879,17 +2883,8 @@ func _update_tower_alert(delta: float) -> void:
 	if on_screen:
 		tower_alert.visible = false
 		return
-	# Calcula posição na borda apontando pra torre.
-	var center: Vector2 = view_size * 0.5
-	var dir: Vector2 = (tower_screen - center).normalized()
-	# Clamp pra borda da tela respeitando margem.
-	var max_x: float = view_size.x * 0.5 - TOWER_ALERT_EDGE_MARGIN
-	var max_y: float = view_size.y * 0.5 - TOWER_ALERT_EDGE_MARGIN
-	var t_to_x: float = max_x / max(absf(dir.x), 0.0001)
-	var t_to_y: float = max_y / max(absf(dir.y), 0.0001)
-	var t: float = minf(t_to_x, t_to_y)
-	var pos: Vector2 = center + dir * t
-	tower_alert.position = pos
+	var dir: Vector2 = (tower_screen - view_size * 0.5).normalized()
+	tower_alert.position = _edge_indicator_position(dir, view_size)
 	tower_alert.rotation = 0.0
 	_tower_edge.ang = dir.angle()  # medalhão não gira; só a setinha
 	tower_alert.visible = true
@@ -2914,26 +2909,23 @@ func update_last_enemies_indicator(enemies: Array) -> void:
 		if enemy == null or not is_instance_valid(enemy) or not (enemy is Node2D) or camera == null:
 			indicator.visible = false
 			continue
+		if enemy.is_in_group(EdgeIndicator.KIND_GORILLA) or enemy.is_in_group(EdgeIndicator.KIND_DUSKROSE):
+			indicator.visible = false
+			continue
 		var enemy_screen: Vector2 = canvas_xform * (enemy as Node2D).global_position
 		var on_screen: bool = enemy_screen.x >= 0 and enemy_screen.x <= view_size.x \
 			and enemy_screen.y >= 0 and enemy_screen.y <= view_size.y
 		if on_screen:
 			indicator.visible = false
 			continue
-		var center: Vector2 = view_size * 0.5
-		var dir: Vector2 = (enemy_screen - center).normalized()
-		var max_x: float = view_size.x * 0.5 - LAST_ENEMY_EDGE_MARGIN
-		var max_y: float = view_size.y * 0.5 - LAST_ENEMY_EDGE_MARGIN
-		var t_to_x: float = max_x / max(absf(dir.x), 0.0001)
-		var t_to_y: float = max_y / max(absf(dir.y), 0.0001)
-		var t: float = minf(t_to_x, t_to_y)
-		indicator.position = center + dir * t
+		var dir: Vector2 = (enemy_screen - view_size * 0.5).normalized()
+		indicator.position = _edge_indicator_position(dir, view_size)
 		(indicator.get_child(0) as EdgeIndicator).ang = dir.angle()
 		indicator.visible = true
 
 
 func _build_last_enemy_indicator_pool() -> void:
-	# Cria N controles, cada um com um medalhão (EdgeIndicator, caveira âmbar).
+	# Cria N controles, cada um com um medalhão (EdgeIndicator, caveira vermelha).
 	# Anexa direto ao HUD root.
 	for i in LAST_ENEMY_INDICATOR_COUNT:
 		var holder := Control.new()
@@ -2945,7 +2937,77 @@ func _build_last_enemy_indicator_pool() -> void:
 		edge.kind = EdgeIndicator.KIND_ENEMY
 		holder.add_child(edge)
 		add_child(holder)
+		move_child(holder, _boss_edge_indicators[EdgeIndicator.KIND_GORILLA].get_index())
 		_last_enemy_indicators.append(holder)
+
+
+func _edge_indicator_position(direction: Vector2, view_size: Vector2) -> Vector2:
+	var center: Vector2 = view_size * 0.5
+	var extent: Vector2 = (center - Vector2.ONE * EDGE_INDICATOR_MARGIN).max(Vector2.ZERO)
+	var t_to_x: float = extent.x / maxf(absf(direction.x), 0.0001)
+	var t_to_y: float = extent.y / maxf(absf(direction.y), 0.0001)
+	return center + direction * minf(t_to_x, t_to_y)
+
+
+func _install_boss_edges() -> void:
+	for kind in BOSS_INDICATOR_KINDS:
+		var edge := EdgeIndicator.new()
+		edge.name = "BossEdge_" + kind
+		edge.kind = kind
+		edge.hide()
+		add_child(edge)
+		move_child(edge, mini(intro_overlay.get_index(), death_overlay.get_index()))
+		_boss_edge_indicators[kind] = edge
+
+
+func _update_boss_edge_indicators() -> void:
+	var viewport := get_viewport()
+	var view: Rect2 = viewport.get_visible_rect()
+	var camera := viewport.get_camera_2d()
+	var previous: EdgeIndicator = null
+	for kind in BOSS_INDICATOR_KINDS:
+		var edge: EdgeIndicator = _boss_edge_indicators[kind]
+		var boss := get_tree().get_first_node_in_group(kind) as Node2D
+		if boss == null or boss.is_queued_for_deletion() or camera == null:
+			edge.hide()
+			continue
+		var boss_rect: Rect2 = _boss_screen_rect(boss)
+		if view.intersects(boss_rect):
+			edge.hide()
+			continue
+		var target: Vector2 = boss_rect.get_center()
+		var dir: Vector2 = (target - view.get_center()).normalized()
+		edge.position = _edge_indicator_position(dir, view.size)
+		edge.ang = dir.angle()
+		if previous != null and edge.position.distance_to(previous.position) < BOSS_INDICATOR_SPACING:
+			var bounds: Rect2 = view.grow(-EDGE_INDICATOR_MARGIN)
+			edge.position = _separate_boss_edges(edge.position, previous.position, bounds)
+			edge.ang = (target - edge.position).angle()
+		edge.show()
+		previous = edge
+
+
+func _boss_screen_rect(boss: Node2D) -> Rect2:
+	var sprite := boss.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(sprite.animation):
+		var frame: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+		if frame != null:
+			var size_px: Vector2 = frame.get_size()
+			var corner: Vector2 = sprite.offset - size_px * 0.5 if sprite.centered else sprite.offset
+			return sprite.get_global_transform_with_canvas() * Rect2(corner, size_px)
+	return Rect2(boss.get_global_transform_with_canvas().origin, Vector2.ONE)
+
+
+func _separate_boss_edges(position_on_edge: Vector2, other: Vector2, bounds: Rect2) -> Vector2:
+	# Desloca ao longo da borda, com espaço pros dois medalhões mesmo nos cantos.
+	var on_side := is_equal_approx(position_on_edge.x, bounds.position.x) or is_equal_approx(position_on_edge.x, bounds.end.x)
+	var axis := Vector2.AXIS_Y if on_side else Vector2.AXIS_X
+	var spacing: float = BOSS_INDICATOR_SPACING if position_on_edge[axis] >= other[axis] else -BOSS_INDICATOR_SPACING
+	var preferred: float = other[axis] + spacing
+	if preferred < bounds.position[axis] or preferred > bounds.end[axis]:
+		preferred = other[axis] - spacing
+	position_on_edge[axis] = clampf(preferred, bounds.position[axis], bounds.end[axis])
+	return position_on_edge
 
 
 func _on_restart_pressed() -> void:
