@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://n5hkw3naas0b"
+path="res://.godot/imported/barricada impacto.wav-f9b8cf85d7bf45a24a79765addcadda3.sample"
+
+[deps]
+
+source_file="res://audios/effects/barricada impacto.wav"
+dest_files=["res://.godot/imported/barricada impacto.wav-f9b8cf85d7bf45a24a79765addcadda3.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

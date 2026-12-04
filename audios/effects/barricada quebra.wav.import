@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bsdayuyqdo3t5"
+path="res://.godot/imported/barricada quebra.wav-be6848aa5717356f3d8365c193e12173.sample"
+
+[deps]
+
+source_file="res://audios/effects/barricada quebra.wav"
+dest_files=["res://.godot/imported/barricada quebra.wav-be6848aa5717356f3d8365c193e12173.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

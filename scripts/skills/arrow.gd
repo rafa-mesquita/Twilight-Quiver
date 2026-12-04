@@ -1215,7 +1215,6 @@ func _on_hit(body: Node) -> void:
 		if _src_is_player and not is_spectral and not suppress_spectral and _was_alive_arrow and (not is_instance_valid(target) \
 				or (("hp" in target) and float(target.hp) <= 0.0)):
 			var _p_sp := get_tree().get_first_node_in_group("player")
-			# _spectral_try_consume_kill: true só a cada 2 kills (nerf 2026-06-08).
 			if _p_sp != null and _p_sp.has_method("_spectral_try_consume_kill") and _p_sp._spectral_try_consume_kill():
 				var _dpos: Vector2 = global_position
 				if is_instance_valid(target):

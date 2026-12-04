@@ -18,14 +18,14 @@ signal tower_destroyed(tower: Node2D)
 # Sons opcionais (null = mudo): ao levar dano e ao virar escombro.
 @export var hit_sound: AudioStream
 @export var hit_sound_volume_db: float = -18.0
+@export_range(0, 1000, 1) var hit_sound_interval_msec: int = 250
+@export var hit_sound_bus: StringName = &"SFX"
+@export var hit_sound_on_destroy: bool = false
 @export var destroy_sound: AudioStream
 @export var destroy_sound_volume_db: float = -10.0
 
 const BODY_CENTER_OFFSET: Vector2 = Vector2(0, -38)
 const SPRITE_SCALE: Vector2 = Vector2(1.15, 1.15)
-# Intervalo mínimo entre sons de dano da MESMA estrutura (a barricada apanha de
-# vários inimigos ao mesmo tempo — sem isso vira metralhadora de som).
-const HIT_SOUND_THROTTLE_MS: int = 250
 
 # Contrato da cena: toda estrutura precisa de um filho AnimatedSprite2D com as
 # animações `idle` e `broken` (HpBar é opcional).
@@ -154,9 +154,9 @@ func take_damage(amount: float) -> void:
 	_spawn_damage_effect()
 	_spawn_damage_number(amount)
 	var now: int = Time.get_ticks_msec()
-	if hp > 0.0 and now - _last_hit_sound_msec >= HIT_SOUND_THROTTLE_MS:
+	if (hp > 0.0 or hit_sound_on_destroy) and now - _last_hit_sound_msec >= hit_sound_interval_msec:
 		_last_hit_sound_msec = now
-		_play_sound(hit_sound, hit_sound_volume_db)
+		_play_sound(hit_sound, hit_sound_volume_db, 0.08, null, hit_sound_bus)
 	tower_attacked.emit(self)
 	if hp <= 0.0:
 		_destroy()
@@ -365,18 +365,24 @@ func _spawn_damage_number(amount: float) -> void:
 	get_tree().current_scene.add_child(num)
 
 
-# Toca um som espacializado na posição da estrutura (bus SFX) e se libera ao
-# terminar. stream null = nada (estrutura sem esse som).
-func _play_sound(stream: AudioStream, volume_db: float, pitch_jitter: float = 0.08) -> void:
+# Se houver alvo, o som acompanha o nó e sai junto com ele.
+func _play_sound(stream: AudioStream, volume_db: float, pitch_jitter: float = 0.08, target: Node2D = null, bus: StringName = &"SFX") -> void:
 	if stream == null or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer2D.new()
-	p.bus = &"SFX"
+	p.bus = bus
+	if bus != &"SFX":
+		# O modo Sample dos exports Web não passa pelos efeitos do canal.
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	p.stream = stream
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter)
-	_get_world().add_child(p)
-	p.global_position = global_position + BODY_CENTER_OFFSET
+	if target != null:
+		p.process_mode = Node.PROCESS_MODE_PAUSABLE
+		target.add_child(p)
+	else:
+		_get_world().add_child(p)
+		p.global_position = global_position + BODY_CENTER_OFFSET
 	p.finished.connect(p.queue_free)
 	p.play()
 

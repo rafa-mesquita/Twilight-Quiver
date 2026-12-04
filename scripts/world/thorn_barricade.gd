@@ -10,12 +10,11 @@ extends Structure
 @export var taunt_radius: float = 160.0
 @export var thorn_dps: float = 8.0
 @export var thorn_margin: float = 20.0
-# Som dos espinhos ferindo (no máx. 1x por THORN_SOUND_INTERVAL, não a cada tick).
+# Estalo curto no inimigo que leva dano dos espinhos.
 @export var thorn_sound: AudioStream
 @export var thorn_sound_volume_db: float = -16.0
 
 const THORN_TICK: float = 0.5
-const THORN_SOUND_INTERVAL: float = 1.0
 const SOURCE_ID: String = "thorn_barricade"
 const THORN_SLOW_FACTOR: float = 0.75
 const THORN_SLOW_DURATION: float = 1.0
@@ -24,7 +23,6 @@ const THORN_SLOW_DURATION: float = 1.0
 const BODY_RECT := Rect2(-26, -14, 52, 14)
 
 var _tick: float = 0.0
-var _thorn_sound_cd: float = 0.0
 # Nível 3: os espinhos também deixam o inimigo lento.
 var thorn_slow: bool = false
 
@@ -64,23 +62,26 @@ func _set_body_blocking(on: bool) -> void:
 
 
 func _structure_process(delta: float) -> void:
-	_thorn_sound_cd = maxf(_thorn_sound_cd - delta, 0.0)
 	_tick += delta
 	while _tick >= THORN_TICK:
 		_tick -= THORN_TICK
 		var zone: Rect2 = BODY_RECT.grow(thorn_margin)
-		var hurt_any := false
+		var contacts: Array[Node2D] = []
 		for e in get_tree().get_nodes_in_group("enemy"):
+			if _is_valid_enemy(e) and zone.has_point((e as Node2D).global_position - global_position):
+				contacts.append(e)
+		# Todos os contatos têm som. Baixa o volume individual quando vários
+		# acertam no mesmo tick para a horda não encobrir os outros efeitos.
+		var volume_db: float = thorn_sound_volume_db - linear_to_db(sqrt(float(maxi(contacts.size(), 1))))
+		for e in contacts:
 			if not _is_valid_enemy(e):
 				continue
-			if zone.has_point((e as Node2D).global_position - global_position):
-				_deal_damage(e, thorn_dps * THORN_TICK, SOURCE_ID)
-				if thorn_slow:
-					_apply_slow(e)
-				hurt_any = true
-		if hurt_any and _thorn_sound_cd <= 0.0:
-			_play_sound(thorn_sound, thorn_sound_volume_db)
-			_thorn_sound_cd = THORN_SOUND_INTERVAL
+			var hp_before: float = float(e.hp) if "hp" in e else INF
+			_deal_damage(e, thorn_dps * THORN_TICK, SOURCE_ID)
+			if thorn_slow:
+				_apply_slow(e)
+			if _is_valid_enemy(e) and (not ("hp" in e) or float(e.hp) < hp_before):
+				_play_sound(thorn_sound, volume_db, 0.10, e)
 
 
 func _apply_slow(t: Node) -> void:

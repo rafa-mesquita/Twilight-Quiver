@@ -109,8 +109,7 @@ const STUN_VISUAL_SCRIPT: GDScript = preload("res://scripts/effects/stun_visual.
 var damage_upgrades: int = 0
 var perfuracao_level: int = 0  # capa em 4 (níveis 1-4)
 var spectral_arrow_level: int = 0  # Flecha Espectral (tipo-de-flecha), capa em 4
-# Nerf 2026-06-08: o burst espectral inicial nasce a cada N kills de flecha do
-# player (antes era a cada kill). Contador acumula entre flechas/instâncias.
+const SPECTRAL_FIRST_KILL_CHANCE: float = 0.30
 const SPECTRAL_KILLS_PER_BURST: int = 2
 var _spectral_kill_counter: int = 0
 var attack_speed_level: int = 0
@@ -1635,14 +1634,13 @@ func _has_spectral() -> bool:
 	return spectral_arrow_level > 0
 
 
-# Nerf 2026-06-08: conta um kill de flecha do player e só devolve true (libera o
-# burst espectral inicial) a cada SPECTRAL_KILLS_PER_BURST kills. Sem upgrade →
-# false sem contar. O encadeamento da espectral on-kill NÃO passa por aqui.
+# Conta os abates válidos das flechas do player. O primeiro abate de cada ciclo
+# tem chance de ativar, e o segundo é garantido. Cada ativação zera o contador.
 func _spectral_try_consume_kill() -> bool:
 	if spectral_arrow_level <= 0:
 		return false
 	_spectral_kill_counter += 1
-	if _spectral_kill_counter >= SPECTRAL_KILLS_PER_BURST:
+	if _spectral_kill_counter >= SPECTRAL_KILLS_PER_BURST or randf() < SPECTRAL_FIRST_KILL_CHANCE:
 		_spectral_kill_counter = 0
 		return true
 	return false

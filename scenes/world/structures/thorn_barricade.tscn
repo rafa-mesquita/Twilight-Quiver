@@ -7,9 +7,9 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/damage_effect.tscn" id="6_dmg"]
 [ext_resource type="PackedScene" path="res://scenes/effects/damage_number.tscn" id="7_dmgnum"]
 [ext_resource type="PackedScene" path="res://scenes/effects/kill_effect.tscn" id="8_kill"]
-[ext_resource type="AudioStream" path="res://audios/effects/player arrow/ES_Weapons, Arrow, Impact, Wood Hit, Woosh, Rattle - Epidemic Sound.mp3" id="10_hit_sfx"]
-[ext_resource type="AudioStream" path="res://audios/effects/bush/bush death.mp3" id="11_break_sfx"]
-[ext_resource type="AudioStream" path="res://audios/effects/bush/bush sound.mp3" id="12_thorn_sfx"]
+[ext_resource type="AudioStream" path="res://audios/effects/barricada impacto.wav" id="10_hit_sfx"]
+[ext_resource type="AudioStream" path="res://audios/effects/barricada quebra.wav" id="11_break_sfx"]
+[ext_resource type="AudioStream" path="res://audios/effects/barricada espinhos.wav" id="12_thorn_sfx"]
 
 [sub_resource type="AtlasTexture" id="A_0"]
 atlas = ExtResource("2_tex")
@@ -23,6 +23,54 @@ region = Rect2(64, 0, 64, 75)
 atlas = ExtResource("2_tex")
 region = Rect2(128, 0, 64, 75)
 
+[sub_resource type="AtlasTexture" id="A_3"]
+atlas = ExtResource("2_tex")
+region = Rect2(192, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_4"]
+atlas = ExtResource("2_tex")
+region = Rect2(256, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_5"]
+atlas = ExtResource("2_tex")
+region = Rect2(320, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_6"]
+atlas = ExtResource("2_tex")
+region = Rect2(384, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_7"]
+atlas = ExtResource("2_tex")
+region = Rect2(448, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_8"]
+atlas = ExtResource("2_tex")
+region = Rect2(512, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_9"]
+atlas = ExtResource("2_tex")
+region = Rect2(576, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_10"]
+atlas = ExtResource("2_tex")
+region = Rect2(640, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_11"]
+atlas = ExtResource("2_tex")
+region = Rect2(704, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_12"]
+atlas = ExtResource("2_tex")
+region = Rect2(768, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_13"]
+atlas = ExtResource("2_tex")
+region = Rect2(832, 0, 64, 75)
+
+[sub_resource type="AtlasTexture" id="A_14"]
+atlas = ExtResource("2_tex")
+region = Rect2(896, 0, 64, 75)
+
 [sub_resource type="SpriteFrames" id="SF"]
 animations = [{
 "frames": [{
@@ -34,10 +82,46 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("A_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_9")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_12")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_13")
+}, {
+"duration": 1.0,
+"texture": SubResource("A_14")
 }],
 "loop": true,
 "name": &"idle",
-"speed": 4.0
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -58,6 +142,10 @@ damage_effect_scene = ExtResource("6_dmg")
 damage_number_scene = ExtResource("7_dmgnum")
 kill_effect_scene = ExtResource("8_kill")
 hit_sound = ExtResource("10_hit_sfx")
+hit_sound_volume_db = -17.0
+hit_sound_interval_msec = 0
+hit_sound_bus = &"BarricadeHits"
+hit_sound_on_destroy = true
 destroy_sound = ExtResource("11_break_sfx")
 thorn_sound = ExtResource("12_thorn_sfx")
 
