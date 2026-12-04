@@ -42,10 +42,10 @@ func _initialize() -> void:
 	check(is_equal_approx(lamp.energy, 1.4), "reset 14: poste aceso (1.4)")
 	dc.on_wave_started(14, true)
 	dc._process(DayCycle.TRANSITION_TIME + 0.1)
-	check(dc._cm.color.is_equal_approx(Color.WHITE) and not sh.visible, "arena: tom branco e sombra escondida")
+	check(dc._cm.color.is_equal_approx(k14["tint"]) and sh.visible, "arena: mantém o crepúsculo e a sombra (ver test_day_cycle_arena)")
 	dc.on_wave_started(15, false)
 	dc._process(DayCycle.TRANSITION_TIME + 0.1)
-	check(sh.visible and dc._cm.color.is_equal_approx(k14["tint"]), "wave seguinte: crepusculo volta e sombra aparece")
+	check(sh.visible and dc._cm.color.is_equal_approx(k14["tint"]), "wave seguinte: crepusculo segue e sombra visível")
 	dc.reset_to_wave(1)
 	check(dc._cm.color.is_equal_approx(k1["tint"]), "reset 1 (run nova): volta ao fim de tarde")
 	# Meio da transição: entre os dois estados.

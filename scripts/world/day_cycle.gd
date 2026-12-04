@@ -5,8 +5,9 @@ extends Node
 # 2026-12-02-crepusculo-e-sombras-design.md). Criado pelo wave_manager. Dono do
 # CanvasModulate (tom do mundo), das sombras projetadas dos props/estruturas e da
 # energia das luzes dos postes. A cada wave nova vai suavemente (TRANSITION_TIME)
-# do estado atual ao da wave; nas arenas da Duskrose volta ao neutro (sem tom,
-# sem sombra) e retoma o crepúsculo na wave seguinte.
+# do estado atual ao da wave. Nas arenas da Duskrose (waves 14 e 21) o horário
+# segue igual (pedido do Rafa): mesmo tom, e os props da arena ganham sombra via
+# attach_arena — sem voltar ao neutro e reescurecer na wave seguinte.
 
 const GROUP: StringName = &"day_cycle"
 const TRANSITION_TIME: float = 20.0
@@ -20,13 +21,22 @@ const FENCE_VERTICAL_SCENES: Array = [
 ]
 # Peças na mesma coluna com folga até isso (px) contam como o mesmo trecho.
 const FENCE_JOIN_GAP: float = 2.0
+# Props do mapa da arena que ganham sombra (rosas decorativas, grama, paredes e a
+# barreira de espinhos ficam de fora — as rosas já têm sombra própria).
+const ARENA_SHADOW_SCENES: Array = [
+	"res://scenes/world/props/arvore.tscn",
+	"res://scenes/world/props/arvore_2.tscn",
+	"res://scenes/world/props/casa.tscn",
+	"res://scenes/world/props/cerca.tscn",
+	"res://scenes/world/props/poco.tscn",
+	"res://scenes/world/props/poste.tscn",
+]
 
 var current_state: Dictionary = {}
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _t: float = 1.0
 var _dirty: bool = true
-var _arena: bool = false
 var _cm: CanvasModulate
 var _shadows: Array = []  # ProjectedShadow
 var _lamps: Array = []  # PointLight2D
@@ -58,16 +68,54 @@ func setup(world: Node) -> void:
 	reset_to_wave(1)
 
 
-func on_wave_started(wave: int, arena: bool) -> void:
-	_arena = arena
+# `_arena` fica na assinatura por compatibilidade: a arena não muda mais o horário.
+func on_wave_started(wave: int, _arena: bool = false) -> void:
 	_from = current_state.duplicate()
-	_to = DayCycleKeys.neutral_state() if arena else DayCycleKeys.state_for_wave(wave)
+	_to = DayCycleKeys.state_for_wave(wave)
 	_t = 0.0
 	_dirty = true
 
 
+# Mapa da arena da Duskrose (instanciado pelo wave_manager depois do
+# on_wave_started): props ganham sombra projetada e os postes entram no controle de
+# energia. Tudo some junto com o mapa no fim da wave (instâncias inválidas saem
+# das listas no _apply).
+func attach_arena(map_node: Node) -> void:
+	if map_node == null:
+		return
+	var fences: Array = []
+	var props: Array = []
+	_collect_arena_props(map_node, props, fences)
+	for prop in props:
+		var mult: float = HOUSE_SHADOW_MULT if String(prop.scene_file_path) == HOUSE_SCENE else 1.0
+		var sh := ProjectedShadow.attach_to(prop, mult)
+		if sh != null and not _shadows.has(sh):
+			_shadows.append(sh)
+	for sh in _attach_fence_bands(fences):
+		if not _shadows.has(sh):
+			_shadows.append(sh)
+	for l in map_node.find_children(LAMP_NODE_NAME, "PointLight2D", true, false):
+		if not _lamps.has(l):
+			_lamps.append(l)
+	_dirty = true
+	_apply()
+
+
+# Desce na árvore do mapa: no wave14_map.tscn tem prop filho de prop (árvore dentro
+# de árvore) e as cercas verticais ficam no nó VerticalFences.
+func _collect_arena_props(node: Node, props: Array, fences: Array) -> void:
+	for child in node.get_children():
+		if not (child is Node2D) or child is ProjectedShadow:
+			continue
+		var path := String(child.scene_file_path)
+		if FENCE_VERTICAL_SCENES.has(path):
+			fences.append(child)
+		elif ARENA_SHADOW_SCENES.has(path):
+			props.append(child)
+		_collect_arena_props(child, props, fences)
+
+
 func reset_to_wave(wave: int) -> void:
-	_arena = false
 	current_state = DayCycleKeys.state_for_wave(wave)
 	_from = current_state.duplicate()
 	_to = current_state.duplicate()
@@ -104,7 +152,6 @@ static func register_structure(s: Node2D) -> void:
 		return
 	if not dc._shadows.has(sh):
 		dc._shadows.append(sh)
-	sh.visible = not dc._arena
 	sh.apply(dc.current_state, dc._light_points())
 
 
@@ -124,16 +171,18 @@ func _apply() -> void:
 	if _cm != null:
 		_cm.color = current_state["tint"]
 	var lamp: float = float(current_state["lamp"])
+	var lamps_alive: Array = []
 	for l in _lamps:
-		if is_instance_valid(l):
+		if is_instance_valid(l) and not (l as Node).is_queued_for_deletion():
 			(l as PointLight2D).energy = lamp
+			lamps_alive.append(l)
+	_lamps = lamps_alive
 	var pts := _light_points()
 	var alive: Array = []
 	for sh in _shadows:
-		if not is_instance_valid(sh):
+		if not is_instance_valid(sh) or (sh as Node).is_queued_for_deletion():
 			continue
 		alive.append(sh)
-		sh.visible = not _arena or _t < 1.0 and float(current_state["alpha"]) > 0.01
 		sh.apply(current_state, pts)
 	_shadows = alive
 

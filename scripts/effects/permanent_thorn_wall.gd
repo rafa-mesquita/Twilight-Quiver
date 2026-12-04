@@ -33,7 +33,9 @@ extends Area2D
 # precisam de point-in-rect check em vez de Area2D overlap.
 @export var ally_tick_interval: float = 0.2
 # Cores.
-@export var purple_tint: Color = Color(1.5, 0.5, 1.3, 1.0)
+# Sem canal acima de 1.0: o antigo (1.5, 0.5, 1.3) estourava e o crepúsculo da
+# arena (CanvasModulate do DayCycle) quase não escurecia a vinha. Mesmo matiz /1.5.
+@export var purple_tint: Color = Color(1.0, 0.33, 0.87, 1.0)
 
 # Bubbles animadas que cobrem a zona tóxica (substituem o filtro verde antigo).
 # Cada bubble é AnimatedSprite2D 32×32 loop de 5 frames com fps + initial frame

@@ -21,6 +21,5 @@ func _initialize() -> void:
 	for w in range(1, 31):
 		check(DayCycleKeys.state_for_wave(w)["skew"] >= 0.3, "wave %d: sombra sempre inclinada pro mesmo lado (nunca escondida atras)" % w)
 	check(is_equal_approx(DayCycleKeys.lerp_state(k1, k7, 0.5)["alpha"], 0.36), "lerp_state 0.5: alpha 0.36")
-	check(is_equal_approx(DayCycleKeys.neutral_state()["alpha"], 0.0) and DayCycleKeys.neutral_state()["tint"].is_equal_approx(Color.WHITE), "neutral: sem sombra, tom branco")
 	check(DayCycleKeys.state_for_wave(0)["skew"] == k1["skew"], "wave 0 = wave 1")
 	quit(1 if failures > 0 else 0)

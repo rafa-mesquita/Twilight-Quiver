@@ -39,10 +39,5 @@ static func lerp_state(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	}
 
 
-# Arenas da Duskrose: mundo sem tom, sem sombra projetada, postes como na cena.
-static func neutral_state() -> Dictionary:
-	return {"tint": Color.WHITE, "skew": 0.0, "len": 0.5, "alpha": 0.0, "lamp": 0.0}
-
-
 static func _state_of(k: Dictionary) -> Dictionary:
 	return {"tint": k["tint"], "skew": k["skew"], "len": k["len"], "alpha": k["alpha"], "lamp": k["lamp"]}

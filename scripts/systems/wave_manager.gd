@@ -371,7 +371,7 @@ func _start_next_wave() -> void:
 	# isso os corações sobravam pra próxima wave e o player ganhava cura grátis.
 	_cleanup_remaining_hearts()
 	wave_number += 1
-	# Crepúsculo: o dia escurece aos poucos ao longo da run (neutro nas arenas).
+	# Crepúsculo: o dia escurece aos poucos ao longo da run (arenas inclusas).
 	var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
 	if dc != null:
 		dc.on_wave_started(wave_number, _uses_duskrose_arena(wave_number))
@@ -2493,6 +2493,10 @@ func _spawn_wave14_map(world: Node) -> void:
 	var main_map: Node = get_tree().get_first_node_in_group("map")
 	if main_map != null and main_map.get_parent() == main_root:
 		main_root.move_child(map_node, main_map.get_index() + 1)
+	# Crepúsculo: props da arena ganham sombra e os postes seguem o horário da run.
+	var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
+	if dc != null:
+		dc.attach_arena(map_node)
 
 
 func _set_main_map_hidden(hide: bool) -> void:
