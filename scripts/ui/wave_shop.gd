@@ -1814,14 +1814,17 @@ const ESTRUTURA_TITLE_COLORS: Dictionary = {
 const STATUS_FILE_OVERRIDES: Dictionary = {
 	"armor": "Armadura",
 }
-# Cor do título/desc por upgrade — combina com a arte de cada card. Upgrades
+const _VOLLEY_TITLE_COLOR := Color("e6bc96")
+const _VOLLEY_BODY_COLOR := Color("3d1500")
+
+# Cor do título por upgrade — combina com a arte de cada card. Upgrades
 # que não estão aqui (e não têm sheet próprio) caem em placeholder gray.
 const UPGRADE_TITLE_COLORS: Dictionary = {
 	"tilisko": Color.WHITE,  # arte do card escura → texto branco
 	"chain_lightning": Color(0xfb / 255.0, 0xdd / 255.0, 0x82 / 255.0),  # #fbdd82
-	"multi_arrow": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro)
-	"double_arrows": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro — mesma família do multi_arrow)
-	"arrow_rain": Color(0x3d / 255.0, 0x15 / 255.0, 0x00 / 255.0),  # #3d1500 (marrom escuro — mesma família do multi_arrow)
+	"multi_arrow": _VOLLEY_TITLE_COLOR,
+	"double_arrows": _VOLLEY_TITLE_COLOR,
+	"arrow_rain": _VOLLEY_TITLE_COLOR,
 	"fire_arrow": Color(0x77 / 255.0, 0x20 / 255.0, 0x00 / 255.0),  # #772000
 	"curse_arrow": Color.WHITE,  # texto branco no card do Disparo Profano
 	"ice_arrow": Color(0x1b / 255.0, 0x31 / 255.0, 0x6c / 255.0),  # #1b316c (azul escuro — combina com a arte do card)
@@ -1849,6 +1852,9 @@ const UPGRADE_TITLE_COLORS: Dictionary = {
 # sobrescreve a cor do título nesses dois labels — útil pra cards onde título
 # e descrição têm contraste de cor (ex: Leno: rosa-claro título, rosa-escuro desc).
 const UPGRADE_DESC_COLORS: Dictionary = {
+	"multi_arrow": _VOLLEY_BODY_COLOR,
+	"double_arrows": _VOLLEY_BODY_COLOR,
+	"arrow_rain": _VOLLEY_BODY_COLOR,
 	"leno": Color(0xab / 255.0, 0x54 / 255.0, 0x82 / 255.0),  # #ab5482
 	"claudio_druida": Color(0x2d / 255.0, 0x3e / 255.0, 0x2b / 255.0),  # #2d3e2b
 	"ting": Color.WHITE,  # mesmo do título — branco em todo o texto

@@ -82,6 +82,8 @@ func _check_volley_card_titles() -> void:
 	await process_frame
 	var card: Control = shop.upg_cards[0]
 	var title: Label = card.get_node("TitleLabel")
+	var description: Label = card.get_node("DescLabel")
+	var price: Label = card.get_node("PriceLabel")
 	var base_offsets: Vector2 = title.get_meta("base_horizontal_offsets")
 	for id in ["multi_arrow", "double_arrows", "arrow_rain"]:
 		for level in range(1, 5):
@@ -89,6 +91,10 @@ func _check_volley_card_titles() -> void:
 			var art: AtlasTexture = card.get_node("Bg").texture
 			check(title.offset_left == base_offsets.x + 16.0 and art.region.position.x == (level - 1) * 38,
 				"%s L%d usa o recuo da categoria e o quadro do nível" % [id, level])
+			check(title.get_theme_color("font_color") == Color("e6bc96")
+					and description.get_theme_color("font_color") == Color("3d1500")
+					and price.get_theme_color("font_color") == Color("3d1500"),
+				"%s L%d destaca apenas o título em marrom claro" % [id, level])
 	shop._build_card(card, {"id": "fire_arrow", "name": "SHOP_UPG_FIRE_ARROW", "available": true}, 1, "upgrade")
 	check(title.offset_left == base_offsets.x, "reutilizar o slot restaura o recuo das outras categorias")
 	shop.queue_free()
