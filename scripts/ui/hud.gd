@@ -1693,7 +1693,7 @@ func play_victory() -> bool:
 # "Terminar aqui" da vitória: encerra a run salvando tudo, igual ao "Voltar ao
 # Menu" da pausa (stats/unlocks, pétalas, score do leaderboard).
 func end_run_to_menu() -> void:
-	_quit_to_menu_with_save(true)
+	_quit_to_menu_with_save()
 
 
 # Penas animadas do contador: tira os pixels das penas da moldura (quadro 0 do
@@ -2390,7 +2390,7 @@ func _track_run_end(wave_num: int) -> void:
 	t.end_run()
 
 
-# detached = a cena vai trocar logo em seguida ("Terminar aqui"). O cliente
+# detached = a cena vai trocar logo em seguida (sair pro menu). O cliente
 # normal é filho do HUD e morreria com ele antes de mandar o POST; o avulso fica
 # na raiz da árvore e se libera sozinho quando o envio termina.
 func _auto_submit_score(detached: bool = false) -> void:
@@ -2812,16 +2812,14 @@ func _build_quit_confirm_layer() -> void:
 	add_child(_quit_confirm_layer)
 
 
-# detach_submit: só o "Terminar aqui" da vitória (ver _auto_submit_score). A saída
-# pela pausa segue com o cliente filho do HUD — decisão pendente do Rafa.
-func _quit_to_menu_with_save(detach_submit: bool = false) -> void:
+func _quit_to_menu_with_save() -> void:
 	# Confirmado: salva o progresso da run (igual ao death) e volta pro menu.
 	get_tree().paused = false
-	_save_run_progress_like_death(detach_submit)
+	_save_run_progress_like_death()
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
-func _save_run_progress_like_death(detach_submit: bool = false) -> void:
+func _save_run_progress_like_death() -> void:
 	# Mesmo save do death screen: persiste stats de skin (unlocks aplicam) e, em
 	# release, envia score pro leaderboard + telemetria run_end. Em debug só as
 	# skins (igual ao death, que mostra botões manuais em vez de auto-enviar).
@@ -2840,7 +2838,8 @@ func _save_run_progress_like_death(detach_submit: bool = false) -> void:
 	if _pp != null and "petals" in _pp:
 		PetalBank.deposit(int(_pp.petals))
 	if _auto_send_enabled:
-		_auto_submit_score(detach_submit)
+		# Sempre seguido de troca pro menu: cliente avulso, senão o POST morre com a cena.
+		_auto_submit_score(true)
 		_track_run_end(wave_num)
 		if has_node("/root/Telemetry"):
 			get_node("/root/Telemetry").flush_now()

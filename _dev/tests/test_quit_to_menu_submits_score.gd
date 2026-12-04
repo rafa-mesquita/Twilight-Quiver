@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Bug 0.20.5: "Terminar aqui" na vitória da wave 21 não mandava o score pro
-# ranking. O HUD chamava submit_run() e trocava de cena NO MESMO FRAME; o cliente
+# Bug 0.20.5: "Terminar aqui" (vitória W21) e "Voltar ao Menu" da pausa não
+# mandavam o score pro ranking. O HUD chamava submit_run() e trocava de cena NO MESMO FRAME; o cliente
 # do leaderboard era filho do HUD, então o HTTPRequest morria junto com a cena
 # antes de mandar um único byte.
 #
@@ -124,7 +124,28 @@ func _initialize() -> void:
 	var gs: Node = root.get_node("GameState")
 	gs.reset()
 
-	# Cena de jogo mínima: world + player + HUD + wave_manager na wave 21.
+	await _scenario("Terminar aqui (vitória W21)", false)
+	await _scenario("Pausa → Voltar ao Menu", true)
+
+	LeaderboardClient.base_url_override = ""
+	gs.reset()
+	_restore()
+	check(_read_settings() == _backup, "settings.cfg do jogador restaurado")
+	print("RESULT failures=%d" % failures)
+	print("FAILURES: ", failures)
+	quit(1 if failures > 0 else 0)
+
+
+# Monta uma cena de jogo mínima na wave 21, sai pro menu pelo caminho pedido e
+# confere que o POST chegou inteiro no servidor local.
+func _scenario(label: String, via_pause: bool) -> void:
+	# A cena anterior (menu carregado pelo cenário passado) sai da frente.
+	if current_scene != null:
+		current_scene.free()
+	_peers.clear()
+	_received.clear()
+	_answered.clear()
+
 	var world := Node2D.new()
 	world.add_to_group("world")
 	root.add_child(world)
@@ -147,13 +168,24 @@ func _initialize() -> void:
 	player.stats_time_to_w21_ms = TIME_W21
 	if player.has_method("apply_upgrade"):
 		player.apply_upgrade("fire_arrow")
-
-	check(hud.has_method("end_run_to_menu"), "HUD tem end_run_to_menu (Terminar aqui)")
 	# Caminho de release (no editor o build é debug e não auto-envia).
 	hud._auto_send_enabled = true
 
-	# Clique em "Terminar aqui": salva, envia e troca pro menu no mesmo frame.
-	hud.end_run_to_menu()
+	if via_pause:
+		# ESC → "Voltar ao Menu" → confirmação: aperta o "Sim" de verdade.
+		hud._open_pause()
+		hud._build_quit_confirm_layer()
+		var yes_btn: Button = null
+		for n in hud._quit_confirm_layer.find_children("*", "Button", true, false):
+			if (n as Button).text == "HUD_QUIT_CONFIRM_YES":
+				yes_btn = n
+		check(yes_btn != null, "%s: botão Sim da confirmação existe" % label)
+		if yes_btn == null:
+			return
+		yes_btn.pressed.emit()
+	else:
+		check(hud.has_method("end_run_to_menu"), "HUD tem end_run_to_menu (Terminar aqui)")
+		hud.end_run_to_menu()
 
 	# Dá até ~5s pro POST chegar (local, chega em poucos frames).
 	var t0: int = Time.get_ticks_msec()
@@ -164,23 +196,15 @@ func _initialize() -> void:
 			break
 
 	var runs: Array = _posted_runs()
-	check(runs.size() == 1, "Terminar aqui: 1 POST /api/runs chegou no servidor (veio %d)" % runs.size())
+	check(runs.size() == 1, "%s: 1 POST /api/runs chegou no servidor (veio %d)" % [label, runs.size()])
 	if runs.size() >= 1:
 		var r: Dictionary = runs[0]
-		check(String(r.get("nickname", "")) == NICK, "payload: nickname")
-		check(int(r.get("wave", -1)) == 21, "payload: wave 21 (veio %s)" % str(r.get("wave")))
-		check(int(r.get("time_to_w21_ms", -1)) == TIME_W21, "payload: tempo até o 21")
-		check(r.has("time_ms"), "payload: time_ms")
-		check(String(r.get("version", "")) == str(ProjectSettings.get_setting("application/config/version", "")), "payload: version do projeto")
-		check(typeof(r.get("build")) == TYPE_DICTIONARY and (r["build"] as Dictionary).has("upgrades"), "payload: build")
-		check(r.has("score"), "payload: score")
+		check(String(r.get("nickname", "")) == NICK, "%s: payload nickname" % label)
+		check(int(r.get("wave", -1)) == 21, "%s: payload wave 21 (veio %s)" % [label, str(r.get("wave"))])
+		check(int(r.get("time_to_w21_ms", -1)) == TIME_W21, "%s: payload tempo até o 21" % label)
+		check(r.has("time_ms"), "%s: payload time_ms" % label)
+		check(String(r.get("version", "")) == str(ProjectSettings.get_setting("application/config/version", "")), "%s: payload version do projeto" % label)
+		check(typeof(r.get("build")) == TYPE_DICTIONARY and (r["build"] as Dictionary).has("upgrades"), "%s: payload build" % label)
+		check(r.has("score"), "%s: payload score" % label)
 	# O cliente que sobreviveu à troca de cena não pode ficar pendurado na raiz.
-	check(_leaderboard_clients_alive() == 0, "cliente do leaderboard se libera depois do envio")
-
-	LeaderboardClient.base_url_override = ""
-	gs.reset()
-	_restore()
-	check(_read_settings() == _backup, "settings.cfg do jogador restaurado")
-	print("RESULT failures=%d" % failures)
-	print("FAILURES: ", failures)
-	quit(1 if failures > 0 else 0)
+	check(_leaderboard_clients_alive() == 0, "%s: cliente do leaderboard se libera depois do envio" % label)
