@@ -172,6 +172,37 @@ const MELEE_HIT_SOUND_PATH: String = "res://assets/enemies/duskrose/melee atack 
 @export var ranged_sound_volume_db: float = -12.0
 @export var dash_sound_volume_db: float = -10.0
 @export var melee_hit_sound_volume_db: float = -8.0
+# Grito "Iaah" em TODO golpe melee (normal ou buffado). 3 variações gravadas pelo
+# Rafa (aceleradas 1,2x pra soar repentino) — sorteia uma por golpe no início do
+# dash e começa ainda no caminho, cronometrada pra o FIM do áudio cair no golpe.
+const BATTLE_CRY_SOUND_PATHS: Array[String] = [
+	"res://assets/enemies/duskrose/grito iaah 1.mp3",
+	"res://assets/enemies/duskrose/grito iaah 2.mp3",
+	"res://assets/enemies/duskrose/grito iaah 3.mp3",
+]
+@export var battle_cry_volume_db: float = -13.0
+
+# === Golpe buffado (hitkill) ===
+# Cada golpe melee (dash simples e cada golpe do duplo) sorteia no começo do dash.
+# Buffado: ela fica vermelha pulsando desde o dash, a área do golpe fica vermelha
+# e o acerto mata o player na hora atravessando tudo (player.take_lethal_hit) —
+# só a Vida Infinita do dev protege. Mesmo telegraph do golpe normal.
+@export var buffed_strike_chance: float = 0.20
+# Tint pulsa entre um vermelho forte e um mais leve pra não apagar os detalhes
+# da sprite (multiplica a arte rosa dela).
+const BUFFED_TINT: Color = Color(1.6, 0.55, 0.5, 1.0)
+const BUFFED_TINT_PULSE: Color = Color(1.25, 0.8, 0.78, 1.0)
+const BUFFED_AREA_COLOR: Color = Color(0.95, 0.12, 0.12, 0.4)
+const BUFFED_AREA_EDGE_COLOR: Color = Color(1.0, 0.4, 0.32, 0.95)
+const BUFFED_DEATH_SOURCE: String = "duskrose_dash_buffed"
+
+# === Rastro do dash (golpes melee) ===
+# Silhuetas da própria sprite que ficam pra trás e somem (mesmo padrão da Dark
+# Ball). Rosa no golpe normal, vermelho no buffado. Só na ida até o player.
+const TRAIL_INTERVAL: float = 0.05
+const TRAIL_LIFETIME: float = 0.3
+const TRAIL_COLOR: Color = Color(1.0, 0.55, 0.82, 0.6)
+const BUFFED_TRAIL_COLOR: Color = Color(1.0, 0.22, 0.2, 0.7)
 
 # === Glass Shield ===
 # Defensiva: a cada `shield_cooldown` segundos a boss casta um shield de
@@ -258,6 +289,14 @@ var _dash_direction: Vector2 = Vector2.RIGHT
 # Duskrose vira "fantasma" — passa por estruturas/cercas/props pra não travar
 # em obstáculos no caminho até o player. Restaurado quando o dash termina.
 var _default_collision_mask: int = 0
+# Golpe buffado do dash atual (sorteado em _start_single_dash, limpo na volta).
+var _dash_buffed: bool = false
+var _buffed_tint_tween: Tween = null
+var _trail_accum: float = 0.0
+# Grito do golpe atual: sorteado no início do dash, tocado quando faltar
+# exatamente a duração dele pro golpe (_tick_battle_cry).
+var _cry_stream: AudioStream = null
+var _cry_played: bool = false
 
 
 func _ready() -> void:
@@ -923,6 +962,10 @@ func _start_single_dash() -> void:
 	_dash_phase = "dashing"
 	_dash_phase_timer = dash_max_duration
 	_dash_strike_done = false
+	_trail_accum = TRAIL_INTERVAL  # 1ª silhueta já no primeiro frame do dash
+	_cry_stream = load(BATTLE_CRY_SOUND_PATHS[randi() % BATTLE_CRY_SOUND_PATHS.size()]) as AudioStream
+	_cry_played = false
+	_set_dash_buffed(_roll_buffed_strike())
 	# Som de "cast" da boss no início do dash (asset antes usado pelo shield).
 	# Shield agora é silencioso — esse áudio combina melhor com o telegraph do
 	# dash, sinalizando pro player que algo grande tá vindo.
@@ -932,6 +975,7 @@ func _start_single_dash() -> void:
 
 
 func _tick_dash_phase(delta: float) -> void:
+	_tick_battle_cry(delta)
 	match _dash_phase:
 		"dashing":
 			_dash_phase_timer = maxf(_dash_phase_timer - delta, 0.0)
@@ -946,6 +990,10 @@ func _tick_dash_phase(delta: float) -> void:
 				return
 			velocity = to_target.normalized() * dash_speed
 			move_and_slide()
+			_trail_accum += delta
+			while _trail_accum >= TRAIL_INTERVAL:
+				_trail_accum -= TRAIL_INTERVAL
+				_spawn_dash_afterimage()
 		"telegraph":
 			velocity = Vector2.ZERO
 			_dash_phase_timer = maxf(_dash_phase_timer - delta, 0.0)
@@ -987,9 +1035,64 @@ func _enter_dash_telegraph() -> void:
 	_spawn_dash_indicator()
 
 
+func _spawn_dash_afterimage() -> void:
+	# Silhueta do frame atual (SILHOUETTE_SHADER troca o RGB pela cor do modulate).
+	# Raiz nos pés da boss (origem do Y-sort) com o sprite no mesmo offset dela —
+	# sem z_index: as silhuetas ficam pra trás no caminho e o Y-sort decide.
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return
+	var ghost := Node2D.new()
+	ghost.add_to_group("duskrose_afterimage")
+	ghost.modulate = BUFFED_TRAIL_COLOR if _dash_buffed else TRAIL_COLOR
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.flip_h = sprite.flip_h
+	spr.offset = sprite.offset
+	spr.position = sprite.position
+	spr.scale = sprite.scale
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mat := ShaderMaterial.new()
+	mat.shader = SILHOUETTE_SHADER
+	spr.material = mat
+	ghost.add_child(spr)
+	_get_world().add_child(ghost)
+	ghost.global_position = global_position
+	var t := ghost.create_tween()
+	t.tween_property(ghost, "modulate:a", 0.0, TRAIL_LIFETIME)
+	t.tween_callback(ghost.queue_free)
+
+
+func _roll_buffed_strike() -> bool:
+	if GameState.dev_duskrose_buffed_always:
+		return true
+	return randf() < buffed_strike_chance
+
+
+func _set_dash_buffed(on: bool) -> void:
+	# Tint via self_modulate: o flash de dano/branco mexe em `modulate`, então os
+	# dois multiplicam sem um apagar o outro.
+	_dash_buffed = on
+	if _buffed_tint_tween != null and _buffed_tint_tween.is_valid():
+		_buffed_tint_tween.kill()
+	_buffed_tint_tween = null
+	if sprite == null:
+		return
+	if not on:
+		sprite.self_modulate = Color.WHITE
+		return
+	sprite.self_modulate = BUFFED_TINT
+	_buffed_tint_tween = create_tween().set_loops()
+	_buffed_tint_tween.tween_property(sprite, "self_modulate", BUFFED_TINT_PULSE, 0.12)
+	_buffed_tint_tween.tween_property(sprite, "self_modulate", BUFFED_TINT, 0.12)
+
+
 func _enter_dash_return() -> void:
 	_dash_phase = "return"
 	_dash_phase_timer = dash_return_duration
+	_set_dash_buffed(false)
 	if _dash_indicator != null and is_instance_valid(_dash_indicator):
 		_dash_indicator.queue_free()
 		_dash_indicator = null
@@ -1020,14 +1123,28 @@ func _spawn_dash_indicator() -> void:
 			var ang: float = TAU * float(i) / float(segments)
 			pts.append(Vector2(cos(ang), sin(ang)) * dash_attack_radius)
 	poly.polygon = pts
-	poly.color = Color(1.0, 1.0, 1.0, 0.45)
+	poly.color = BUFFED_AREA_COLOR if _dash_buffed else Color(1.0, 1.0, 1.0, 0.45)
 	indicator.add_child(poly)
+	if _dash_buffed:
+		# Borda vermelha clara (subtom da área, sem contorno escuro) marcando o
+		# limite exato do hitkill.
+		var edge := Line2D.new()
+		edge.points = pts
+		edge.closed = true
+		edge.width = 1.5
+		edge.default_color = BUFFED_AREA_EDGE_COLOR
+		indicator.add_child(edge)
 	_get_world().add_child(indicator)
 	indicator.global_position = _dash_target_pos
-	# Pulse alpha 0.25 ↔ 0.65 durante o telegraph (loops).
+	# Pulse alpha 0.25 ↔ 0.65 durante o telegraph (loops). Buffado pulsa mais
+	# rápido e mais forte (vermelho crítico).
 	var t := indicator.create_tween().set_loops()
-	t.tween_property(poly, "color:a", 0.65, 0.18)
-	t.tween_property(poly, "color:a", 0.25, 0.18)
+	if _dash_buffed:
+		t.tween_property(poly, "color:a", 0.6, 0.1)
+		t.tween_property(poly, "color:a", 0.3, 0.1)
+	else:
+		t.tween_property(poly, "color:a", 0.65, 0.18)
+		t.tween_property(poly, "color:a", 0.25, 0.18)
 	_dash_indicator = indicator
 
 
@@ -1035,6 +1152,8 @@ func _apply_dash_strike() -> void:
 	# AoE: círculo (single) ou retângulo orientado (double). Dano FLAT, sem
 	# damage_mult da wave. Som de impacto sempre toca (feedback do golpe).
 	_play_one_shot(load(MELEE_HIT_SOUND_PATH) as AudioStream, _dash_target_pos, melee_hit_sound_volume_db)
+	if not _cry_played:
+		_play_battle_cry(0.0)  # golpe sem passar pelo dash (ex: chamado direto)
 	_dash_strikes_remaining = maxi(_dash_strikes_remaining - 1, 0)
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null or not is_instance_valid(player) or not (player is Node2D):
@@ -1050,6 +1169,9 @@ func _apply_dash_strike() -> void:
 	else:
 		hit = player_pos.distance_to(_dash_target_pos) <= dash_attack_radius
 	if not hit:
+		return
+	if _dash_buffed and player.has_method("take_lethal_hit"):
+		player.take_lethal_hit(BUFFED_DEATH_SOURCE)
 		return
 	if player.has_method("take_damage"):
 		# Single: 80 flat. Double: 60 por hit (120 total se ambos conectam).
@@ -1250,7 +1372,42 @@ func _get_world() -> Node:
 	return w if w != null else get_tree().current_scene
 
 
-func _play_one_shot(sound: AudioStream, pos: Vector2, volume_db: float) -> void:
+## Tempo até o golpe sair: resto do caminho + telegraph inteiro (dashing) ou o
+## que falta do telegraph. -1 fora dessas fases.
+func _time_to_strike() -> float:
+	match _dash_phase:
+		"dashing":
+			var dist: float = global_position.distance_to(_dash_target_pos)
+			var travel: float = maxf(dist - dash_arrive_threshold, 0.0) / maxf(dash_speed, 1.0)
+			return minf(travel, _dash_phase_timer) + dash_telegraph_duration
+		"telegraph":
+			return _dash_phase_timer
+	return -1.0
+
+
+func _tick_battle_cry(delta: float) -> void:
+	# Dispara no frame em que o golpe vai sair dentro da duração do áudio. Olha um
+	# frame à frente (delta) pra não atrasar o fim do grito em relação ao golpe.
+	if _cry_played or _cry_stream == null:
+		return
+	var remaining: float = _time_to_strike()
+	if remaining < 0.0:
+		return
+	var cry_len: float = _cry_stream.get_length()
+	if remaining - delta <= cry_len:
+		# Dash curto (boss já perto): entra no meio do áudio pra manter o fim no golpe.
+		_play_battle_cry(maxf(cry_len - remaining + delta, 0.0))
+
+
+func _play_battle_cry(from_position: float) -> void:
+	# Grito "Iaah" — sai da boss (não do ponto do impacto).
+	if _cry_stream == null:
+		_cry_stream = load(BATTLE_CRY_SOUND_PATHS[randi() % BATTLE_CRY_SOUND_PATHS.size()]) as AudioStream
+	_cry_played = true
+	_play_one_shot(_cry_stream, global_position, battle_cry_volume_db, from_position, false)
+
+
+func _play_one_shot(sound: AudioStream, pos: Vector2, volume_db: float, from_position: float = 0.0, vary_pitch: bool = true) -> void:
 	# Spawna AudioStreamPlayer2D no mundo (não filho da boss) — sobrevive se
 	# a boss morrer durante o som. Auto-cleanup no finished.
 	if sound == null:
@@ -1259,8 +1416,9 @@ func _play_one_shot(sound: AudioStream, pos: Vector2, volume_db: float) -> void:
 	p.bus = &"SFX"
 	p.stream = sound
 	p.volume_db = volume_db
-	p.pitch_scale = randf_range(0.95, 1.05)
+	if vary_pitch:
+		p.pitch_scale = randf_range(0.95, 1.05)
 	_get_world().add_child(p)
 	p.global_position = pos
-	p.play()
+	p.play(from_position)
 	p.finished.connect(p.queue_free)

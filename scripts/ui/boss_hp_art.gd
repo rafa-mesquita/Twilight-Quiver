@@ -27,6 +27,28 @@ const P_CHIP := Color("f3dcff")
 const LOW_TINT := Color("ff5a8a")
 const SPIKE_TIP := Color("e7c9ff")
 
+# Estilo rosa (Duskrose, 2026-12-04): essência rosa pra diferenciar do Mage
+# Monkey e pétala no medalhão no lugar do olho. Moldura/coroa iguais.
+const STYLE_DEFAULT: StringName = &"default"
+const STYLE_ROSE: StringName = &"rose"
+const R_LIGHT := Color("ffc1df")
+const R_MAIN := Color("e65c9c")
+const R_DARK := Color("a8386c")
+const R_DEEP := Color("6b1f45")
+const R_BG := Color("2b1724")
+const R_CHIP := Color("ffe2ef")
+const R_LOW := Color("ff4a4a")
+const R_VEIN := Color("c94683")
+
+var style: StringName = STYLE_DEFAULT
+var _pal_light: Color = P_LIGHT
+var _pal_main: Color = P_MAIN
+var _pal_dark: Color = P_DARK
+var _pal_deep: Color = P_DEEP
+var _pal_bg: Color = P_BG
+var _pal_chip: Color = P_CHIP
+var _pal_low: Color = LOW_TINT
+
 const CHIP_HOLD: float = 0.45
 const CHIP_DRAIN: float = 0.45  # fração da barra por segundo
 const BIG_HIT: float = 0.06
@@ -70,6 +92,31 @@ static func cap_mask(tex: Texture2D) -> PackedInt32Array:
 					break
 		out.append(v)
 	return out
+
+
+func set_style(s: StringName) -> void:
+	style = s
+	var rose: bool = s == STYLE_ROSE
+	_pal_light = R_LIGHT if rose else P_LIGHT
+	_pal_main = R_MAIN if rose else P_MAIN
+	_pal_dark = R_DARK if rose else P_DARK
+	_pal_deep = R_DEEP if rose else P_DEEP
+	_pal_bg = R_BG if rose else P_BG
+	_pal_chip = R_CHIP if rose else P_CHIP
+	_pal_low = R_LOW if rose else LOW_TINT
+	queue_redraw()
+	if crest != null:
+		crest.queue_redraw()
+
+
+func palette() -> Dictionary:
+	return {"light": _pal_light, "main": _pal_main, "dark": _pal_dark, "deep": _pal_deep,
+		"bg": _pal_bg, "chip": _pal_chip, "low": _pal_low}
+
+
+## O que vai no medalhão da esquerda: olho (padrão) ou pétala (Duskrose).
+func crest_icon() -> String:
+	return "petal" if style == STYLE_ROSE else "eye"
 
 
 ## Próximo set_ratio entra direto, sem animar (boss novo / barra reaparecendo).
@@ -135,32 +182,88 @@ func _draw() -> void:
 			var c: Color
 			if x < edge:
 				if ry == 0:
-					c = P_LIGHT
+					c = _pal_light
 				elif ry >= rows - 1:
-					c = P_DARK
+					c = _pal_dark
 				else:
-					c = P_MAIN
+					c = _pal_main
 				if ry > 9 and ry < rows - 1:
-					c = c.lerp(P_DARK, 0.35)
+					c = c.lerp(_pal_dark, 0.35)
 				if bub_x < 1.0 and absf(float(y) - bub_y) < 0.5:
-					c = P_LIGHT
+					c = _pal_light
 				if x >= edge - 1:
 					c = c.lerp(Color.WHITE, 0.35)
 				if low:
-					c = c.lerp(LOW_TINT, pulse * 0.35)
+					c = c.lerp(_pal_low, pulse * 0.35)
 			elif x < chip_edge:
-				c = P_CHIP if ry < rows - 1 else P_CHIP.darkened(0.25)
+				c = _pal_chip if ry < rows - 1 else _pal_chip.darkened(0.25)
 			else:
-				c = P_BG if ry > 0 else P_BG.lightened(0.08)
+				c = _pal_bg if ry > 0 else _pal_bg.lightened(0.08)
 			if _flash > 0.0 and x < chip_edge:
 				c = c.lerp(Color.WHITE, _flash * 0.5)
 			draw_rect(Rect2(x, y, 1, 1), c)
 	for s in _sparks:
-		draw_rect(Rect2(floorf(s[0]), floorf(s[1]), 1, 1), Color(P_CHIP, clampf(s[3] / 0.5, 0.0, 1.0)))
+		draw_rect(Rect2(floorf(s[0]), floorf(s[1]), 1, 1), Color(_pal_chip, clampf(s[3] / 0.5, 0.0, 1.0)))
 
 
 func _px(ci: CanvasItem, x: int, y: int, c: Color) -> void:
 	ci.draw_rect(Rect2(x, y, 1, 1), c)
+
+
+# Pétala de rosa (11×13, x -5..5, dy -6..6): gota inclinada com a ponta presa
+# embaixo à esquerda, borda de cima virada (C) e veio curvo (V).
+# L claro · M meio · D escuro · C dobra clarinha · V veio · . vazio
+const PETAL_ART: Array[String] = [
+	"....LLLL...",
+	"..LLCCCMLL.",
+	".LCCMMMMMMD",
+	".LCMMMMMMMD",
+	"LMMMMVMMMMD",
+	"LMMMMVMMMD.",
+	".LMMMVMMMD.",
+	".LMMVMMMD..",
+	"..LMVMMD...",
+	"..LMVMD....",
+	"...LVD.....",
+	"...LD......",
+	"...D.......",
+]
+
+
+## Pétala da Duskrose no medalhão (no lugar do olho): balança devagar com a
+## ponta presa, brilho do lado esquerdo, veio no meio; no golpe estremece e clareia.
+func _draw_petal(ci: CanvasItem, cx: int, cy: int, low: bool) -> void:
+	var sway: float = sin(_t * 1.2) * 1.3
+	var shake: int = (1 if fmod(_t * 30.0, 2.0) < 1.0 else -1) if _blink > 0.0 else 0
+	var hit: float = clampf(_blink * 2.0, 0.0, 0.6)
+	var pulse: float = (0.5 + 0.5 * sin(_t * 9.0)) if low else 0.0
+	for i in PETAL_ART.size():
+		var dy: int = i - 6
+		var row: String = PETAL_ART[i]
+		var off: int = int(round(sway * float(6 - dy) / 12.0)) + shake
+		for j in row.length():
+			var ch: String = row[j]
+			if ch == ".":
+				continue
+			var dx: int = j - 5
+			var c: Color = _pal_main
+			match ch:
+				"L":
+					c = _pal_light
+				"D":
+					c = _pal_dark
+				"C":
+					c = _pal_chip
+				"V":
+					c = R_VEIN
+			if low:
+				c = c.lerp(_pal_low, pulse * 0.45)
+			if hit > 0.0:
+				c = c.lerp(Color.WHITE, hit)
+			_px(ci, cx + dx + off, cy + dy, c)
+	var glow: float = 0.4 + 0.3 * sin(_t * 3.0)
+	_px(ci, cx - 7, cy, Color(_pal_light, glow))
+	_px(ci, cx + 7, cy, Color(_pal_light, glow))
 
 
 ## Camada da frente (em cima da moldura): medalhão com olho + coroa de espinhos.
@@ -182,24 +285,26 @@ func _draw_crest() -> void:
 			_px(ci, cx + dx, cy + dy, c)
 	var low: bool = _shown <= LOW_HP and _shown > 0.0
 	var closed: bool = _blink > 0.0 or fmod(_t, 3.7) < 0.12
-	if closed:
+	if crest_icon() == "petal":
+		_draw_petal(ci, cx, cy, low)
+	elif closed:
 		for dx in range(-5, 6):
-			_px(ci, cx + dx, cy, P_LIGHT)
+			_px(ci, cx + dx, cy, _pal_light)
 	else:
 		var look: int = int(round(sin(_t * 0.9) * 2.0))
 		for dy in range(-3, 4):
 			var hw: int = 6 - absi(dy) * 2 + (1 if absi(dy) <= 1 else 0)
 			for dx in range(-hw, hw + 1):
-				_px(ci, cx + dx, cy + dy, P_DEEP)
-		var iris: Color = P_MAIN.lerp(LOW_TINT, 0.6) if low else P_MAIN
+				_px(ci, cx + dx, cy + dy, _pal_deep)
+		var iris: Color = _pal_main.lerp(_pal_low, 0.6) if low else _pal_main
 		for dy in range(-2, 3):
 			for dx in range(-1, 2):
-				_px(ci, cx + dx + look, cy + dy, iris if absi(dy) < 2 else P_DARK)
+				_px(ci, cx + dx + look, cy + dy, iris if absi(dy) < 2 else _pal_dark)
 		_px(ci, cx + look, cy, Color("ffe6ff"))
-		_px(ci, cx + look - 1, cy - 1, P_LIGHT)
+		_px(ci, cx + look - 1, cy - 1, _pal_light)
 		var glow: float = 0.4 + 0.3 * sin(_t * 3.0)
-		_px(ci, cx - 7, cy, Color(P_LIGHT, glow))
-		_px(ci, cx + 7, cy, Color(P_LIGHT, glow))
+		_px(ci, cx - 7, cy, Color(_pal_light, glow))
+		_px(ci, cx + 7, cy, Color(_pal_light, glow))
 	# coroa de espinhos no meio, em cima da moldura
 	var mx: int = BAR_W / 2
 	var base_y: int = -2

@@ -619,6 +619,7 @@ func _update_boss_hp_bar() -> void:
 				break
 		boss_name_label.text = name_text
 		_boss_art(boss_hp_bar).snap()
+		_boss_art(boss_hp_bar).set_style(_boss_art_style_for(_current_boss))
 		# Posicionamento: Duskrose fica no TOPO do mapa, então a barra dela
 		# vai pro RODAPÉ pra não sobrepor visualmente. Outros bosses (Mage
 		# Monkey no centro) usam a posição padrão no topo da tela.
@@ -731,6 +732,9 @@ func _fill_boss_bar(bar: Control, fill: ColorRect, label: Label, name_label: Lab
 		return
 	if not bar.visible:
 		_boss_art(bar).snap()
+	var art_style: StringName = _boss_art_style_for(boss)
+	if _boss_art(bar).style != art_style:
+		_boss_art(bar).set_style(art_style)
 	bar.visible = true
 	name_label.text = name_text
 	if not ("hp" in boss) or not ("max_hp" in boss):
@@ -2116,6 +2120,7 @@ const _DEATH_SOURCE_LABELS: Dictionary = {
 	"duskrose_toxic": "HUD_DEATH_BY_DUSKROSE_TOXIC",
 	"duskrose_projectile": "HUD_DEATH_BY_DUSKROSE_PROJECTILE",
 	"duskrose_dash": "HUD_DEATH_BY_DUSKROSE_DASH",
+	"duskrose_dash_buffed": "HUD_DEATH_BY_DUSKROSE_BUFFED_STRIKE",
 	"rose_monster": "HUD_DEATH_BY_ROSE_MONSTER",
 }
 
@@ -3074,6 +3079,13 @@ func _install_boss_art(bar: Control) -> void:
 
 func _boss_art(bar: Control) -> BossHpArt:
 	return bar.get_meta("boss_art") as BossHpArt
+
+
+# Duskrose: essência rosa + pétala no medalhão (diferencia do Mage Monkey).
+func _boss_art_style_for(boss: Node) -> StringName:
+	if boss != null and is_instance_valid(boss) and boss.is_in_group("duskrose"):
+		return BossHpArt.STYLE_ROSE
+	return BossHpArt.STYLE_DEFAULT
 
 
 # Alerta de estrutura atacada: medalhão em pixel art (EdgeIndicator, opção B)

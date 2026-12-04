@@ -241,6 +241,7 @@ HUD_DEATH_BY_DUSKROSE_THORN_WALL,Morto pela barreira de espinhos,Killed by the t
 HUD_DEATH_BY_DUSKROSE_TOXIC,Morto pelo véu tóxico da Duskrose,Killed by Duskrose's toxic veil,Muerto por el velo tóxico de Duskrose,Tué par le voile toxique de Duskrose
 HUD_DEATH_BY_DUSKROSE_PROJECTILE,Morto pelos projéteis da Duskrose,Killed by Duskrose's projectiles,Muerto por los proyectiles de Duskrose,Tué par les projectiles de Duskrose
 HUD_DEATH_BY_DUSKROSE_DASH,Morto pelo investida da Duskrose,Killed by Duskrose's lunge,Muerto por la embestida de Duskrose,Tué par la charge de Duskrose
+HUD_DEATH_BY_DUSKROSE_BUFFED_STRIKE,Morto pelo golpe crítico da Duskrose,Killed by Duskrose's critical strike,Muerto por el golpe crítico de Duskrose,Tué par le coup critique de Duskrose
 HUD_DEATH_BY_ROSE_MONSTER,Morto pelo cuspe da Rosa Monstro,Killed by Rose Monster's spit,Muerto por el escupitajo de la Rosa Monstruo,Tué par le crachat de Rose Monstre
 HUD_HINT_MOVE,Movimentar,Move,Moverse,Se déplacer
 HUD_HINT_ATTACK,Atirar,Shoot,Disparar,Tirer
@@ -699,6 +700,7 @@ DEV_BOSS_N,Boss %d,Boss %d,Jefe %d,Boss %d
 DEV_FINISH_WAVE,⏭ Encerrar wave (vai pra loja),⏭ End wave (goes to shop),⏭ Terminar oleada (va a la tienda),⏭ Terminer la vague (va à la boutique)
 DEV_GODMODE,Vida infinita,Infinite health,Vida infinita,Vie infinie
 DEV_CLOCK_100,Relógio 100%,Clock 100%,Reloj 100%,Horloge 100%
+DEV_DUSKROSE_BUFFED_100,Duskrose: golpe buffado 100%,Duskrose: buffed strike 100%,Duskrose: golpe potenciado 100%,Duskrose : coup renforcé 100%
 DEV_ADD_GOLD,+50 ouro,+50 gold,+50 oro,+50 or
 DEV_HEAL,Curar,Heal,Curar,Soigner
 DEV_SHOP,Loja,Shop,Tienda,Boutique

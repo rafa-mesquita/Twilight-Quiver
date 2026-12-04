@@ -211,6 +211,12 @@ static func set_clock_always(on: bool) -> void:
 	GameState.dev_clock_always_drop = on
 
 
+# Todo golpe melee da Duskrose sai buffado (vermelho + hitkill) — pra testar o
+# visual/sensação sem depender do RNG de 20%.
+static func set_duskrose_buffed_always(on: bool) -> void:
+	GameState.dev_duskrose_buffed_always = on
+
+
 # Liga/desliga o override do BirthdayEvent. Quando ON, qualquer player ve chapeu e
 # fireworks. Util pra testar sem precisar mudar data/nick.
 static func set_party(tree: SceneTree, on: bool) -> void:

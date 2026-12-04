@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bngouwsqs3ph5"
+path="res://.godot/imported/grito iaah 1.mp3-6967ee46b6ce99241c8c1faf83ac0d50.mp3str"
+
+[deps]
+
+source_file="res://assets/enemies/duskrose/grito iaah 1.mp3"
+dest_files=["res://.godot/imported/grito iaah 1.mp3-6967ee46b6ce99241c8c1faf83ac0d50.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

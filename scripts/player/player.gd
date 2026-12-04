@@ -5791,6 +5791,26 @@ func take_damage(amount: float, source_id: String = "") -> void:
 		_die()
 
 
+# Hitkill (golpe buffado da Duskrose): mata na hora atravessando TUDO que o
+# take_damage respeita — escudos (Fonte/Água), armadura, esquiva %, i-frames do
+# dash/Fenda e o esconderijo do Pai do Verde. Só a Vida Infinita do dev protege.
+func take_lethal_hit(source_id: String) -> void:
+	if is_dead or GameState.dev_godmode:
+		return
+	var dealt: float = hp
+	hp = 0.0
+	notify_damage_taken(dealt, source_id)
+	hp_changed.emit(hp, max_hp)
+	hp_bar.set_ratio(0.0)
+	_flash_damage()
+	_spawn_damage_effect()
+	_spawn_damage_number(dealt)
+	if damage_audio != null:
+		damage_audio.play()
+	stats_killed_by = source_id if not source_id.is_empty() else "unknown"
+	_die()
+
+
 func _die() -> void:
 	# Path B: replay por frames — segue gravando até REPLAY_POST_DEATH_MS depois da morte
 	# pra o replay mostrar o HP chegando a 0 / golpe fatal (senão o corte fica brusco).

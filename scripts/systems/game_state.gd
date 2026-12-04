@@ -18,6 +18,10 @@ var dev_godmode: bool = false
 # Checado em ClockDrop.try_drop. Toggle no dev_panel.
 var dev_clock_always_drop: bool = false
 
+# Dev: todo golpe melee da Duskrose sai buffado (vermelho + hitkill), ignorando
+# a chance de 20%. Checado em duskrose._roll_buffed_strike. Toggle no dev_panel.
+var dev_duskrose_buffed_always: bool = false
+
 # Força a carta "Último Desejo" a aparecer no próximo roll do shop, ignorando
 # weight e wave 5+. Resetado pelo wave_shop ao consumir o flag. Setado pelo
 # dev_panel pra testar a feature sem depender de RNG.
