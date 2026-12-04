@@ -133,6 +133,7 @@ var stone_aoe_knockback: float = 70.0
 var stone_stun_duration: float = 2.0
 # Escala do tamanho da pedra (visual + hitbox), L2+. 1.0 = original.
 var stone_size_scale: float = 1.0
+var _stone_flight_shadow: Polygon2D = null
 # % do dano de referência aplicada pelo AoE por gatilho.
 const STONE_SPLASH_PCT: float = 0.5  # hit direto: 50% nos OUTROS (alvo já levou 100%)
 const STONE_LAND_PCT: float = 0.8    # cair no range / estrutura / parede: 80% em todos
@@ -344,12 +345,20 @@ func _ready() -> void:
 	# já existem e caem juntos.
 	if is_rain:
 		_start_rain_fall()
+	elif is_stone and not is_spectral:
+		var shadow_half_width := 6 if stone_size_scale == 1.0 else 7
+		_stone_flight_shadow = _make_stone_shadow(0.18, shadow_half_width)
+		_stone_flight_shadow.name = "StoneFlightShadow"
+		# Sobrepõe a base do sprite para a pedra parecer rolar no chão.
+		_stone_flight_shadow.offset = Vector2(0.0, 5.0)
+		add_child(_stone_flight_shadow)
+		_sync_stone_flight_shadow()
 
 
 # Queda da flecha da chuva: o nó fica parado no ponto de impacto (rotação PI/2 →
 # eixo x local aponta pra baixo na tela); os filhos visuais começam RAIN_FALL_HEIGHT
-# px pra cima (local −x) e descem até a posição original. Sombra no chão cresce
-# conforme a flecha se aproxima. No fim do tween: _rain_land().
+# px pra cima (local −x) e descem até a posição original. A sombra no chão fica
+# mais visível conforme a flecha se aproxima. No fim do tween: _rain_land().
 func _start_rain_fall() -> void:
 	set_deferred("monitoring", false)
 	# Vem do céu: Y-sort pela origem no chão, sem o z −1 do voo rasante.
@@ -367,16 +376,23 @@ func _start_rain_fall() -> void:
 		tw.tween_property(n2d, "position", rest, RAIN_FALL_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	_rain_shadow = _make_rain_shadow()
 	add_child(_rain_shadow)
-	tw.tween_property(_rain_shadow, "scale", Vector2.ONE, RAIN_FALL_TIME)
+	if not is_stone:
+		tw.tween_property(_rain_shadow, "scale", Vector2.ONE, RAIN_FALL_TIME)
 	tw.tween_property(_rain_shadow, "modulate:a", 1.0, RAIN_FALL_TIME)
 	tw.chain().tween_callback(_rain_land)
 
 
-# Elipse escura no chão (6×2.5 px na tela). O nó está girado PI/2, então a elipse é
-# desenhada em coordenadas locais já giradas (eixo largo = y local = x da tela).
 func _make_rain_shadow() -> Polygon2D:
-	var poly := Polygon2D.new()
+	var poly := _make_stone_shadow(0.25) if is_stone else Polygon2D.new()
 	poly.name = "RainShadow"
+	poly.z_index = -1
+	poly.modulate.a = 0.4
+	if is_stone:
+		# Compensa a rotação da flecha. Mantém a silhueta no grid durante o fade.
+		poly.rotation = -PI / 2.0
+		return poly
+
+	# Elipse das outras flechas em coordenadas locais da flecha girada.
 	var pts := PackedVector2Array()
 	for i in 12:
 		var t: float = TAU * float(i) / 12.0
@@ -384,10 +400,28 @@ func _make_rain_shadow() -> Polygon2D:
 		pts.append(screen.rotated(-PI / 2.0))
 	poly.polygon = pts
 	poly.color = Color(0.0, 0.0, 0.0, 0.35)
-	poly.z_index = -1
 	poly.scale = Vector2(0.3, 0.3)
-	poly.modulate.a = 0.4
 	return poly
+
+
+func _make_stone_shadow(opacity: float, half_width: int = 7) -> Polygon2D:
+	var poly := Polygon2D.new()
+	var edge := half_width - 1
+	var cap := half_width - 3
+	poly.polygon = PackedVector2Array([
+		Vector2(-cap, -3), Vector2(cap, -3), Vector2(cap, -2), Vector2(edge, -2),
+		Vector2(edge, -1), Vector2(half_width, -1), Vector2(half_width, 1), Vector2(edge, 1),
+		Vector2(edge, 2), Vector2(cap, 2), Vector2(cap, 3), Vector2(-cap, 3),
+		Vector2(-cap, 2), Vector2(-edge, 2), Vector2(-edge, 1), Vector2(-half_width, 1),
+		Vector2(-half_width, -1), Vector2(-edge, -1), Vector2(-edge, -2), Vector2(-cap, -2),
+	])
+	poly.color = Color(0.0, 0.0, 0.0, opacity)
+	return poly
+
+
+func _sync_stone_flight_shadow() -> void:
+	if _stone_flight_shadow != null:
+		_stone_flight_shadow.global_rotation = 0.0
 
 
 # Pouso da flecha da chuva. Acha o inimigo válido mais próximo em RAIN_IMPACT_RADIUS
@@ -930,6 +964,7 @@ func _apply_hitbox_scale() -> void:
 func set_direction(dir: Vector2) -> void:
 	direction = dir.normalized()
 	rotation = direction.angle()
+	_sync_stone_flight_shadow()
 	# Origem do "lançamento" (a posição já foi setada pelo spawner antes daqui).
 	_spawn_pos = global_position
 	if trail != null:
@@ -1734,6 +1769,7 @@ func _perform_ricochet(hit_target: Node = null) -> bool:
 	global_position += new_dir * RICOCHET_PUSH
 	direction = new_dir
 	rotation = direction.angle()
+	_sync_stone_flight_shadow()
 	# Pedra: rearma o lifetime pra o quique ter um range CURTO fixo, fresco a
 	# partir daqui (sem isso usaria só o tempo restante / herdaria range longo).
 	if is_stone:
