@@ -384,7 +384,7 @@ var _selected_upgrade_idxs: Array[int] = []
 const GLOBAL_REROLL_COSTS: Array[int] = [1, 3, 6]
 const MAX_GLOBAL_REROLLS: int = 3
 var _global_rerolls_used: int = 0
-# Estou com Sorte (item): se true, o PRIMEIRO reroll deste shop custa 0.
+# Estou com Sorte: um reroll grátis extra antes dos rerolls pagos.
 var _lucky_first_roll_free: bool = false
 @onready var global_reroll_btn: TextureButton = $Root/GlobalReroll/Btn
 @onready var global_reroll_cost: Label = $Root/GlobalReroll/CostLabel
@@ -2895,15 +2895,20 @@ func _refresh_bonus_counter() -> void:
 # 1 botão único faz reroll de TUDO (status, estrutura, aliado, upgrade) ao
 # mesmo tempo. Mais simples e mais limpo visualmente.
 
+func _has_global_rerolls_left() -> bool:
+	return _global_rerolls_used < MAX_GLOBAL_REROLLS + int(_lucky_first_roll_free)
+
+
 func _next_global_reroll_cost() -> int:
 	if _global_rerolls_used == 0 and _lucky_first_roll_free:
 		return 0
-	var idx: int = clampi(_global_rerolls_used, 0, GLOBAL_REROLL_COSTS.size() - 1)
+	var paid_rerolls_used: int = _global_rerolls_used - int(_lucky_first_roll_free)
+	var idx: int = mini(paid_rerolls_used, GLOBAL_REROLL_COSTS.size() - 1)
 	return GLOBAL_REROLL_COSTS[idx]
 
 
 func _on_global_reroll() -> void:
-	if _global_rerolls_used >= MAX_GLOBAL_REROLLS:
+	if not _has_global_rerolls_left():
 		return
 	var cost: int = _next_global_reroll_cost()
 	var player := _get_player()
@@ -2950,7 +2955,7 @@ func _refresh_global_reroll() -> void:
 		global_reroll_cost.visible = true
 	if global_reroll_coin != null:
 		global_reroll_coin.visible = true
-	var maxed: bool = _global_rerolls_used >= MAX_GLOBAL_REROLLS
+	var maxed: bool = not _has_global_rerolls_left()
 	var cost: int = _next_global_reroll_cost()
 	var player := _get_player()
 	var current_gold: int = player.gold if player != null else 0
