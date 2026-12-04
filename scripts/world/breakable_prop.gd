@@ -3,7 +3,7 @@ extends Node2D
 
 # Base dos props do cenário que quebram com tiros (árvores, postes). Cada
 # projétil que bate no corpo sólido do prop conta 1 tiro, de qualquer fonte
-# (player, torre, aliado, inimigo); no HITS_TO_BREAK-ésimo ele quebra: corpo
+# (player, torre, aliado, inimigo); ao atingir hits_to_break ele quebra: corpo
 # encolhe pro tamanho do escombro, sem fade, sombra menor, som. No início do
 # próximo round o wave_manager chama regrow_all e ele volta inteiro.
 # Os projéteis avisam via BreakableProp.notify_hit(body, pos) no ramo de "bateu
@@ -20,6 +20,7 @@ const REGROW_TIME: float = 0.5
 const REGROW_STAGGER: float = 0.4
 const KILL_EFFECT: PackedScene = preload("res://scenes/effects/kill_effect.tscn")
 
+@export_range(1, 100) var hits_to_break: int = HITS_TO_BREAK
 @export var body_shape_path: NodePath = ^"TrunkBody/CollisionShape2D"
 # Colisão do escombro: menor que a do prop inteiro, só a base quebrada.
 @export var broken_body_size: Vector2 = Vector2(6, 4)
@@ -41,6 +42,7 @@ var _body_pos: Vector2
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	hits_left = hits_to_break
 	var cs := get_node_or_null(body_shape_path) as CollisionShape2D
 	if cs != null:
 		_body_shape = cs.shape
@@ -60,20 +62,22 @@ static func notify_hit(body: Node, at: Vector2) -> void:
 		n = n.get_parent()
 
 
-# Início do round: tudo que quebrou volta, cada um com um atrasinho aleatório
-# pra não brotarem todos no mesmo frame.
+# Início do round: cada prop restaura o estado definido pela sua classe.
 static func regrow_all(tree: SceneTree) -> void:
 	for n in tree.get_nodes_in_group(GROUP):
 		var bp := n as BreakableProp
-		if bp == null or not bp.is_broken:
-			continue
-		var delay := randf_range(0.0, REGROW_STAGGER)
-		if delay <= 0.0:
-			bp.regrow()
-		else:
-			tree.create_timer(delay).timeout.connect(func() -> void:
-				if is_instance_valid(bp):
-					bp.regrow())
+		if bp != null:
+			bp._reset_for_round()
+
+
+func _reset_for_round() -> void:
+	if not is_broken:
+		return
+	var delay := randf_range(0.0, REGROW_STAGGER)
+	if delay <= 0.0:
+		regrow()
+	else:
+		get_tree().create_timer(delay).timeout.connect(regrow)
 
 
 func register_hit(_at: Vector2) -> void:
@@ -106,7 +110,7 @@ func regrow() -> void:
 	if not is_broken:
 		return
 	is_broken = false
-	hits_left = HITS_TO_BREAK
+	hits_left = hits_to_break
 	_kill_tweens()
 	_set_broken_body(false)
 	_set_fade_enabled(true)

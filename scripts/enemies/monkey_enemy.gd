@@ -3,6 +3,7 @@ extends CharacterBody2D
 @export var speed: float = 40.0
 @export var max_hp: float = 40.0
 @export var damage: float = 18.0
+@export var player_damage_source: String = "monkey"
 @export var attack_range: float = 12.0
 @export var attack_cooldown: float = 0.5
 @export var damage_effect_scene: PackedScene
@@ -157,18 +158,7 @@ func _physics_process(delta: float) -> void:
 		var aim: Vector2 = AimTarget.pos(current_target)
 		var to_target: Vector2 = aim - global_position
 		var dist: float = to_target.length()
-		# Chase pos: quando longe, mira em ponto offset; quando perto, direto.
-		# - NORMAL: offset pequeno fixo (anti-clumping/halo).
-		# - FLANKER: offset PERPENDICULAR à linha monkey→player a cada frame, do
-		#   lado escolhido. Sempre aponta pra um lado, nunca pra trás.
-		var chase_pos: Vector2 = aim
-		if dist > OFFSET_BLEND_DIST:
-			if _behavior == Behavior.FLANKER and dist > 0.01:
-				var dir_to: Vector2 = to_target / dist
-				var perp: Vector2 = Vector2(-dir_to.y, dir_to.x) * _flank_side
-				chase_pos = aim + perp * _flank_distance
-			else:
-				chase_pos = aim + _chase_offset
+		var chase_pos := _chase_position(aim, to_target, dist)
 		var dir_offset: Vector2 = (chase_pos - global_position).normalized()
 		# Estruturas: range maior pra compensar o body grande (collision impede
 		# o monkey de chegar dentro de attack_range padrão do centro da torre).
@@ -176,7 +166,7 @@ func _physics_process(delta: float) -> void:
 		if current_target.is_in_group("structure"):
 			effective_range += structure_attack_range_bonus
 
-		if dist > effective_range:
+		if dist > effective_range or not _can_approach_to_attack():
 			# Direção de movimento — se está em "stuck step", usa direção lateral
 			# pra contornar obstáculos; senão direto pro alvo (com/sem offset).
 			var move_dir: Vector2 = dir_offset
@@ -219,6 +209,19 @@ func _physics_process(delta: float) -> void:
 		_last_position = global_position
 
 
+func _chase_position(aim: Vector2, to_target: Vector2, dist: float) -> Vector2:
+	if dist <= OFFSET_BLEND_DIST:
+		return aim
+	if _behavior == Behavior.FLANKER:
+		var direction := to_target / dist
+		return aim + Vector2(-direction.y, direction.x) * _flank_side * _flank_distance
+	return aim + _chase_offset
+
+
+func _can_approach_to_attack() -> bool:
+	return true
+
+
 func _attack() -> void:
 	can_hit = false
 	is_attacking = true
@@ -242,7 +245,7 @@ func _on_frame_changed() -> void:
 				if is_curse_ally:
 					CurseAllyHelper.apply_ally_curse_on_damage(current_target, self)
 				if current_target.is_in_group("player"):
-					current_target.take_damage(damage, "monkey")
+					current_target.take_damage(damage, player_damage_source)
 				else:
 					# Estruturas levam 40% do dano (60% redução). Outros alvos
 					# (tank_ally tipo Claudio) levam dano cheio.

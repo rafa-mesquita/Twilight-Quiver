@@ -104,6 +104,8 @@ const BOSS_DUAL_INTRO_PAN: float = 1.6
 const BOSS_INTRO_PAN_DURATION: float = 2.0
 
 var wave_number: int = 0
+var well_is_fragile_this_wave: bool = false
+var _well_durability_rng := RandomNumberGenerator.new()
 var spawn_points: Array[Marker2D] = []
 var spawn_cooldown: float = 0.0
 var wave_active: bool = false
@@ -156,6 +158,7 @@ var structure_shop_waves: Array[int] = []
 
 func _ready() -> void:
 	add_to_group("wave_manager")
+	_well_durability_rng.randomize()
 	var sched_rng := RandomNumberGenerator.new()
 	sched_rng.randomize()
 	var pre_boss_shops: Array[int] = []
@@ -242,6 +245,7 @@ func dev_finish_wave() -> void:
 	# Mata todos os enemies vivos e força _finish_wave (vai pro shop).
 	if not wave_active:
 		return
+	BreakableWell.cancel_pending_bat_releases(get_tree())
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if is_instance_valid(e):
 			e.queue_free()
@@ -338,7 +342,7 @@ func _update_last_enemies_indicator() -> void:
 
 
 func _all_enemies_spawned() -> bool:
-	if wave_config.is_empty():
+	if wave_config.is_empty() or BreakableWell.pending_bat_count(get_tree()) > 0:
 		return false
 	for k: String in wave_config.keys():
 		if int(spawned_this_wave.get(k, 0)) < int(wave_config[k]["total"]):
@@ -371,11 +375,12 @@ func _start_next_wave() -> void:
 	# isso os corações sobravam pra próxima wave e o player ganhava cura grátis.
 	_cleanup_remaining_hearts()
 	wave_number += 1
+	_roll_well_durability()
 	# Crepúsculo: o dia escurece aos poucos ao longo da run (arenas inclusas).
 	var dc := get_tree().get_first_node_in_group(DayCycle.GROUP) as DayCycle
 	if dc != null:
 		dc.on_wave_started(wave_number, _uses_duskrose_arena(wave_number))
-	# Árvores e postes quebrados no round anterior voltam.
+	# Os props voltam ao estado definido para esta rodada.
 	BreakableProp.regrow_all(get_tree())
 	# Telemetria: emite run_start na wave 1, wave_reached em waves >= 2.
 	if wave_number == 1 and Engine.has_singleton("Telemetry") == false:
@@ -491,6 +496,10 @@ func _start_next_wave() -> void:
 	_emit_progress()
 
 
+func _roll_well_durability() -> void:
+	well_is_fragile_this_wave = _well_durability_rng.randf() < BreakableWell.FRAGILE_WAVE_CHANCE
+
+
 func _calc_total_to_spawn() -> int:
 	var t: int = 0
 	for k: String in wave_config.keys():
@@ -502,7 +511,7 @@ func _calc_total_to_spawn() -> int:
 # (cresce com invocações). Antes era "spawnados da cota − vivos no grupo enemy",
 # que ia negativo com insetos/rosas/hordas de boss (barra andava pra trás).
 func _emit_progress() -> void:
-	var unspawned: int = _unspawned_quota()
+	var unspawned: int = _unspawned_quota() + BreakableWell.pending_bat_count(get_tree())
 	# Gorilla vivo com escudo: o contador acompanha a leva de magos que o
 	# protege (cheio = escudo caiu; leva nova = volta pro fundo).
 	var horde: bool = false
@@ -762,7 +771,8 @@ func _alive_count_of(type_key: String) -> int:
 
 
 func _total_alive() -> int:
-	return get_tree().get_nodes_in_group("enemy").size()
+	# Entre duas saídas do poço, ainda há inimigos a enfrentar nesta rodada.
+	return get_tree().get_nodes_in_group("enemy").size() + BreakableWell.pending_bat_count(get_tree())
 
 
 func _spawn_one(type_key: String) -> void:

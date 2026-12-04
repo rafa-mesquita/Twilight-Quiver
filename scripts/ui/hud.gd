@@ -2116,6 +2116,7 @@ func _on_menu_pressed() -> void:
 const _DEATH_SOURCE_LABELS: Dictionary = {
 	"melee": "HUD_DEATH_BY_MELEE",
 	"monkey": "HUD_DEATH_BY_MONKEY",
+	"bat": "HUD_DEATH_BY_BAT",
 	"stone_cube": "HUD_DEATH_BY_STONE_CUBE",
 	"insect": "HUD_DEATH_BY_INSECT",
 	"insect_poison": "HUD_DEATH_BY_INSECT_POISON",
