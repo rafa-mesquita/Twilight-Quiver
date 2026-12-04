@@ -171,6 +171,9 @@ func request_level(id: String, level: int) -> void:
 		# Com "Ignorar regras" nada e bloqueado: cap enorme pra nao expulsar aliado.
 		var cap: int = 999 if ignore_rules else pet_cap()
 		reload_fn.call(DevCatalog.swap_snapshot(levels, id, level, not ignore_rules, cap, pet_order))
+		# O reload já tirou este painel da árvore (get_tree() null): não atualiza
+		# mais nada aqui — no build exportado isso fechava o jogo.
+		return
 	elif level > cur:
 		DevActions.apply_up_to(get_tree(), id, level)
 		if kind == "ally" and cur == 0:
@@ -203,7 +206,8 @@ func _levels_without_structures() -> Dictionary:
 
 
 func _refresh() -> void:
-	if build_tab == null:
+	# Fora da árvore (cena sendo recarregada) get_tree() é null.
+	if build_tab == null or not is_inside_tree():
 		return
 	var levels: Dictionary = levels_fn.call()
 	var locks: Dictionary = {}

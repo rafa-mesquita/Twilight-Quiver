@@ -1279,7 +1279,7 @@ func _on_arrow_rain_counter_changed(counter: int, level: int) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var sprite: TextureRect = icon.get_node("Sprite")
 	sprite.self_modulate = RAIN_ICON_COLORS[_rain_element_key(player)]
-	var trigger: int = 5
+	var trigger: int = 4
 	if player != null and "ARROW_RAIN_TRIGGER" in player:
 		var trig: Array = player.ARROW_RAIN_TRIGGER
 		trigger = int(trig[clampi(level - 1, 0, trig.size() - 1)])

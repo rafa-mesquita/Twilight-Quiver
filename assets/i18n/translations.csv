@@ -719,9 +719,9 @@ DEV_EQUIP_DIAMOND,Equipar Diamante,Equip Diamond,Equipar Diamante,Équiper le Di
 DEV_DIAMOND_TARGET,Diamante: %s,Diamond: %s,Diamante: %s,Diamant : %s
 DEV_BACK_TO_MENU,Voltar ao menu,Back to menu,Volver al menú,Retour au menu
 SHOP_UPG_ARROW_RAIN,Chuva de Flechas,Arrow Rain,Lluvia de Flechas,Pluie de flèches
-SHOP_ARROW_RAIN_DESC_1,"A cada 5 ataques, cai uma chuva de 5 flechas na mira (50% do dano). Aplica o elemental","Every 5 attacks, a rain of 5 arrows falls on your aim (50% damage). Applies your elemental","Cada 5 ataques, cae una lluvia de 5 flechas en tu mira (50% del daño). Aplica tu elemental","Toutes les 5 attaques, une pluie de 5 flèches tombe sur ta visée (50 % des dégâts). Applique ton élémentaire"
+SHOP_ARROW_RAIN_DESC_1,"A cada 4 ataques, cai uma chuva de 5 flechas na mira (50% do dano). Aplica o elemental","Every 4 attacks, a rain of 5 arrows falls on your aim (50% damage). Applies your elemental","Cada 4 ataques, cae una lluvia de 5 flechas en tu mira (50% del daño). Aplica tu elemental","Toutes les 4 attaques, une pluie de 5 flèches tombe sur ta visée (50 % des dégâts). Applique ton élémentaire"
 SHOP_ARROW_RAIN_DESC_2,Chuva de 7 flechas com 60% do dano,Rain of 7 arrows dealing 60% damage,Lluvia de 7 flechas con 60% del daño,Pluie de 7 flèches à 60 % des dégâts
-SHOP_ARROW_RAIN_DESC_3,A chuva cai a cada 4 ataques,The rain falls every 4 attacks,La lluvia cae cada 4 ataques,La pluie tombe toutes les 4 attaques
-SHOP_ARROW_RAIN_DESC_4,"A cada 3 ataques: 9 flechas, 70% do dano e área maior","Every 3 attacks: 9 arrows, 70% damage and a larger area","Cada 3 ataques: 9 flechas, 70% del daño y área mayor","Toutes les 3 attaques : 9 flèches, 70 % des dégâts et zone plus grande"
+SHOP_ARROW_RAIN_DESC_3,A chuva cai a cada 3 ataques,The rain falls every 3 attacks,La lluvia cae cada 3 ataques,La pluie tombe toutes les 3 attaques
+SHOP_ARROW_RAIN_DESC_4,"A cada 2 ataques: 9 flechas, 70% do dano e área maior","Every 2 attacks: 9 arrows, 70% damage and a larger area","Cada 2 ataques: 9 flechas, 70% del daño y área mayor","Toutes les 2 attaques : 9 flèches, 70 % des dégâts et zone plus grande"
 SHOP_DIAMANTE_DESC_ARROW_RAIN,💎 cai uma segunda chuva logo depois e a área fica maior,💎 a second rain falls right after and the area grows,💎 cae una segunda lluvia justo después y el área es mayor,💎 une deuxième pluie tombe juste après et la zone s'agrandit
 DMG_PANEL_ARROW_RAIN,Chuva de Flechas,Arrow Rain,Lluvia de Flechas,Pluie de flèches

@@ -94,10 +94,27 @@ func _initialize() -> void:
 	check(bad == 0, "estresse: 0 pontos fora do raio (%d)" % bad)
 
 	# Centro limitado
-	var cc: Vector2 = p._clamp_rain_center(Vector2(1000, 0))
-	check(cc.distance_to(p.global_position) <= 330.001 and cc.x > 329.0, "aim a 1000px: centro a 330px (%s)" % cc)
-	check(p._clamp_rain_center(Vector2(100, 0)).is_equal_approx(Vector2(100, 0)), "aim perto: inalterado")
-	check(p._arrow_rain_center().distance_to(p.global_position) <= 330.001, "_arrow_rain_center dentro do alcance")
+	# Centro = cursor, desde que esteja na tela. Bug do playtest: na borda do mapa
+	# a câmera trava, o player fica fora do centro e dá pra mirar a >330 px; o
+	# limite fixo de 330 px puxava a chuva pra perto do player.
+	var saved_pos: Vector2 = p.global_position
+	p.global_position = Vector2(600, 0)
+	var view := Rect2(100, -154, 548, 308)  # tela vista pela câmera (player no canto direito)
+	var far_on_screen: Vector2 = p._clamp_rain_center(Vector2(150, 0), view)
+	check(far_on_screen.is_equal_approx(Vector2(150, 0)), "mira longe (450 px) mas na tela: cai no cursor (%s)" % far_on_screen)
+	check(p._clamp_rain_center(Vector2(500, 20), view).is_equal_approx(Vector2(500, 20)), "mira perto: inalterada")
+	var off_screen: Vector2 = p._clamp_rain_center(Vector2(-500, 400), view)
+	check(view.grow(0.001).has_point(off_screen), "mira fora da tela: presa na borda da tela (%s)" % off_screen)
+	p.global_position = saved_pos
+	check(p._arrow_rain_center() != Vector2.INF, "_arrow_rain_center responde sem câmera")
+
+	# Mira travada no CLIQUE (igual à direção da flecha). Bug do playtest: o
+	# centro era lido no release; mexendo o mouse rápido durante a puxada do arco,
+	# a chuva ia pra onde o mouse estava no release, não pra onde a flecha foi.
+	p._start_attack()
+	check(p._rain_locked_aim == p.get_global_mouse_position(), "clique trava a mira da chuva no cursor")
+	p._rain_locked_aim = p.global_position + Vector2(40, 10)
+	check(p._arrow_rain_center().is_equal_approx(p.global_position + Vector2(40, 10)), "centro usa a mira travada, não o mouse do release")
 
 	# L1 completa + escalonamento
 	p.arrow_rain_level = 1

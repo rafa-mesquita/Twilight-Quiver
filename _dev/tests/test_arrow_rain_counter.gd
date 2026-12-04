@@ -28,22 +28,32 @@ func _initialize() -> void:
 	check(p.get_upgrade_count("arrow_rain") == 0, "começa sem")
 	p.apply_upgrade("arrow_rain")
 	check(p.get_upgrade_count("arrow_rain") == 1, "L1")
-	for i in 4:
+	# Gatilho 4/4/3/2 (L1-L4).
+	for i in 3:
 		p._release_arrow()
-	check(casts == 0 and p._arrow_rain_counter == 4, "L1: 4 ataques sem chuva")
-	# Subir de nível com contador alto: L1 (limiar 5) com contador 4 -> L3 (limiar 4)
-	p.apply_upgrade("arrow_rain")
-	p.apply_upgrade("arrow_rain")
-	check(p.arrow_rain_level == 3, "L3")
+	check(casts == 0 and p._arrow_rain_counter == 3, "L1: 3 ataques sem chuva")
 	p._release_arrow()
-	check(casts == 1 and p._arrow_rain_counter == 0, "subiu de nível com contador alto: próximo ataque solta e zera")
-	for i in 4:
-		p._release_arrow()
-	check(casts == 2, "L3: a cada 4")
+	check(casts == 1 and p._arrow_rain_counter == 0, "L1: a cada 4")
 	p.apply_upgrade("arrow_rain")
 	for i in 3:
 		p._release_arrow()
-	check(casts == 3, "L4: a cada 3")
+	check(casts == 1 and p._arrow_rain_counter == 3, "L2: 3 ataques sem chuva")
+	# Subir de nível com contador alto: L2 (limiar 4) com contador 3 -> L3 (limiar 3)
+	p.apply_upgrade("arrow_rain")
+	check(p.arrow_rain_level == 3, "L3")
+	p._release_arrow()
+	check(casts == 2 and p._arrow_rain_counter == 0, "subiu de nível com contador alto: próximo ataque solta e zera")
+	for i in 3:
+		p._release_arrow()
+	check(casts == 3, "L3: a cada 3")
+	p.apply_upgrade("arrow_rain")
+	p._release_arrow()
+	check(casts == 3 and p._arrow_rain_counter == 1, "L4: 1 ataque sem chuva")
+	p._release_arrow()
+	check(casts == 4, "L4: a cada 2")
+	for i in 2:
+		p._release_arrow()
+	check(casts == 5, "L4: a cada 2 de novo")
 	for i in 9:
 		p.apply_upgrade("arrow_rain")
 	check(p.arrow_rain_level == 4, "capa em 4")

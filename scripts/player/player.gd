@@ -118,11 +118,10 @@ var multi_arrow_level: int = 0  # capa em 4 (níveis 1-4)
 var double_arrows_level: int = 0  # capa em 4 (níveis 1-4) — mutuamente exclusivo com multi_arrow
 var arrow_rain_level: int = 0  # Chuva de Flechas (níveis 1-4): a cada N ataques cai uma chuva na mira
 var _arrow_rain_counter: int = 0
-const ARROW_RAIN_TRIGGER: Array[int] = [5, 5, 4, 3]
+const ARROW_RAIN_TRIGGER: Array[int] = [4, 4, 3, 2]
 const ARROW_RAIN_COUNT: Array[int] = [5, 7, 7, 9]
 const ARROW_RAIN_DMG: Array[float] = [0.5, 0.6, 0.6, 0.7]
 const ARROW_RAIN_RADIUS: Array[float] = [45.0, 45.0, 45.0, 60.0]
-const ARROW_RAIN_MAX_DIST: float = 330.0
 const ARROW_RAIN_SPREAD_TIME: float = 0.4
 const ARROW_RAIN_FALL_TIME: float = 0.25  # = arrow.gd RAIN_FALL_TIME (antecipação do inimigo andando)
 const ARROW_RAIN_DIAMOND_DELAY: float = 0.35
@@ -689,6 +688,9 @@ var _replay_capture_dead_until_ms: int = 0    # enquanto > now, segue capturando
 var _replay_suspend_capture: bool = false     # pausa captura durante o screenshot limpo da morte
 var locked_aim_dir: Vector2 = Vector2.RIGHT
 var locked_facing_left: bool = false
+# Chuva de Flechas: mira travada no clique (junto com locked_aim_dir). INF = sem
+# clique ainda (usa o mouse atual).
+var _rain_locked_aim: Vector2 = Vector2.INF
 var start_position: Vector2 = Vector2.ZERO
 
 # Status effects (slow + poison DoT). Slow só rastreia o multiplicador mais forte ativo.
@@ -1151,6 +1153,7 @@ func _start_attack() -> void:
 	# não do centro do player — senão a flecha sai paralela e erra o alvo por ~muzzle_offset_x.
 	var mouse_pos := get_global_mouse_position()
 	locked_facing_left = mouse_pos.x < global_position.x
+	_rain_locked_aim = mouse_pos  # a chuva cai onde a flecha foi mirada, não onde o mouse está no release
 	var predicted_muzzle := global_position + Vector2(
 		-muzzle_offset_x if locked_facing_left else muzzle_offset_x,
 		muzzle.position.y
@@ -6150,16 +6153,29 @@ func _arrow_rain_threshold() -> int:
 	return ARROW_RAIN_TRIGGER[clampi(arrow_rain_level - 1, 0, 3)]
 
 
+# Centro da chuva = mira travada no clique (a flecha sai no release, mas a direção
+# dela foi travada no clique — a chuva acompanha). Sem clique: mouse atual.
 func _arrow_rain_center() -> Vector2:
-	return _clamp_rain_center(get_global_mouse_position())
+	var aim: Vector2 = _rain_locked_aim if _rain_locked_aim != Vector2.INF else get_global_mouse_position()
+	return _clamp_rain_center(aim)
 
 
-# Limita a mira ao alcance máximo da chuva (nunca cai longe do player).
-func _clamp_rain_center(aim: Vector2) -> Vector2:
-	var off: Vector2 = aim - global_position
-	if off.length() > ARROW_RAIN_MAX_DIST:
-		off = off.normalized() * ARROW_RAIN_MAX_DIST
-	return global_position + off
+# A chuva cai no cursor, desde que ele esteja na tela; fora dela, presa na borda.
+# Antes era um limite fixo de 330 px do player: na borda do mapa a câmera trava, o
+# player fica fora do centro e a mira passava de 330 px — a chuva caía perto dele.
+# `view` vazio = área que a câmera mostra agora.
+func _clamp_rain_center(aim: Vector2, view: Rect2 = Rect2()) -> Vector2:
+	if not view.has_area():
+		view = _visible_world_rect()
+	if not view.has_area():
+		return aim
+	return aim.clamp(view.position, view.end)
+
+
+func _visible_world_rect() -> Rect2:
+	if not is_inside_tree():
+		return Rect2()
+	return get_canvas_transform().affine_inverse() * get_viewport_rect()
 
 
 func _arrow_rain_radius() -> float:
