@@ -198,6 +198,7 @@ static var _stone_impact_sfx_until: float = 0.0
 var fire_trail_enabled: bool = false
 var fire_trail_dps: float = 4.0
 var fire_trail_scale: float = 1.0  # lv4 do Fogo aumenta a área dos segmentos
+const FireTrail = preload("res://scripts/skills/fire_trail.gd")
 const FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/skills/fire_trail.tscn")
 const FIRE_TRAIL_SPACING: float = 18.0
 # Delay inicial pro rastro não sair colado na flecha — dá um espaço entre o
@@ -783,32 +784,25 @@ func _apply_piercing_visuals() -> void:
 
 
 func _try_spawn_fire_trail() -> void:
-	# Spawna 1 segmento na primeira chamada e depois 1 a cada FIRE_TRAIL_SPACING
-	# px percorridos. Cada segmento tem seu próprio lifetime/fade independente,
-	# então o primeiro spawnado é o primeiro a sumir (fade gradual ao longo do
-	# caminho).
+	# O dano continua centrado nos pontos da flecha. O desenho de cada
+	# segmento começa no ponto anterior para deixar o caminho contínuo.
 	if not _fire_trail_initialized:
 		_fire_trail_initialized = true
 		_fire_trail_last_pos = global_position
-		_spawn_fire_trail_segment()
+		_spawn_fire_trail_segment(global_position)
 		return
 	if global_position.distance_to(_fire_trail_last_pos) >= FIRE_TRAIL_SPACING:
+		_spawn_fire_trail_segment(_fire_trail_last_pos)
 		_fire_trail_last_pos = global_position
-		_spawn_fire_trail_segment()
 
 
-func _spawn_fire_trail_segment() -> void:
-	if FIRE_TRAIL_SCENE == null:
-		return
-	var seg: Node = FIRE_TRAIL_SCENE.instantiate()
-	if "damage_per_second" in seg:
-		seg.damage_per_second = fire_trail_dps
+func _spawn_fire_trail_segment(start: Vector2) -> void:
+	var seg := FIRE_TRAIL_SCENE.instantiate() as FireTrail
+	seg.damage_per_second = fire_trail_dps
 	_get_world().add_child(seg)
-	if seg is Node2D:
-		var s2d: Node2D = seg
-		s2d.global_position = global_position
-		if not is_equal_approx(fire_trail_scale, 1.0):
-			s2d.scale = Vector2(fire_trail_scale, fire_trail_scale)
+	seg.global_position = global_position
+	seg.scale = Vector2.ONE * fire_trail_scale
+	seg.start_offset = seg.to_local(start)
 
 
 func _apply_fire_visuals() -> void:

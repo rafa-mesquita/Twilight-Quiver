@@ -1,48 +1,85 @@
 extends Area2D
 
-# Segmento do rastro de fogo deixado pela flecha (lv2 do elemental Fogo).
-# Cada segmento dá DPS em inimigos que passem na área. Lifetime curto (2s, per
-# excalidraw spec) com fade no fim.
+# Cada segmento liga dois pontos do caminho da flecha. A área de dano fica
+# centrada no ponto de chegada, enquanto as brasas se apagam ao longo do trajeto.
 
 const LIFETIME: float = 2.0
-const FADE_DURATION: float = 0.4
+const FADE_DURATION: float = 1.4
 const TICK_INTERVAL: float = 0.5
+const EMBER_WIDTH: float = 1.2
+const GLOW_OUTER := Color(0.98, 0.39, 0.16, 0.12)
+const GLOW_INNER := Color(1.0, 0.49, 0.23, 0.26)
+const EMBER_COLOR := Color("eb8947")
+const HOT_COLOR := Color("ffc47e")
+const SMOKE_COLOR := Color("bbb0b1")
+const SMOKE_DURATION := 1.1
 
 @export var damage_per_second: float = 4.0
+var start_offset: Vector2 = Vector2.ZERO:
+	set(value):
+		start_offset = value
+		_variation = hash(global_position.floor())
+		if not start_offset.is_zero_approx() and posmod(_variation >> 8, 5) == 0:
+			var smoke := create_tween()
+			smoke.tween_interval(0.08 + float(posmod(_variation, 4)) * 0.04)
+			smoke.tween_property(self, "_smoke_progress", 1.0, SMOKE_DURATION)
+		queue_redraw()
 
+var _variation: int = 0
+var _smoke_progress: float = 0.0:
+	set(value):
+		_smoke_progress = value
+		queue_redraw()
 var _enemies_inside: Array[Node] = []
 var _life_remaining: float = LIFETIME
 var _tick_accum: float = 0.0
 
 
-const ORANGE_PULSE_NORMAL: Color = Color(1.0, 1.0, 1.0, 1.0)
-const ORANGE_PULSE_TINT: Color = Color(1.25, 0.75, 0.45, 1.0)
-const ORANGE_PULSE_PERIOD: float = 0.55
-
-
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	var sprite := get_node_or_null("Sprite") as AnimatedSprite2D
-	# Stagger: cada segmento começa num frame aleatório pra não pulsarem todos
-	# em sync (a flecha dropa vários segmentos no mesmo physics frame).
-	if sprite != null and sprite.sprite_frames != null:
-		var frame_count: int = sprite.sprite_frames.get_frame_count("default")
-		if frame_count > 1:
-			sprite.frame = randi() % frame_count
-			sprite.frame_progress = randf()
-	# Filtro laranja piscando suavemente no sprite (loop infinito até queue_free).
-	# Stagger inicial via offset random pra cada segmento pulsar fora de fase.
-	if sprite != null:
-		sprite.modulate = ORANGE_PULSE_NORMAL.lerp(ORANGE_PULSE_TINT, randf())
-		var pulse := sprite.create_tween().set_loops()
-		pulse.tween_property(sprite, "modulate", ORANGE_PULSE_TINT, ORANGE_PULSE_PERIOD)
-		pulse.tween_property(sprite, "modulate", ORANGE_PULSE_NORMAL, ORANGE_PULSE_PERIOD)
-	# Fade out nos últimos FADE_DURATION segundos. Modulate root começa em 0.85
-	# (definido na .tscn) e desce pra 0 no fim — preserva a opacidade base.
 	var tw := create_tween()
 	tw.tween_interval(LIFETIME - FADE_DURATION)
 	tw.tween_property(self, "modulate:a", 0.0, FADE_DURATION)
+
+
+func _draw() -> void:
+	var ember := start_offset * (0.23 + float(posmod(_variation, 6)) * 0.095)
+	if _smoke_progress > 0.0 and _smoke_progress < 1.0:
+		_draw_smoke(ember)
+	_draw_stroke(5.6, GLOW_OUTER)
+	_draw_stroke(3.1, GLOW_INNER)
+	_draw_stroke(EMBER_WIDTH, EMBER_COLOR)
+	if start_offset.is_zero_approx():
+		return
+	# Desloca as brasas em cada trecho para variar a borda e os pontos de brilho.
+	var axis := start_offset.normalized()
+	var side := axis.orthogonal()
+	if _variation % 2 == 0:
+		side = -side
+	var ember_glow := ember + side * 1.6
+	draw_line(ember_glow - axis * 1.5, ember_glow + axis * 2.0, GLOW_INNER, 2.0)
+	draw_line(ember - axis, ember + axis * 1.5 + side, EMBER_COLOR, 1.5)
+	draw_rect(Rect2((ember + side).floor(), Vector2.ONE), HOT_COLOR)
+	draw_rect(Rect2((start_offset * 0.76 - side * 1.3).floor(), Vector2.ONE), EMBER_COLOR)
+
+
+func _draw_smoke(origin: Vector2) -> void:
+	var progress := _smoke_progress
+	var opacity := smoothstep(0.0, 0.2, progress) * (1.0 - progress) * 0.43
+	var drift := float(posmod(_variation >> 4, 7) - 3)
+	var center := (origin + Vector2(drift * progress, -1.6 - progress * 12.0)).round()
+	var radius := 1.3 + progress * 2.5
+	draw_circle(center + Vector2(-0.8, -0.8), radius, Color(SMOKE_COLOR, opacity * 0.5))
+	draw_circle(center + Vector2(0.9, -0.1), radius * 0.74, Color(SMOKE_COLOR, opacity * 0.45))
+	draw_circle(center, radius * 0.7, Color(SMOKE_COLOR, opacity))
+
+
+func _draw_stroke(width: float, color: Color) -> void:
+	if not start_offset.is_zero_approx():
+		draw_line(start_offset, Vector2.ZERO, color, width)
+	# A ponta redonda cobre a junção quando a flecha muda de direção.
+	draw_circle(Vector2.ZERO, width * 0.5, color)
 
 
 func _process(delta: float) -> void:

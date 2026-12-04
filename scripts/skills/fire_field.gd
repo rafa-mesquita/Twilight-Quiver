@@ -1,6 +1,6 @@
 extends Area2D
 
-# Campo de fogo deixado pela skill direita do Fogo lv3. Aplica DPS a inimigos
+# Campo de fogo deixado pela skill do Fogo lv3. Aplica DPS a inimigos
 # dentro da área por `duration` segundos, depois fade e some.
 
 @export var damage_per_second: float = 12.0
@@ -16,31 +16,23 @@ extends Area2D
 @export var source_id: String = ""
 const TICK_INTERVAL: float = 0.5
 const BURNING_SOUND: AudioStream = preload("res://audios/mago de fogo/fogo queimando.mp3")
+const FieldVisual = preload("res://scripts/skills/fire_field_visual.gd")
 
 var _enemies_inside: Array[Node] = []
 var _life_remaining: float = 0.0
 var _tick_accum: float = 0.0
 var _burning_player: AudioStreamPlayer2D = null
 
+@onready var _visual: FieldVisual = $FieldVisual
+@onready var _collider: CollisionShape2D = $CollisionShape2D
+
 
 func _ready() -> void:
 	_life_remaining = duration
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	# Stagger das anims dos sprites filhos pra parecer caos de chamas (não sync).
-	for child in get_children():
-		if child is AnimatedSprite2D and (child as AnimatedSprite2D).sprite_frames != null:
-			var sp: AnimatedSprite2D = child
-			var fc: int = sp.sprite_frames.get_frame_count("default")
-			if fc > 1:
-				sp.frame = randi() % fc
-				sp.frame_progress = randf()
-	# Fogo de inimigo (fire_mage) vira vermelho/carmim pra player diferenciar
-	# visualmente do próprio fogo (laranja-amarelo). Modulate é multiplicado
-	# pelo modulate do root (self.modulate.a controla o fade), então usamos
-	# nos filhos pra não atropelar o tween de fade-out.
-	if is_enemy_source:
-		_apply_enemy_tint()
+	var radius := (_collider.shape as CircleShape2D).radius
+	_visual.setup(_collider.scale * radius, is_enemy_source)
 	# Captura bodies já sobrepostos no spawn (overlap inicial). Deferred pro
 	# physics step ter populado get_overlapping_bodies — sem isso só pega quem
 	# entra DEPOIS via body_entered, atrasando o primeiro hit.
@@ -78,20 +70,6 @@ func _start_burning_audio() -> void:
 	var atw := create_tween()
 	atw.tween_interval(duration - fade_duration)
 	atw.tween_property(_burning_player, "volume_db", -40.0, fade_duration)
-
-
-func _apply_enemy_tint() -> void:
-	# Flames: shift do laranja-amarelo pra vermelho-carmim (mais R, menos G/B).
-	# Shadow: vermelho mais escuro pra sombra também ler como "fogo do inimigo".
-	# GlowLight: cor do light fica vermelha (modulate não afeta Light2D).
-	for child in get_children():
-		if child is AnimatedSprite2D:
-			(child as AnimatedSprite2D).modulate = Color(1.15, 0.35, 0.45, 1.0)
-		elif child is Polygon2D:
-			(child as Polygon2D).color = Color(0.55, 0.05, 0.08, 0.45)
-	var glow := get_node_or_null("GlowLight") as PointLight2D
-	if glow != null:
-		glow.color = Color(1.0, 0.25, 0.3, 1.0)
 
 
 func _capture_initial_overlaps() -> void:

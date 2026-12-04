@@ -15,7 +15,7 @@ extends MageEnemy
 @export var field_duration: float = 6.0
 @export var field_scale: float = 1.0
 # Tempo de voo da bola de fogo (s). Player usa 1.05; mago é mais lento pra
-# dar tempo de esquivar com o indicador branco no chão telegrafando o pouso.
+# dar tempo de esquivar com o círculo no chão marcando o pouso.
 @export var projectile_arc_duration: float = 1.45
 
 # Skin: textura própria do fire mage (mesmas regiões do sheet base do mage,

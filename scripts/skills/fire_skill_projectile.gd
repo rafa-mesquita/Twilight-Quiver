@@ -1,18 +1,20 @@
 extends Node2D
 
-# Bola de fogo lançada em arco pela skill direita do Fogo lv3.
+# Bola de fogo lançada em arco pelo Q de Fogo L3 e pelo mago de fogo.
 # Sai do player, sobe e desce em parábola até bater no `target_position`,
 # onde spawna um FireField. Visual: círculo procedural pulsando branco/laranja/
 # vermelho com PointLight2D de glow.
 
 const ARC_HEIGHT: float = 80.0  # peak height da parábola — maior agora pra arc mais visível
+const FieldVisual = preload("res://scripts/skills/fire_field_visual.gd")
+# Mesmos eixos da colisão do FireField: raio 57 com a escala Y de 0.55.
+const LANDING_AXES := Vector2(57.0, 57.0 * 0.55)
 
 @export var fire_field_scene: PackedScene
 @export var field_dps: float = 12.0
 @export var field_duration: float = 6.0
 @export var field_scale: float = 1.0  # lv4 do Fogo aumenta área pra 1.25
-# Tempo (s) de voo até pousar. Player usa 1.05 (rápido); fire_mage sobe pra
-# ~2.0 pra dar tempo de esquivar com o indicador no chão.
+# Tempo de voo até pousar. O mago usa um arco mais lento para dar tempo de esquivar.
 @export var arc_duration: float = 1.05
 # Quando true, propaga `is_enemy_source = true` pro FireField que spawnar
 # (vem de um inimigo, machuca player/ally/structure em vez de enemies).
@@ -20,8 +22,7 @@ const ARC_HEIGHT: float = 80.0  # peak height da parábola — maior agora pra a
 # Source id propagado pro FireField → player.take_damage. Usado pelo death
 # screen pra creditar a morte (sem isso aparece "causa desconhecida").
 @export var source_id: String = ""
-# Indicador branco no chão mostrando onde o campo vai pousar (estilo dash
-# da Duskrose). Usado pelo fire_mage pra telegrafar o ataque.
+# Indicador branco no chão mostrando onde o campo do mago vai pousar.
 @export var show_landing_indicator: bool = false
 
 var _start: Vector2 = Vector2.ZERO
@@ -39,28 +40,17 @@ func setup(start_pos: Vector2, target_pos: Vector2) -> void:
 
 
 func _spawn_landing_indicator() -> void:
-	# Elipse branca semi-transparente no chão alinhada com o footprint do
-	# FireField (CircleShape r=57 com scale (1, 0.55) → ~57x31). Aplica
-	# field_scale pra acompanhar lv4 do Fogo (1.25).
-	var radius_x: float = 57.0 * field_scale
-	var radius_y: float = 31.0 * field_scale
 	var indicator := Node2D.new()
 	indicator.top_level = true  # ignora transform do projétil (fica fixo no chão)
 	# z absoluto: a marca fica no chão mesmo quando a bola do mago sobe pro topo.
 	indicator.z_as_relative = false
 	indicator.z_index = -1
 	var poly := Polygon2D.new()
-	var pts: PackedVector2Array = PackedVector2Array()
-	var segments: int = 20
-	for i in segments:
-		var ang: float = TAU * float(i) / float(segments)
-		pts.append(Vector2(cos(ang) * radius_x, sin(ang) * radius_y))
-	poly.polygon = pts
+	poly.polygon = FieldVisual.ellipse_points(LANDING_AXES * field_scale)
 	poly.color = Color(1.0, 1.0, 1.0, 0.36)
 	indicator.add_child(poly)
 	add_child(indicator)
 	indicator.global_position = _target
-	# Pulse alpha 0.20 ↔ 0.52 (20% mais transparente que o telegraph da Duskrose).
 	var t := indicator.create_tween().set_loops()
 	t.tween_property(poly, "color:a", 0.52, 0.18)
 	t.tween_property(poly, "color:a", 0.20, 0.18)
