@@ -3604,6 +3604,7 @@ var _joker_backdrop: Control = null
 var _roulette_modal: Panel = null
 # Escolha de rastro do Fogo (player vs flecha) ao chegar no L2. Pendente entre o
 # commit e o último modal; mostrado por _maybe_finish_or_fire_choice.
+const FireTrailChoice = preload("res://scripts/ui/fire_trail_choice.gd")
 var _fire_choice_modal: Panel = null
 var _pending_fire_choice: bool = false
 # Estado da seleção (mesmo padrão do shop principal: clica, fica roxo, pode
@@ -4065,102 +4066,15 @@ func _maybe_finish_or_fire_choice() -> void:
 
 
 func _open_fire_trail_choice() -> void:
-	# Modal pós-compra no mesmo molde do reveal da Roleta: dimma o shop, painel
-	# central, título + subtítulo e DUAS opções (player primeiro / flecha primeiro).
-	# Obrigatório escolher — não há botão de fechar.
 	if root_panel != null:
 		root_panel.modulate = Color(1, 1, 1, 0.35)
-	_fire_choice_modal = Panel.new()
-	_fire_choice_modal.anchor_left = 0.5
-	_fire_choice_modal.anchor_top = 0.5
-	_fire_choice_modal.anchor_right = 0.5
-	_fire_choice_modal.anchor_bottom = 0.5
-	_fire_choice_modal.offset_left = -440
-	_fire_choice_modal.offset_top = -240
-	_fire_choice_modal.offset_right = 440
-	_fire_choice_modal.offset_bottom = 240
-	_fire_choice_modal.z_index = 50
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.06, 0.05, 0.97)
-	sb.border_color = Color(1.0, 0.55, 0.2, 1.0)  # laranja: tema do Fogo
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(6)
-	_fire_choice_modal.add_theme_stylebox_override("panel", sb)
-	add_child(_fire_choice_modal)
-	var byte_font: Font = load("res://font/Silver.ttf")
-	var vbox := VBoxContainer.new()
-	vbox.anchor_right = 1.0
-	vbox.anchor_bottom = 1.0
-	vbox.offset_left = 28.0
-	vbox.offset_top = 24.0
-	vbox.offset_right = -28.0
-	vbox.offset_bottom = -24.0
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 14)
-	_fire_choice_modal.add_child(vbox)
-	var title := Label.new()
-	title.text = tr("SHOP_FIRE_TRAIL_TITLE")
-	if byte_font != null:
-		title.add_theme_font_override("font", byte_font)
-	title.add_theme_font_size_override("font_size", 36)
-	title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.4, 1.0))
-	title.add_theme_color_override("font_outline_color", Color.BLACK)
-	title.add_theme_constant_override("outline_size", 3)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(title)
-	var subtitle := Label.new()
-	# Mostra o DoT real do rastro (já escalado pelo Dano atual). Os dois rastros têm
-	# o mesmo DoT — a escolha é só ONDE o fogo cai.
-	var _fp := get_tree().get_first_node_in_group("player")
-	var _trail_dps: int = 3
-	if _fp != null and _fp.has_method("_fire_trail_dps"):
-		_trail_dps = int(round(float(_fp._fire_trail_dps())))
-	subtitle.text = tr("SHOP_FIRE_TRAIL_SUBTITLE") % _trail_dps
-	if byte_font != null:
-		subtitle.add_theme_font_override("font", byte_font)
-	subtitle.add_theme_font_size_override("font_size", 24)
-	subtitle.add_theme_color_override("font_color", Color(0.85, 0.8, 0.75, 1.0))
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(subtitle)
-	var hbox := HBoxContainer.new()
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 28)
-	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(hbox)
-	hbox.add_child(_make_fire_choice_option(
-		"player_first", "SHOP_FIRE_TRAIL_OPT_PLAYER", "SHOP_FIRE_TRAIL_DESC_PLAYER", byte_font))
-	hbox.add_child(_make_fire_choice_option(
-		"arrow_first", "SHOP_FIRE_TRAIL_OPT_ARROW", "SHOP_FIRE_TRAIL_DESC_ARROW", byte_font))
-
-
-func _make_fire_choice_option(variant: String, name_key: String, desc_key: String, byte_font: Font) -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.custom_minimum_size = Vector2(360, 0)
-	var btn := Button.new()
-	btn.text = tr(name_key)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 64)
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if byte_font != null:
-		btn.add_theme_font_override("font", byte_font)
-	btn.add_theme_font_size_override("font_size", 30)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34, 1.0))
-	btn.pressed.connect(_close_fire_choice_and_emit.bind(variant))
-	col.add_child(btn)
-	var desc := Label.new()
-	desc.text = tr(desc_key)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if byte_font != null:
-		desc.add_theme_font_override("font", byte_font)
-	desc.add_theme_font_size_override("font_size", 22)
-	desc.add_theme_color_override("font_color", Color(0.8, 0.78, 0.82, 1.0))
-	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(desc)
-	return col
+	var modal := FireTrailChoice.new()
+	var player := _get_player()
+	if player != null and player.has_method("_fire_trail_dps"):
+		modal.trail_dps = int(round(float(player._fire_trail_dps())))
+	modal.chosen.connect(_close_fire_choice_and_emit)
+	_fire_choice_modal = modal
+	add_child(modal)
 
 
 func _close_fire_choice_and_emit(variant: String) -> void:
