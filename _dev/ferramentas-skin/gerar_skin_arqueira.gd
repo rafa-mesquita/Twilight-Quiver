@@ -165,10 +165,11 @@ func world_set() -> void:
 	var hair_map := U.ramp_map(hair,["9a8677","b4a193","f6ddcb"])
 	hair_map["ffffff"] = SWATCH["f"]
 	U.recolor(hair,hair_map)
-	var fringe := ["....nrrrn....","..nrrccrrrn..",".rrccfccccrn.","nrcfcrrrrccrn","nccrr....rcrn","nrrn......rrn",".rn........rn"]
+	var fringe := ["....nrrrrn...", "..nrrccrrrn..", ".rrccfccccrn.", "nrcfcrrrrccn",
+		"nccrr...rcrn", "nrrn....rrn", ".rn......n"]
 	var pony := ["..rn","rrrn","ttrn","rrcn","rcr.", "rcr.", "rn..","n..."]
 	var hood := ["....aeeeea...", "..aeewweeea..", ".aea......ea.", "aea........oa",
-		"ao.........av", "ao.........av", "av..........v", "av...........", "av...........", "v............"]
+		"ao", "ao", "av", "av", "av", "v"]
 	var collar := [".dmm..gmm.","dmmgtggmgd","dgggbtgggd",".gmgdbtgd.",".dggggttd."]
 	var hem := ["..ubbtbu..","..gggmgg..",".dgmggmgd.",".ddgggggd.","..ddd.dd.."]
 	for r in ROWS.size():
@@ -186,8 +187,9 @@ func world_set() -> void:
 				hair.fill_rect(rect,Color.TRANSPARENT)
 				var swing := -1 if r == 1 and c in [1,2] else 0
 				U.stamp(hair,r,c,pony,SWATCH,Vector2i(9+swing,11),off)
-				U.stamp(hair,r,c,fringe,SWATCH,Vector2i(10,6),off)
 				U.stamp(hair,r,c,hood,SWATCH,Vector2i(9,5),off)
+				# A franja cai à frente do tecido nas duas têmporas.
+				U.stamp(hair,r,c,fringe,SWATCH,Vector2i(10,6),off)
 	save(top, P + "fem/shirt/Forest_Archer.png")
 	save(legs, P + "fem/legs/Forest_Archer.png")
 	save(hair, P + "hair/Forest_Archer.png")

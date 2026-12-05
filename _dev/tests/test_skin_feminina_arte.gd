@@ -37,6 +37,51 @@ func opaque(img: Image, x: int, y: int) -> bool:
 	return img.get_pixel(x, y).a > 0
 
 
+func test_front_lock_over_hood() -> void:
+	var body := png(P + "skin/Default.png")
+	var face := png(P + "fem/skin/Default.png")
+	var rows := [3, 4, 5, 6, 3, 2, 4, 4]
+	var util := preload("res://_dev/ferramentas-skin/skin_gen_util.gd")
+	for path in ["hair/Forest_Archer.png", "fem/hair/Gingerale.png", "fem/hair/Red_Velvet.png"]:
+		var hair := png(P + path)
+		var covered := 0
+		var gaps := 0
+		var loose_tips := 0
+		var poses := 0
+		for r in rows.size():
+			for c in rows[r]:
+				var offset: Variant = util.eye_offset(body, r, c, "2a2d48", Vector2i(15, 13))
+				if offset == null:
+					continue
+				poses += 1
+				var origin: Vector2i = Vector2i(c, r) * CELL + offset
+				# A lateral da testa muda até dois pixels em relação aos olhos.
+				for y in range(10, 13):
+					var skin_edge := 15
+					var hair_edge := 15
+					for x in range(15, 24):
+						if face.get_pixelv(origin + Vector2i(x, y)).a > 0:
+							skin_edge = x
+						if hair.get_pixelv(origin + Vector2i(x, y)).a > 0:
+							hair_edge = x
+					for x in range(skin_edge + 1, hair_edge):
+						if hair.get_pixelv(origin + Vector2i(x, y)).a == 0:
+							gaps += 1
+					if y == 12 and absi(hair_edge - skin_edge) > 1:
+						loose_tips += 1
+				var light := hair.get_pixelv(origin + Vector2i(18, 8))
+				var outline := hair.get_pixelv(origin + Vector2i(20, 7))
+				for y in [9, 10]:
+					if light.a == 0 or hair.get_pixelv(origin + Vector2i(19, y)) != light:
+						covered += 1
+					if outline.a == 0 or hair.get_pixelv(origin + Vector2i(21, y)) != outline:
+						covered += 1
+				if hair.get_pixelv(origin + Vector2i(19, 6)) != outline:
+					covered += 1
+		check(poses == 26 and covered == 0, "%s: mecha da têmpora contínua nas %d poses com capuz" % [path, poses])
+		check(gaps == 0 and loose_tips == 0, "%s: junção da testa com a franja (%d frestas, %d pontas afastadas)" % [path, gaps, loose_tips])
+
+
 func test_files() -> bool:
 	var ok := true
 	for rel in WORLD:
@@ -240,6 +285,7 @@ func _initialize() -> void:
 		test_bust_covered_by_fem_shirt()
 		test_white_bra()
 		test_long_hair_in_death_and_dash()
+		test_front_lock_over_hood()
 		test_fem_clothes_cover_like_male()
 		test_fem_head_contour_and_brows()
 		test_fem_head_has_changes()
