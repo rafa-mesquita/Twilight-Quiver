@@ -1,0 +1,68 @@
+extends SceneTree
+
+const SETTINGS := "user://settings.cfg"
+const SCENE_PATH := "res://scenes/ui/skin_select.tscn"
+var failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	print("PASS " if condition else "FAIL ", message)
+	failures += int(not condition)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var had_settings := FileAccess.file_exists(SETTINGS)
+	var original := FileAccess.get_file_as_bytes(SETTINGS) if had_settings else PackedByteArray()
+	SkinLoadout.save_loadout(SkinLoadout.default_loadout(SkinLoadout.BASE_M))
+	root.size = Vector2i(1920, 1080)
+	var scene := load(SCENE_PATH) as PackedScene
+	var screen := scene.instantiate()
+	root.add_child(screen)
+	await process_frame
+	if "_base" in screen:
+		await check_screen(screen)
+	else:
+		check(false, "a tela oferece seleção da base")
+	screen.free()
+	for child in root.get_node("MenuAudio").get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+	await create_timer(0.1).timeout
+	if had_settings:
+		var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
+		file.store_buffer(original)
+		file.close()
+	elif FileAccess.file_exists(SETTINGS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
+	quit(1 if failures else 0)
+
+
+func check_screen(screen: Node) -> void:
+	check(screen._base == SkinLoadout.load_base(), "abre na base salva")
+	var hair: SkinPart = screen._current[&"hair"]
+	check(not screen._base_bar.visible, "o seletor pertence ao modo Skins")
+	screen._set_inv_mode("skins")
+	var female_button: Button = screen._base_buttons[SkinLoadout.BASE_F]
+	female_button.pressed.emit()
+	await process_frame
+	check(screen._current[&"body"].base == SkinLoadout.BASE_F and screen._current[&"shirt"].base == SkinLoadout.BASE_F,
+		"troca corpo e camisa para a base feminina")
+	check(screen._current[&"hair"] == hair, "troca de base mantém o cabelo equipado")
+	var kits: Array = screen._list_available_kits()
+	check(kits.has("Default") and not kits.has("Pirata"), "só oferece kits da base feminina")
+	var cards_scroll: ScrollContainer = screen.cards_scroll
+	check(cards_scroll.visible and cards_scroll.size.y >= 200, "há espaço para uma fileira inteira de cards")
+	screen._set_active_slot(&"body")
+	var bodies: Array = screen._available[&"body"]
+	check(not bodies.is_empty() and bodies.all(func(part: SkinPart) -> bool: return part.base == SkinLoadout.BASE_F),
+		"a aba Corpo contém apenas corpos femininos")
+	screen._on_kit_picked("Default")
+	check(screen._current[&"hair"].display_name == "Long_Hair", "o kit Default feminino equipa Long_Hair")
+	var male_button: Button = screen._base_buttons[SkinLoadout.BASE_M]
+	male_button.pressed.emit()
+	check(screen._current[&"body"].base == SkinLoadout.BASE_M and screen._list_available_kits().has("Pirata"),
+		"a volta à base masculina recupera o corpo e a lista de kits")

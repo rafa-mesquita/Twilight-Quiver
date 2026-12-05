@@ -121,6 +121,8 @@ PLAYER_SLOT_QUIVER,Aljava,Quiver,Aljaba,Carquois
 PLAYER_SLOT_HAIR,Cabelo,Hair,Cabello,Cheveux
 PLAYER_SLOT_BOW,Arco,Bow,Arco,Arc
 PLAYER_SLOT_KITS,Kits,Kits,Kits,Kits
+PLAYER_BASE_MALE,Masculino,Male,Masculino,Masculin
+PLAYER_BASE_FEMALE,Feminino,Female,Femenino,Féminin
 INVENTORY_ITEMS_TAB,Itens,Items,Objetos,Objets
 INVENTORY_MODE_SKINS,Skins,Skins,Skins,Skins
 INVENTORY_MODE_EQUIP,Equipamentos,Equipment,Equipamiento,Équipement

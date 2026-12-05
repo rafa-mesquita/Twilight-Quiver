@@ -13,7 +13,6 @@ offset = Vector2(0, -16)
 
 [node name="Body" type="AnimatedSprite2D" parent="."]
 offset = Vector2(0, -16)
-animation = &"idle"
 autoplay = "idle"
 
 [node name="DashEffectSprite" type="AnimatedSprite2D" parent="."]

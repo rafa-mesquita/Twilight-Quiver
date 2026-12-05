@@ -59,6 +59,7 @@ const _STAT_DISPLAY: Array = [
 const _CARD_SIZE: Vector2 = Vector2(160, 200)
 const _THUMBNAIL_SIZE: Vector2 = Vector2(140, 140)
 const _TAB_BUTTON_SIZE: Vector2 = Vector2(0, 52)
+const _BASE_LABELS := {SkinLoadout.BASE_M: "PLAYER_BASE_MALE", SkinLoadout.BASE_F: "PLAYER_BASE_FEMALE"}
 
 @onready var preview: Node2D = $Center/Panel/Margin/VBox/Body/LeftCol/PreviewSection/PlayerPreview
 @onready var shop_face: Node2D = $Center/Panel/Margin/VBox/Body/LeftCol/ShopFaceSection/PlayerFace
@@ -76,8 +77,11 @@ const _TAB_BUTTON_SIZE: Vector2 = Vector2(0, 52)
 var _font: Font
 var _available: Dictionary = {}
 var _current: Dictionary = {}
+var _base := SkinLoadout.BASE_M
 var _active_slot: StringName = &""
 var _tab_buttons: Dictionary = {}
+var _base_bar: HBoxContainer
+var _base_buttons: Dictionary = {}
 # Badges "!" sobre os quadros de preview (boneco + rosto) quando a seleção atual
 # inclui alguma peça bloqueada.
 var _preview_badge: Label
@@ -118,8 +122,9 @@ func _ready() -> void:
 	_req_label = _make_req_label()
 	preview_section.add_child(_req_label)
 
-	_available = SkinLoadout.scan_available_parts()
 	_current = SkinLoadout.load_loadout()
+	_base = SkinLoadout.loadout_base(_current)
+	_available = SkinLoadout.scan_available_parts(_base)
 	_apply_to_preview()
 	_refresh_shop_face()
 	_play_preview_walk()
@@ -129,6 +134,7 @@ func _ready() -> void:
 	# Pra reativar: descomentar _build_stats_panel() e remover o .hide().
 	stats_vbox.hide()
 	#_build_stats_panel()
+	_build_base_bar()
 	_build_tabs()
 	_build_petal_bank_display()
 	_build_mode_bar()
@@ -247,26 +253,65 @@ func _format_number(n: int) -> String:
 
 # ---------- Tabs ----------
 
+func _build_base_bar() -> void:
+	var edit := tabs_container.get_parent()
+	_base_bar = HBoxContainer.new()
+	_base_bar.name = "BaseBar"
+	_base_bar.add_theme_constant_override("separation", 6)
+	edit.add_child(_base_bar)
+	edit.move_child(_base_bar, tabs_container.get_index())
+	for base in _BASE_LABELS:
+		var btn := _make_tab_button(tr(_BASE_LABELS[base]), _set_base.bind(base))
+		_base_bar.add_child(btn)
+		_base_buttons[base] = btn
+	_refresh_button_highlights(_base_buttons, _base)
+
+
+func _set_base(base: StringName) -> void:
+	if base == _base or not _BASE_LABELS.has(base):
+		return
+	var loadout := SkinLoadout.with_base(_current, base)
+	if SkinLoadout.loadout_base(loadout) != base:
+		return
+	_base = base
+	_current = loadout
+	_available = SkinLoadout.scan_available_parts(_base)
+	_last_locked_quest_key = ""
+	_last_unlocked_quest_key = ""
+	status_label.text = ""
+	_apply_to_preview()
+	_refresh_shop_face()
+	_play_preview_walk()
+	_update_lock_indicator()
+	_refresh_button_highlights(_base_buttons, _base)
+	_build_tabs()
+	var slot := _active_slot
+	if not _tab_buttons.has(slot):
+		slot = _KIT_SLOT if _tab_buttons.has(_KIT_SLOT) else _first_slot_with_parts()
+	_set_active_slot(slot)
+
+
 func _build_tabs() -> void:
 	for child in tabs_container.get_children():
+		tabs_container.remove_child(child)
 		child.queue_free()
 	_tab_buttons.clear()
 	# Kit tab primeiro — atalho pra equipar uma skin inteira de uma vez.
 	if not _list_available_kits().is_empty():
 		var kit_label: String = tr(String(_SLOT_LABELS[_KIT_SLOT]))
-		var kit_btn: Button = _make_tab_button(_KIT_SLOT, kit_label)
+		var kit_btn := _make_tab_button(kit_label, _set_active_slot.bind(_KIT_SLOT))
 		tabs_container.add_child(kit_btn)
 		_tab_buttons[_KIT_SLOT] = kit_btn
 	for slot in _TAB_SLOT_ORDER:
 		if (_available.get(slot, []) as Array).is_empty():
 			continue
 		var label: String = tr(String(_SLOT_LABELS.get(slot, String(slot))))
-		var btn: Button = _make_tab_button(slot, label)
+		var btn := _make_tab_button(label, _set_active_slot.bind(slot))
 		tabs_container.add_child(btn)
 		_tab_buttons[slot] = btn
 
 
-func _make_tab_button(slot: StringName, label: String) -> Button:
+func _make_tab_button(label: String, on_press: Callable) -> Button:
 	var btn := Button.new()
 	btn.text = label
 	btn.custom_minimum_size = _TAB_BUTTON_SIZE
@@ -274,20 +319,20 @@ func _make_tab_button(slot: StringName, label: String) -> Button:
 	if _font != null:
 		btn.add_theme_font_override("font", _font)
 	btn.add_theme_font_size_override("font_size", 28)
-	btn.pressed.connect(_set_active_slot.bind(slot))
+	btn.pressed.connect(on_press)
 	return btn
 
 
 func _set_active_slot(slot: StringName) -> void:
 	_active_slot = slot
-	_refresh_tab_highlights()
+	_refresh_button_highlights(_tab_buttons, _active_slot)
 	_build_cards_for_slot(slot)
 
 
-func _refresh_tab_highlights() -> void:
-	for slot in _tab_buttons.keys():
-		var btn: Button = _tab_buttons[slot]
-		if slot == _active_slot:
+func _refresh_button_highlights(buttons: Dictionary, active: StringName) -> void:
+	for key in buttons:
+		var btn: Button = buttons[key]
+		if key == active:
 			btn.add_theme_color_override("font_color", Color(1, 0.92, 0.4, 1))
 			btn.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.6, 1))
 		else:
@@ -336,6 +381,8 @@ func _list_available_kits() -> Array:
 	var kits: Array = []
 	for n in counts.keys():
 		if int(counts[n]) < _KIT_MIN_SLOTS:
+			continue
+		if n != "Default" and SkinLoadout.kit_base(n) != _base:
 			continue
 		# Peça partilhada (ex: "Hawk_Skeleton" = arco+aljava comum a 2 skins) ocupa
 		# >= _KIT_MIN_SLOTS mas NÃO é um kit próprio — não lista como card de kit.
@@ -386,7 +433,7 @@ func _build_kit_cards() -> void:
 
 
 func _make_kit_card(kit_name: String) -> Control:
-	var kit_parts: Dictionary = SkinLoadout.get_parts_by_skin_name(kit_name)
+	var kit_parts: Dictionary = SkinLoadout.get_parts_by_skin_name(kit_name, _base)
 	# Parts efetivas mostradas no preview = peças do kit + Default nos slots
 	# que o kit não cobre (mesma regra do apply em _on_kit_picked).
 	var preview_parts: Dictionary = kit_parts.duplicate()
@@ -511,7 +558,7 @@ func _default_part_for_slot(slot: StringName) -> SkinPart:
 
 
 func _on_kit_picked(kit_name: String) -> void:
-	var kit_parts: Dictionary = SkinLoadout.get_parts_by_skin_name(kit_name)
+	var kit_parts: Dictionary = SkinLoadout.get_parts_by_skin_name(kit_name, _base)
 	for slot in SkinLoadout.SLOTS:
 		if kit_parts.has(slot):
 			_current[slot] = kit_parts[slot]
@@ -859,6 +906,7 @@ func _make_mode_button(key: String, mode: String) -> Button:
 func _set_inv_mode(mode: String) -> void:
 	_inv_mode = mode
 	var is_skins: bool = mode == "skins"
+	_base_bar.visible = is_skins
 	tabs_container.visible = is_skins
 	cards_scroll.visible = is_skins
 	if not is_skins:
