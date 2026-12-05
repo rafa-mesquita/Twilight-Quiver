@@ -24,7 +24,7 @@ LOJA_MISSING_PETALS,Faltam %d pétalas,%d more petals needed,Faltan %d pétalos,
 LOJA_KIND_SKIN,Skin completa,Full skin,Apariencia completa,Apparence complète
 LOJA_KIND_PART,Peça de skin,Skin piece,Pieza de apariencia,Pièce d’apparence
 LOJA_KIND_ITEM,Item equipável,Equippable item,Objeto equipable,Objet équipable
-LOJA_CONFIRM,Comprar %s por %d pétalas?,Buy %s for %d petals?,¿Comprar %s por %d pétalos?,Acheter %s pour %d pétales ?
+LOJA_CONFIRM,Comprar %s?,Buy %s?,¿Comprar %s?,Acheter %s ?
 LOJA_CAT_SKINS,Skins,Skins,Skins,Apparences
 LOJA_CAT_ITEMS,Itens,Items,Objetos,Objets
 LOJA_DESC_WORLD_CUP,Skin temática de Copa do Mundo,World Cup themed skin,Skin temática del Mundial,Apparence sur le thème de la Coupe du Monde

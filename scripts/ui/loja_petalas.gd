@@ -5,6 +5,7 @@ extends Control
 
 const _FONT_PATH: String = "res://font/Silver.ttf"
 const _PETAL_ICON: Texture2D = preload("res://assets/Hud/petals.png")
+const _PLAYER_SHADOW := preload("res://scenes/player/player_shadow.tscn")
 const _KIT_LAYER_ORDER: Array[StringName] = [
 	&"bow_back", &"body", &"legs", &"quiver", &"shirt", &"alfaja", &"cape", &"hair"
 ]
@@ -65,6 +66,8 @@ var _detail_name: Label
 var _detail_desc: Label
 var _detail_scroll: ScrollContainer
 var _buy_button: Button
+var _buy_price_row: HBoxContainer
+var _buy_price_label: Label
 var _balance_hint: Label
 var _confirm_modal: Control = null
 
@@ -128,7 +131,7 @@ func _build_header(layout: VBoxContainer) -> void:
 	top.add_child(title)
 
 	_bank_label = _mk_label("", 36, _PETAL_COLOR)
-	var bank := _petal_row(_bank_label, 32)
+	var bank := _petal_row(_bank_label, 32, true)
 	bank.custom_minimum_size.x = 156
 	bank.alignment = BoxContainer.ALIGNMENT_END
 	top.add_child(bank)
@@ -173,11 +176,15 @@ func _build_detail(body: HBoxContainer) -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		copy.add_child(label)
 
-	_buy_button = _shop_button("", _ACCENT, 32)
+	_buy_button = _shop_button("", _PETAL_COLOR, 32)
 	_buy_button.name = "BuyButton"
 	_buy_button.custom_minimum_size.y = 56
 	_buy_button.pressed.connect(func() -> void: _on_buy_pressed(_selected))
 	details.add_child(_buy_button)
+	_buy_price_label = _mk_label("", 32, _PETAL_COLOR)
+	_buy_price_row = _petal_row(_buy_price_label, 24)
+	_buy_button.add_child(_buy_price_row)
+	_buy_price_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_balance_hint = _mk_label("", 23, _PETAL_COLOR)
 	_balance_hint.name = "BalanceHint"
 	_balance_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -304,6 +311,8 @@ func _refresh_detail() -> void:
 	_detail_desc.text = ""
 	_detail_scroll.scroll_vertical = 0
 	_balance_hint.text = ""
+	_buy_price_row.hide()
+	_buy_button.accessibility_name = ""
 	if _selected.is_empty():
 		_buy_button.text = tr("LOJA_BUY")
 		_buy_button.disabled = true
@@ -326,7 +335,10 @@ func _refresh_detail() -> void:
 		_buy_button.text = tr("LOJA_INSUFFICIENT")
 		_balance_hint.text = tr("LOJA_MISSING_PETAL") if missing == 1 else tr("LOJA_MISSING_PETALS") % missing
 	else:
-		_buy_button.text = tr("LOJA_BUY_PRICE") % price
+		_buy_button.text = ""
+		_buy_price_label.text = tr("LOJA_BUY_PRICE") % price
+		_buy_button.accessibility_name = _buy_price_label.text
+		_buy_price_row.show()
 
 
 # ---------- Thumbnails ----------
@@ -358,6 +370,11 @@ func _thumb_from_parts(parts: Dictionary, box: float) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(box, box)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shadow: Node2D = _PLAYER_SHADOW.instantiate()
+	var scale_factor := box / _IDLE_REGION.size.y
+	shadow.scale = Vector2.ONE * scale_factor
+	shadow.position = Vector2(box * 0.5, box - 4.0 * scale_factor)
+	holder.add_child(shadow)
 	for slot in _KIT_LAYER_ORDER:
 		var tex: Texture2D
 		if slot == &"bow_back":
@@ -456,11 +473,12 @@ func _open_confirm(entry: Dictionary) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 22)
 	_pad(panel, 26).add_child(vb)
-	var q := _mk_label(tr("LOJA_CONFIRM") % [_display_name(entry), price], 28, _TEXT)
+	var q := _mk_label(tr("LOJA_CONFIRM") % _display_name(entry), 28, _TEXT)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	q.custom_minimum_size = Vector2(460, 0)
 	vb.add_child(q)
+	vb.add_child(_petal_row(_mk_label(str(price), 28, _PETAL_COLOR), 22))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -544,7 +562,7 @@ func _shop_button(text: String, color: Color, font_size: int) -> Button:
 	return button
 
 
-func _petal_row(label: Label, icon_size: float) -> HBoxContainer:
+func _petal_row(label: Label, icon_size: float, icon_first := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -557,9 +575,12 @@ func _petal_row(label: Label, icon_size: float) -> HBoxContainer:
 	icon.custom_minimum_size = Vector2(icon_size, icon_size)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(icon)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
+	row.add_child(icon)
+	if icon_first:
+		row.move_child(icon, 0)
 	return row
 
 

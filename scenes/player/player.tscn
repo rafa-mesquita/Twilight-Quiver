@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://m1ohxr87abws"]
 
+[ext_resource type="PackedScene" path="res://scenes/player/player_shadow.tscn" id="12_shadow"]
 [ext_resource type="Script" uid="uid://kju8061jkye0" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" uid="uid://8f8wgwls3ja4" path="res://assets/effects/DashEffect.png" id="2_dash_effect"]
 [ext_resource type="Texture2D" uid="uid://dqx8ugfx8es0" path="res://assets/player/skin/Default.png" id="2_sheet"]
@@ -249,20 +250,8 @@ arrow_scene = ExtResource("3_arrow")
 damage_effect_scene = ExtResource("4_dmg")
 damage_number_scene = ExtResource("6_dmgnum")
 
-[node name="Shadow" type="Node2D" parent="." unique_id=876895803]
+[node name="Shadow" parent="." unique_id=876895803 instance=ExtResource("12_shadow")]
 position = Vector2(0, -4)
-
-[node name="Outer" type="Polygon2D" parent="Shadow" unique_id=683797801]
-color = Color(0, 0, 0, 0.15)
-polygon = PackedVector2Array(8, 0, 7, 1, 5, 2, 3, 3, 0, 3, -3, 3, -5, 2, -7, 1, -8, 0, -7, -1, -5, -2, -3, -3, 0, -3, 3, -3, 5, -2, 7, -1)
-
-[node name="Middle" type="Polygon2D" parent="Shadow" unique_id=1072625696]
-color = Color(0, 0, 0, 0.22)
-polygon = PackedVector2Array(5, 0, 4, 1, 2, 2, 0, 2, -2, 2, -4, 1, -5, 0, -4, -1, -2, -2, 0, -2, 2, -2, 4, -1)
-
-[node name="Inner" type="Polygon2D" parent="Shadow" unique_id=1319960771]
-color = Color(0, 0, 0, 0.32)
-polygon = PackedVector2Array(3, 0, 2, 1, 0, 1, -2, 1, -3, 0, -2, -1, 0, -1, 2, -1)
 
 [node name="BowBackSprite" type="AnimatedSprite2D" parent="." unique_id=750035946]
 visible = false
