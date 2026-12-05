@@ -1,6 +1,8 @@
 extends Node2D
 
 const DURATION: float = 0.42
+const IMPACT_SOUND: AudioStream = preload("res://audios/effects/impacto violeta.wav")
+const IMPACT_VOLUME_DB: float = -12.0
 const WAVE_GLOW := Color("#8e42e6")
 const WAVE_EDGE := Color("#e5b1ff")
 const SPARK := Color("#fae6ff")
@@ -14,6 +16,12 @@ var _elapsed: float = 0.0
 func _ready() -> void:
 	z_index = 60
 	DayCycle.make_unshaded(self)
+	var audio := AudioStreamPlayer2D.new()
+	audio.stream = IMPACT_SOUND
+	audio.bus = &"SFX"
+	audio.volume_db = IMPACT_VOLUME_DB
+	add_child(audio)
+	audio.play()
 
 
 func _process(delta: float) -> void:

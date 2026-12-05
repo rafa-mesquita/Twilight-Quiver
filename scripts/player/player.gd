@@ -417,6 +417,8 @@ const FENDA_CUT_DAMAGE_BY_LEVEL: Array[float] = [0.0, 25.0, 25.0, 50.0]
 const FENDA_CUT_WIDTH: float = 26.0  # distância máx do inimigo à linha do corte
 const FENDA_DIAMOND_LANDING_RADIUS: float = 35.0
 const FENDA_LANDING_IMPACT := preload("res://scripts/effects/fenda_landing_impact.gd")
+const FENDA_GROUND_TRAIL := preload("res://scripts/effects/fenda_ground_trail.gd")
+const FENDA_TRAIL_DPS: float = 5.0
 const FENDA_TELEPORT_DURATION: float = 0.22  # tempo do "blink dash" até o cursor
 const FENDA_CUT_CAST_TIME: float = 0.5  # o corte fica visível 0.5s; dano entra no fim
 const FENDA_COMBO_WINDOW: float = 1.3  # L3+: janela pra reteleportar (2º cast)
@@ -2976,24 +2978,43 @@ func _fenda_cut(a: Vector2, b: Vector2) -> void:
 	var dd: float = dmg
 	var diamond: bool = is_diamond("fenda")
 	get_tree().create_timer(FENDA_CUT_CAST_TIME).timeout.connect(func() -> void:
-		_apply_mobility_damage(aa, bb, dd, FENDA_CUT_WIDTH, "fenda")
+		if _apply_mobility_damage(aa, bb, dd, FENDA_CUT_WIDTH, "fenda"):
+			_play_fenda_hit_sound((aa + bb) * 0.5)
 		# Com os dois extremos no destino, a distância ao segmento vira o raio do impacto.
 		if diamond:
 			_apply_mobility_damage(bb, bb, dd, FENDA_DIAMOND_LANDING_RADIUS, "fenda")
 			_spawn_violet_landing_impact(bb, FENDA_DIAMOND_LANDING_RADIUS)
+			if not is_dead and not aa.is_equal_approx(bb):
+				_spawn_fenda_ground_trail(aa, bb)
 	)
+
+
+func _spawn_fenda_ground_trail(a: Vector2, b: Vector2) -> void:
+	var path := b - a
+	var trail := FENDA_GROUND_TRAIL.new()
+	trail.texture = FENDA_FX_TEX
+	trail.length_px = path.length()
+	var damage := FENDA_TRAIL_DPS * FENDA_GROUND_TRAIL.TICK_INTERVAL
+	trail.damage_tick.connect(_apply_mobility_damage.bind(a, b, damage, FENDA_GROUND_TRAIL.RADIUS, "fenda", false))
+	_get_world().add_child(trail)
+	trail.global_position = a
+	trail.global_rotation = path.angle() - PI / 2.0
 
 
 func _spawn_violet_landing_impact(pos: Vector2, radius: float) -> void:
 	var impact := FENDA_LANDING_IMPACT.new()
 	impact.radius = radius
-	_get_world().add_child(impact)
+	var world := _get_world()
+	if world is Node2D:
+		impact.position = world.to_local(pos)
+	world.add_child(impact)
 	impact.global_position = pos
 
 
-func _apply_mobility_damage(a: Vector2, b: Vector2, dmg: float, radius: float, source_id: String) -> void:
+func _apply_mobility_damage(a: Vector2, b: Vector2, dmg: float, radius: float,
+		source_id: String, can_crit: bool = true) -> bool:
 	if is_dead or not is_inside_tree():
-		return
+		return false
 	var radius_sq: float = radius * radius
 	var hit_any: bool = false
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -3007,19 +3028,18 @@ func _apply_mobility_damage(a: Vector2, b: Vector2, dmg: float, radius: float, s
 		if _point_seg_dist_sq(p, a, b) > radius_sq:
 			continue
 		var final_dmg: float = dmg
-		var crit: Dictionary = roll_crit()
-		if bool(crit.get("crit", false)):
-			final_dmg *= float(crit.get("mult", 1.0))
-			CritFeedback.mark_next_hit_crit(e)
+		if can_crit:
+			var crit: Dictionary = roll_crit()
+			if bool(crit.get("crit", false)):
+				final_dmg *= float(crit.get("mult", 1.0))
+				CritFeedback.mark_next_hit_crit(e)
 		var was_alive: bool = (not ("hp" in e)) or float(e.hp) > 0.0
 		e.take_damage(final_dmg)
 		notify_damage_dealt_by_source(final_dmg, source_id)
 		hit_any = true
 		if was_alive and ("hp" in e) and float(e.hp) <= 0.0:
 			notify_kill_by_source(source_id)
-	# Toca o som uma vez se o corte ou a explosão acertar algum inimigo.
-	if hit_any:
-		_play_fenda_hit_sound((a + b) * 0.5)
+	return hit_any
 
 
 func _point_seg_dist_sq(p: Vector2, a: Vector2, b: Vector2) -> float:

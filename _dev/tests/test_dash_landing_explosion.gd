@@ -99,6 +99,14 @@ func _initialize() -> void:
 	await finish_dash(player)
 	check(diamond_l2_target.hits == [37.5], "Diamante L2 conserva o bônus de 50%")
 
+	await create_timer(0.45).timeout
+	start_dash(player, Vector2(520, 80))
+	await finish_dash(player)
+	impacts = find_impacts(world)
+	var sounds := impacts[0].find_children("*", "AudioStreamPlayer2D", false, false) if impacts.size() == 1 else []
+	check(sounds.size() == 1 and sounds[0].playing and sounds[0].bus == &"SFX",
+		"chegada do dash toca um único som mesmo sem acertar inimigos")
+
 	await create_timer(1.55).timeout
 	world.queue_free()
 	await process_frame
