@@ -157,7 +157,7 @@ func _populate(skin_name: String) -> void:
 			body.sprite_frames = player_sprite.sprite_frames
 	if body.sprite_frames != null and body.sprite_frames.has_animation("idle"):
 		body.play("idle")
-	var parts: Dictionary = SkinLoadout.get_parts_by_skin_name(skin_name)
+	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name)
 	for slot in SkinLoadout.SLOTS:
 		if skin.has_method("set_part"):
 			skin.set_part(slot, parts.get(slot))

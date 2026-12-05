@@ -298,6 +298,12 @@ const SKIN_QUESTS: Dictionary = {
 		"label": "PLAYER_QUEST_WORLD_CUP",
 		"hidden": false,
 	},
+	"Maid": {
+		"type": "shop_petals",
+		"value": 1,
+		"label": "PLAYER_QUEST_SHOP_PETALS",
+		"hidden": false,
+	},
 	"Red_Hair": {
 		# Peca de cabelo vendida na loja por petalas.
 		"type": "shop_petals",

@@ -14,6 +14,7 @@ const _IDLE_REGION: Rect2 = Rect2(0, 0, 32, 32)
 # Catálogo: cat ("skins"|"itens"), kind ("skin"|"item"), id, price, desc (key opcional).
 const CATALOG: Array[Dictionary] = [
 	{"cat": "skins", "kind": "skin", "id": "World_Cup", "price": 350, "desc": "LOJA_DESC_WORLD_CUP"},
+	{"cat": "skins", "kind": "skin", "id": "Maid", "price": 350, "desc": "LOJA_DESC_MAID"},
 	{"cat": "skins", "kind": "part", "id": "Red_Hair", "slot": "hair", "price": 150, "name_key": "LOJA_NAME_RED_HAIR", "desc": "LOJA_DESC_RED_HAIR"},
 	{"cat": "itens", "kind": "item", "id": "midnight_dagger", "price": 600},
 	{"cat": "itens", "kind": "item", "id": "golden_bow", "price": 600},
@@ -357,7 +358,7 @@ func _parts_for(entry: Dictionary) -> Dictionary:
 		if sp != null:
 			parts[StringName(String(entry["slot"]))] = sp
 	else:
-		parts = SkinLoadout.get_parts_by_skin_name(id)
+		parts = SkinLoadout.kit_preview_parts(id)
 	_parts_cache[id] = parts
 	return parts
 

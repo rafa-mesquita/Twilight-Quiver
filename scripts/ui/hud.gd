@@ -2102,7 +2102,7 @@ func _show_unlock_notification(skin_name: String) -> void:
 			preview_body.sprite_frames = player_sprite.sprite_frames
 	preview_body.play("walk")
 	# Aplica o set inteiro da skin desbloqueada.
-	var parts: Dictionary = SkinLoadout.get_parts_by_skin_name(skin_name)
+	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name)
 	for slot in SkinLoadout.SLOTS:
 		var part: SkinPart = parts.get(slot)
 		if preview_skin.has_method("set_part"):
