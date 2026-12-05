@@ -19,8 +19,19 @@ func patch_color(src: Image, values: Dictionary) -> Image:
 				src.set_pixel(x,y, Color(SWATCH[tone]))
 	return src
 
-func sketch(img: Image, shade: String, coords: PackedInt32Array) -> void:
-	polygon(img, coords, Color(SWATCH[shade]))
+func portrait_hood() -> Image:
+	var hood := Image.create(PORTRAIT, PORTRAIT, false, Image.FORMAT_RGBA8)
+	var cloth := Color("71497b")
+	var shadow := Color("513558")
+	polygon(hood, [2,32,1,24,2,17,3,11,7,6,14,2,23,0,32,0,27,2,22,3,14,6,10,10,8,16,6,22,5,29,4,33], cloth)
+	# A dobra acompanha a curva da têmpora. O xadrez usa os dois tons da máscara.
+	var fold := Image.create(PORTRAIT, PORTRAIT, false, Image.FORMAT_RGBA8)
+	polygon(fold, [29,0,22,2,16,4,10,8,7,12,6,17,4,22,5,27,4,33,1,33,1,25,2,18,4,13,6,9,10,6,16,3,22,1], shadow)
+	for y in 33:
+		for x in 32:
+			if hood.get_pixel(x, y).a > 0 and fold.get_pixel(x, y).a > 0 and (x + y) % 2 == 0:
+				hood.set_pixel(x, y, shadow)
+	return hood
 
 # Parte do Long_Hair original, que já acompanha os 13 quadros da cabeça.
 # As mechas respeitam a borda da franja e a abertura sobre os olhos do retrato.
@@ -58,12 +69,7 @@ func portrait_hair(head: Image) -> Image:
 	polygon(locks,[3,27,8,25,9,31,7,42,7,51,5,59,3,65,3,53],roots)
 	polygon(locks,[6,29,8,27,8,35,6,44,6,50,5,54,5,44],shade)
 	polygon(locks,[9,40,11,39,11,47,12,54,10,54,9,49],shade)
-	var hood := Image.create(66,66,false,Image.FORMAT_RGBA8)
-	# Pano dobrado atrás da têmpora: uma ponta roxa à esquerda, sem arco sobre a testa.
-	sketch(hood,"v",[2,32,1,24,2,17,3,11,7,6,14,2,23,0,32,0,27,2,22,3,14,6,10,10,8,16,6,22,5,29,4,33])
-	sketch(hood,"a",[2,26,3,16,5,10,11,5,19,2,27,1,21,3,14,6,9,11,6,18,4,27])
-	sketch(hood,"e",[3,18,5,11,11,6,17,4,14,6,10,8,6,13])
-	sketch(hood,"w",[6,11,9,7,15,4,18,4,13,6,9,9])
+	var hood := portrait_hood()
 	var outside_hood := Image.create(66,66,false,Image.FORMAT_RGBA8)
 	polygon(outside_hood,[0,0,23,0,14,2,7,6,3,11,2,17,0,18],Color.WHITE)
 	# O Long_Hair tem dois recortes de topo diferentes. Desenhe a curva uma
@@ -153,13 +159,6 @@ func world_set() -> void:
 	var hair_map := U.ramp_map(hair,["9a8677","b4a193","f6ddcb"])
 	hair_map["ffffff"] = SWATCH["f"]
 	U.recolor(hair,hair_map)
-	var mask := world_mask()
-	var native_cape := png(P+"cape/Default.png")
-	for y in mask.get_height():
-		for x in mask.get_width():
-			var color := mask.get_pixel(x,y)
-			if color.a > 0:
-				mask.set_pixel(x,y,Color(SWATCH["o"] if color.r < 0.8 else SWATCH["p"]))
 	var fringe := ["....nrrrn....","..nrrccrrrn..",".rrccfccccrn.","nrcfcrrrrccrn","nccrr....rcrn","nrrn......rrn",".rn........rn"]
 	var pony := ["..rn","rrrn","ttrn","rrcn","rcr.", "rcr.", "rn..","n..."]
 	var hood := ["....aeeeea...", "..aeewweeea..", ".aea......ea.", "aea........oa",
@@ -183,18 +182,11 @@ func world_set() -> void:
 				U.stamp(hair,r,c,pony,SWATCH,Vector2i(9+swing,11),off)
 				U.stamp(hair,r,c,fringe,SWATCH,Vector2i(10,6),off)
 				U.stamp(hair,r,c,hood,SWATCH,Vector2i(9,5),off)
-				U.stamp(mask,r,c,[".owppppw",".oopppp.","..pwoo..","...pp...","....p..."],SWATCH,Vector2i(12,14),off)
-				U.stamp(mask,r,c,[".oa","aop","oaa","va.","v.."],SWATCH,Vector2i(10,15),off)
-			elif r >= 6:
-				# A capa original já acompanha o giro da cabeça e os rastros do dash.
-				mask.blit_rect(native_cape,rect,rect.position)
-	# A camada do Default inclui a cauda da capa, que balança a cada passo.
-	# Sobrepõe o lenço da arqueira no rosto e conserva o tecido original nas costas.
-	native_cape.blend_rect(mask, Rect2i(Vector2i.ZERO,mask.get_size()), Vector2i.ZERO)
 	save(top, P + "fem/shirt/Forest_Archer.png")
 	save(legs, P + "fem/legs/Forest_Archer.png")
 	save(hair, P + "hair/Forest_Archer.png")
-	save(native_cape, P + "cape/Forest_Archer.png")
+	# A camada original já inclui a máscara do rosto e a cauda animada da capa.
+	save(png(P + "cape/Default.png"), P + "cape/Forest_Archer.png")
 
 func _initialize() -> void:
 	world_set()
