@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://vujtvtrl7wh1"
+path="res://.godot/imported/impacto violeta.wav-11c5b4feb277ac0ea16919328ec4f68d.sample"
+
+[deps]
+
+source_file="res://audios/effects/impacto violeta.wav"
+dest_files=["res://.godot/imported/impacto violeta.wav-11c5b4feb277ac0ea16919328ec4f68d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

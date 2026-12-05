@@ -382,11 +382,12 @@ var _player_fire_trail_initialized: bool = false
 # Lv4: puxa coins na area (mantém has_gold_magnet=true pro código antigo).
 var gold_magnet_level: int = 0
 var has_gold_magnet: bool = false  # legacy flag (lv4 da Chuva de Coins)
-# Dash (refatorado pra 4 níveis em um único upgrade).
-# Lv1: dash básico (5s cd). Lv2: rastro de fogo (4.5s). Lv3: auto-attack (4s).
-# Lv4: 2 flechas (3.5s).
+# Deslizando: dash no L1, explosão na chegada no L2 e flechas extras no L3 e L4.
 const DASH_LEVEL_MAX: int = 4
 const DASH_COOLDOWNS_BY_LEVEL: Array[float] = [6.3, 5.3, 4.8, 4.3]
+const DASH_LANDING_RADIUS: float = 35.0
+const DASH_LANDING_DAMAGE: float = 25.0
+const DASH_LANDING_DAMAGE_PER_LEVEL: float = 2.5
 var dash_level: int = 0
 var has_dash: bool = false
 var dash_distance: float = 45.0
@@ -414,6 +415,10 @@ const FENDA_LEVEL_MAX: int = 4
 const FENDA_COOLDOWNS_BY_LEVEL: Array[float] = [20.0, 18.0, 16.0, 14.0]
 const FENDA_CUT_DAMAGE_BY_LEVEL: Array[float] = [0.0, 25.0, 25.0, 50.0]
 const FENDA_CUT_WIDTH: float = 26.0  # distância máx do inimigo à linha do corte
+const FENDA_DIAMOND_LANDING_RADIUS: float = 35.0
+const FENDA_LANDING_IMPACT := preload("res://scripts/effects/fenda_landing_impact.gd")
+const FENDA_GROUND_TRAIL := preload("res://scripts/effects/fenda_ground_trail.gd")
+const FENDA_TRAIL_DPS: float = 5.0
 const FENDA_TELEPORT_DURATION: float = 0.22  # tempo do "blink dash" até o cursor
 const FENDA_CUT_CAST_TIME: float = 0.5  # o corte fica visível 0.5s; dano entra no fim
 const FENDA_COMBO_WINDOW: float = 1.3  # L3+: janela pra reteleportar (2º cast)
@@ -599,14 +604,6 @@ func roll_crit_dot(base_dmg: float) -> Dictionary:
 			bonus = 1.0
 		return {"crit": true, "dmg": base_dmg + bonus}
 	return {"crit": false, "dmg": base_dmg}
-# Trilha de poder do dash: spawna um segmento a cada N px percorridos durante
-# o dash. Cada segmento dura 3s e dá DPS roxo em inimigos na área.
-# DPS escala com dash_level: lv2+ ativa o trail, lv3 e lv4 aumentam dano.
-const DASH_TRAIL_SCENE: PackedScene = preload("res://scenes/player/dash_trail.tscn")
-const DASH_TRAIL_SPACING: float = 14.0
-const DASH_TRAIL_DPS_BASE: float = 5.0
-const DASH_TRAIL_DPS_PER_STACK: float = 2.5
-var _dash_last_trail_pos: Vector2 = Vector2.ZERO
 # Delay antes da primeira flecha auto-disparada pelo dash (1.3).
 const DASH_FIRST_ARROW_DELAY: float = 0.60
 # Delay entre 1ª e 2ª flecha (1.3.1) — referente ao tempo da primeira.
@@ -2617,8 +2614,7 @@ func ice_shatter_at(pos: Vector2) -> void:
 	_spawn_aoe_effect(pos, ICE_SHATTER_RADIUS * 1.5, Color(0.3, 0.95, 1.0))
 
 
-# Sheet do efeito de área (3 frames de 31×31) reaproveitado pros AoE do diamante
-# (explosão de gelo / corte da fenda). `tint` dá o tom (azul no gelo, roxo na fenda).
+# Sheet de 3 frames de 31×31 usado na explosão de gelo do diamante.
 const AOE_EFFECT_SHEET: Texture2D = preload("res://assets/effects/water/area_debuff.png")
 
 
@@ -2873,7 +2869,7 @@ func _try_fenda() -> void:
 	var target: Vector2 = _fenda_resolve_target(get_global_mouse_position())
 	# "Blink dash" rápido (~0.22s) até o destino, reusando a maquinaria + efeito
 	# visual do dash. Desliga a colisão (atravessa objetos no caminho); i-frames
-	# cobrem TODO o trajeto. dash_level=0 num user de fenda → sem rastro de dano.
+	# cobrem TODO o trajeto. O pouso da Fenda é tratado pelo corte abaixo.
 	var to_target: Vector2 = target - from_pos
 	_is_dashing = true
 	_dash_time_left = FENDA_TELEPORT_DURATION
@@ -2989,21 +2985,44 @@ func _fenda_cut(a: Vector2, b: Vector2) -> void:
 	var dd: float = dmg
 	var diamond: bool = is_diamond("fenda")
 	get_tree().create_timer(FENDA_CUT_CAST_TIME).timeout.connect(func() -> void:
-		_fenda_apply_cut_damage(aa, bb, dd)
-		# Diamante: dano em ÁREA no ponto de destino do teleporte (mesmo dano do
-		# corte). Reusa a hitbox do corte com um "segmento" degenerado (b→b), que
-		# vira um círculo de raio FENDA_CUT_WIDTH centrado no destino.
+		if _apply_mobility_damage(aa, bb, dd, FENDA_CUT_WIDTH, "fenda"):
+			_play_fenda_hit_sound((aa + bb) * 0.5)
+		# Com os dois extremos no destino, a distância ao segmento vira o raio do impacto.
 		if diamond:
-			_fenda_apply_cut_damage(bb, bb, dd)
-			# Splash roxo escuro no ponto de destino (filtro roxo no efeito de água).
-			_spawn_aoe_effect(bb, FENDA_CUT_WIDTH * 2.6, Color(0.5, 0.14, 0.78))
+			_apply_mobility_damage(bb, bb, dd, FENDA_DIAMOND_LANDING_RADIUS, "fenda")
+			_spawn_violet_landing_impact(bb, FENDA_DIAMOND_LANDING_RADIUS)
+			if not is_dead and not aa.is_equal_approx(bb):
+				_spawn_fenda_ground_trail(aa, bb)
 	)
 
 
-func _fenda_apply_cut_damage(a: Vector2, b: Vector2, dmg: float) -> void:
+func _spawn_fenda_ground_trail(a: Vector2, b: Vector2) -> void:
+	var path := b - a
+	var trail := FENDA_GROUND_TRAIL.new()
+	trail.texture = FENDA_FX_TEX
+	trail.length_px = path.length()
+	var damage := FENDA_TRAIL_DPS * FENDA_GROUND_TRAIL.TICK_INTERVAL
+	trail.damage_tick.connect(_apply_mobility_damage.bind(a, b, damage, FENDA_GROUND_TRAIL.RADIUS, "fenda", false))
+	_get_world().add_child(trail)
+	trail.global_position = a
+	trail.global_rotation = path.angle() - PI / 2.0
+
+
+func _spawn_violet_landing_impact(pos: Vector2, radius: float) -> void:
+	var impact := FENDA_LANDING_IMPACT.new()
+	impact.radius = radius
+	var world := _get_world()
+	if world is Node2D:
+		impact.position = world.to_local(pos)
+	world.add_child(impact)
+	impact.global_position = pos
+
+
+func _apply_mobility_damage(a: Vector2, b: Vector2, dmg: float, radius: float,
+		source_id: String, can_crit: bool = true) -> bool:
 	if is_dead or not is_inside_tree():
-		return
-	var wsq: float = FENDA_CUT_WIDTH * FENDA_CUT_WIDTH
+		return false
+	var radius_sq: float = radius * radius
 	var hit_any: bool = false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
@@ -3013,22 +3032,21 @@ func _fenda_apply_cut_damage(a: Vector2, b: Vector2, dmg: float) -> void:
 		if not e.has_method("take_damage"):
 			continue
 		var p: Vector2 = (e as Node2D).global_position + Vector2(0, -12)
-		if _point_seg_dist_sq(p, a, b) > wsq:
+		if _point_seg_dist_sq(p, a, b) > radius_sq:
 			continue
 		var final_dmg: float = dmg
-		var crit: Dictionary = roll_crit()
-		if bool(crit.get("crit", false)):
-			final_dmg *= float(crit.get("mult", 1.0))
-			CritFeedback.mark_next_hit_crit(e)
+		if can_crit:
+			var crit: Dictionary = roll_crit()
+			if bool(crit.get("crit", false)):
+				final_dmg *= float(crit.get("mult", 1.0))
+				CritFeedback.mark_next_hit_crit(e)
 		var was_alive: bool = (not ("hp" in e)) or float(e.hp) > 0.0
 		e.take_damage(final_dmg)
-		notify_damage_dealt_by_source(final_dmg, "fenda")
+		notify_damage_dealt_by_source(final_dmg, source_id)
 		hit_any = true
 		if was_alive and ("hp" in e) and float(e.hp) <= 0.0:
-			notify_kill_by_source("fenda")
-	# Som de impacto — só se o corte acertou pelo menos um inimigo (1× por corte).
-	if hit_any:
-		_play_fenda_hit_sound((a + b) * 0.5)
+			notify_kill_by_source(source_id)
+	return hit_any
 
 
 func _point_seg_dist_sq(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -4022,11 +4040,6 @@ func _try_start_dash() -> void:
 		sprite.play("dash")
 	_play_dash_sound()
 	dash_cooldown_changed.emit(_dash_cd_remaining, dash_cooldown)
-	# Trilha de poder: dropa primeiro segmento + reseta marker pra próximos.
-	# Lv2+ do dash consolidado. Diamante: ativa já no L1.
-	if dash_level >= 2 or (dash_level >= 1 and is_diamond("dash")):
-		_dash_last_trail_pos = global_position
-		_spawn_dash_trail_segment()
 	# Auto-attack: dispara flecha no inimigo mais próximo após delay
 	# (e segunda flecha após mais um delay se tiver 1.3.1).
 	if has_dash_auto_attack:
@@ -4061,16 +4074,11 @@ func _play_dash_sound() -> void:
 func _update_dash(delta: float) -> void:
 	if _is_dashing:
 		_dash_time_left -= delta
-		# Drop trail segments periodicamente conforme o player anda durante dash.
-		# Diamante: ativa o trail já no L1.
-		if dash_level >= 2 or (dash_level >= 1 and is_diamond("dash")):
-			var moved: float = global_position.distance_to(_dash_last_trail_pos)
-			if moved >= DASH_TRAIL_SPACING:
-				_spawn_dash_trail_segment()
-				_dash_last_trail_pos = global_position
 		if _dash_time_left <= 0.0:
 			_is_dashing = false
 			_dash_velocity = Vector2.ZERO
+			if not _fenda_teleporting and not is_dead and (dash_level >= 2 or (dash_level == 1 and is_diamond("dash"))):
+				_explode_at_dash_destination()
 	if _dash_cd_remaining > 0.0:
 		_dash_cd_remaining = maxf(_dash_cd_remaining - delta * cooldown_drain_mult(), 0.0)
 		dash_cooldown_changed.emit(_dash_cd_remaining, dash_cooldown)
@@ -4385,20 +4393,13 @@ func _sync_adrenalina_overlay() -> void:
 	_adrenalina_overlay.flip_h = sprite.flip_h
 
 
-func _spawn_dash_trail_segment() -> void:
-	if DASH_TRAIL_SCENE == null:
-		return
-	var seg: Node = DASH_TRAIL_SCENE.instantiate()
-	if "damage_per_second" in seg:
-		# Dano cresce com dash_level (lv2 = base, lv3+ ganha bonus).
-		# Diamante: +50% de dano no rastro a partir do L2.
-		var base_dps: float = DASH_TRAIL_DPS_BASE + DASH_TRAIL_DPS_PER_STACK * float(maxi(dash_level - 2, 0))
-		if is_diamond("dash") and dash_level >= 2:
-			base_dps *= 1.5
-		seg.damage_per_second = base_dps
-	_get_world().add_child(seg)
-	if seg is Node2D:
-		(seg as Node2D).global_position = global_position
+func _explode_at_dash_destination() -> void:
+	var damage := DASH_LANDING_DAMAGE + DASH_LANDING_DAMAGE_PER_LEVEL * float(maxi(dash_level - 2, 0))
+	if dash_level >= 2 and is_diamond("dash"):
+		damage *= 1.5
+	var landing := global_position
+	_apply_mobility_damage(landing, landing, damage, DASH_LANDING_RADIUS, "dash")
+	_spawn_violet_landing_impact(landing, DASH_LANDING_RADIUS)
 
 
 func _find_nearest_enemy() -> Node2D:
@@ -4703,11 +4704,6 @@ func apply_upgrade(upgrade_id: String) -> void:
 			# Diamante: ativa o puxe já no L3.
 			has_gold_magnet = gold_magnet_level >= (3 if is_diamond("gold_magnet") else 4)
 		"dash":
-			# Refatorado pra 4 níveis. Cada nível atualiza cooldown + features.
-			# Lv1: dash básico cd 5s
-			# Lv2: rastro de fogo, cd 4.5s
-			# Lv3: auto-attack após dash, cd 4s
-			# Lv4: 2 flechas após dash, cd 3.5s
 			# Mutex defensivo com esquivando/fenda/adrenalina — shop/welcome pool já filtram.
 			if esquivando_level > 0 or fenda_level > 0 or adrenalina_level > 0:
 				return
