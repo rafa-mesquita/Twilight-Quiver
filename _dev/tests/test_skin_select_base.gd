@@ -19,6 +19,8 @@ func _run() -> void:
 	var original := FileAccess.get_file_as_bytes(SETTINGS) if had_settings else PackedByteArray()
 	SkinLoadout.save_loadout(SkinLoadout.default_loadout(SkinLoadout.BASE_M))
 	root.size = Vector2i(1920, 1080)
+	var menu_music: AudioStreamPlayer = root.get_node("MenuAudio").get("_music")
+	menu_music.stream = null
 	var scene := load(SCENE_PATH) as PackedScene
 	var screen := scene.instantiate()
 	root.add_child(screen)
@@ -28,10 +30,7 @@ func _run() -> void:
 	else:
 		check(false, "a tela oferece seleção da base")
 	screen.free()
-	for child in root.get_node("MenuAudio").get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-	await create_timer(0.1).timeout
+	await process_frame
 	if had_settings:
 		var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
 		file.store_buffer(original)

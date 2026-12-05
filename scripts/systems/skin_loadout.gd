@@ -586,6 +586,9 @@ static func scan_available_parts(base: StringName = BASE_M) -> Dictionary:
 
 static func _build_part(slot: StringName, dir_path: String, file: String) -> SkinPart:
 	var primary_path: String = "%s/%s" % [dir_path, file]
+	# PNGs novos podem estar no disco antes de o Godot criar a textura importada.
+	if not ResourceLoader.exists(primary_path, "Texture2D"):
+		return null
 	var tex: Texture2D = load(primary_path) as Texture2D
 	if tex == null:
 		return null
