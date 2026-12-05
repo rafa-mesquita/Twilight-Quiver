@@ -85,7 +85,6 @@ texture = SubResource("AtlasTex_hud_frame")
 expand_mode = 1
 
 [node name="WaveNumberLabel" type="Label" parent="HudFrame" unique_id=1158425271]
-z_index = 1
 layout_mode = 0
 offset_left = 18.75
 offset_top = 25.25
@@ -97,13 +96,6 @@ theme_override_font_sizes/font_size = 15
 text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="ShopCounterLayer" type="CanvasLayer" parent="."]
-layer = 51
-
-[node name="Corner" type="Control" parent="ShopCounterLayer"]
-mouse_filter = 2
-scale = Vector2(0.4, 0.4)
 
 [node name="RunTimerLabel" type="Label" parent="."]
 z_index = 1

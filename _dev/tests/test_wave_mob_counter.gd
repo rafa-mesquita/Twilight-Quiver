@@ -141,7 +141,12 @@ func _initialize() -> void:
 	await process_frame
 	check(hud.wave_number_label.is_visible_in_tree() and hud.wave_number_label.text == "0",
 		"HUD começa com zero antes dos primeiros mobs")
+	var frame: Control = hud.hud_frame
+	hud.hp_bar.hide()
 	hud.update_wave_progress(9, 12, 4, false)
+	check(not frame.is_visible_in_tree(), "atualizar o número com o HP oculto mantém o contador oculto")
+	hud.hp_bar.show()
+	check(frame.is_visible_in_tree(), "mostrar o HP traz o contador junto")
 	await process_frame
 	var mc: Node = hud.get_node_or_null("HudFrame/MobCounter")
 	check(mc != null, "HUD criou o MobCounter no HudFrame")
@@ -162,19 +167,17 @@ func _initialize() -> void:
 	manager.dev_finish_wave()
 	check(hud.cleared_overlay.visible and hud.wave_number_label.is_visible_in_tree() and hud.wave_number_label.text == "0",
 		"encerrar a raid zera o contador mesmo com cota pendente")
-	check(hud.hud_frame.z_index > hud.cleared_overlay.z_index, "o fundo da tela de conclusão não cobre o contador")
+	check(frame.z_index == hud.hp_bar.z_index and hud.wave_number_label.z_index == 0
+		and frame.get_index() < hud.cleared_overlay.get_index(), "o fundo de conclusão cobre o contador e o HP juntos")
 	hud.continue_button.pressed.emit()
 	await create_timer(0.55).timeout
 	var shop: Node = world.get_node("WaveShop")
-	var frame: Control = hud.hud_frame
 	for bottom: bool in [true, false]:
 		hud._apply_left_hud_position(bottom)
-		var bounds: Rect2 = frame.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, frame.size)
-		check(frame.is_visible_in_tree() and frame.get_canvas_layer_node().layer > shop.layer and hud.wave_number_label.text == "0",
-			"zero visível por cima do fundo da loja")
-		check(bounds.position.x >= 0 and bounds.end.x <= shop.get_node("Root/StatusCard1").position.x
-			and (bounds.get_center().y > root.get_visible_rect().size.y / 2) == bottom,
-			"contador na margem livre da loja no canto escolhido")
+		check(frame.get_canvas_layer_node() == hud.hp_bar.get_canvas_layer_node()
+			and shop.layer > frame.get_canvas_layer_node().layer, "a loja cobre o contador na mesma camada do HP")
+		check(frame.anchor_top == hud.hp_bar.anchor_top and frame.scale == hud.HUD_RUNTIME_SCALE
+			and hud.wave_number_label.text == "0", "o zero continua no bloco de vida, no canto escolhido")
 	shop._enter_placement_mode({"scene": "res://scenes/world/structures/arrow_tower.tscn"})
 	check(not shop.root_panel.visible and frame.is_visible_in_tree() and frame.get_canvas_layer_node() == hud
 		and hud.wave_number_label.text == "0", "posicionamento mostra o zero no bloco de vida e recarga")
@@ -187,8 +190,9 @@ func _initialize() -> void:
 	hud.update_wave_progress(0, 1, 21, true)
 	hud.play_victory()
 	var victory: Control = hud.get_node("VictoryOverlay")
-	check(hud.wave_number_label.is_visible_in_tree() and hud.wave_number_label.text == "0"
-		and frame.z_index > victory.z_index, "a tela de vitória mantém o zero visível")
+	check(hud.wave_number_label.text == "0" and frame.z_index == hud.hp_bar.z_index
+		and frame.z_index <= victory.z_index and frame.get_index() < victory.get_index(),
+		"a tela de vitória cobre o contador junto com o HP")
 	victory.chosen.emit(false)
 	await process_frame
 	check(tr("HUD_RAID_INTRO") != "HUD_RAID_INTRO", "key do Raid N traduzida")

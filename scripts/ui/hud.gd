@@ -123,7 +123,6 @@ var _left_hud_at_bottom: bool = false
 
 @onready var hud_frame: TextureRect = $HudFrame
 @onready var wave_number_label: Label = $HudFrame/WaveNumberLabel
-@onready var _shop_counter_corner: Control = $ShopCounterLayer/Corner
 @onready var run_timer_label: Label = $RunTimerLabel
 @onready var _raid_label: RaidBadge = $RaidLabel
 @onready var _equipped_items_display: HBoxContainer = $EquippedItemsDisplay
@@ -332,6 +331,8 @@ func _ready() -> void:
 	# Aplica scale em runtime — no editor o HudFrame fica em 1× (45×145) pra não
 	# atrapalhar a edição do mapa.
 	hud_frame.scale = HUD_RUNTIME_SCALE
+	hp_bar.visibility_changed.connect(_sync_counter_with_hp)
+	_sync_counter_with_hp()
 	_build_hp_vine()
 	_apply_left_hud_position(GameState.hud_left_block_at_bottom)
 	GameState.hud_left_position_changed.connect(_apply_left_hud_position)
@@ -1058,7 +1059,6 @@ func _apply_left_hud_position(at_bottom: bool) -> void:
 	if _left_hud_at_bottom == at_bottom:
 		return
 	_left_hud_at_bottom = at_bottom
-	_shop_counter_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT if at_bottom else Control.PRESET_TOP_LEFT)
 	# Alinha o centro do sangue da barra de HP ao centro da barra solo no rodapé.
 	var hp_center: float = ((HpVineBar.Y0 + HpVineBar.Y1 + 1) * 0.5 + _BOTTOM_HP_SHIFT) * HUD_RUNTIME_SCALE.y
 	var boss_center: float = (_BOSS_BAR_BOTTOM_OFFSET_TOP + _BOSS_BAR_BOTTOM_OFFSET_BOTTOM) * 0.5
@@ -1719,7 +1719,7 @@ func play_wave_cleared(wave_number: int) -> void:
 	cleared_label.text = tr("HUD_WAVE_CLEARED") % wave_number
 	cleared_overlay.modulate.a = 0.0
 	cleared_overlay.visible = true
-	_show_round_end_counter()
+	_raid_label.hide()
 	var t := create_tween()
 	t.tween_property(cleared_overlay, "modulate:a", 1.0, 0.4)
 	# Espera o player clicar em Continuar.
@@ -1737,7 +1737,7 @@ func play_wave_cleared(wave_number: int) -> void:
 func play_victory() -> bool:
 	var overlay: Control = _VICTORY_OVERLAY_SCRIPT.new()
 	overlay.modulate.a = 0.0
-	_show_round_end_counter()
+	_raid_label.hide()
 	add_child(overlay)
 	var confetti: Node = get_node_or_null("/root/Confetti")
 	if confetti != null and confetti.has_method("set_celebrating"):
@@ -1798,8 +1798,6 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 	if wave_number > 0:
 		_raid_label.set_raid(wave_number)
 	_raid_label.visible = wave_number > 0 and total > 0
-	hud_frame.z_index = 1 if wave_number == 0 else 0
-	hud_frame.show()
 	if _mob_counter == null:
 		_mob_counter = _WAVE_MOB_COUNTER_SCRIPT.new()
 		_mob_counter.name = "MobCounter"
@@ -1809,32 +1807,13 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 		if atlas != null:
 			atlas.region = Rect2(0, 0, HUD_FRAME_WIDTH, HUD_FRAME_HEIGHT)
 			_install_counter_feathers(atlas)
+		hud_frame.move_child(wave_number_label, -1)
 		_apply_mob_counter_layout()
 	_mob_counter.set_progress(remaining, total, all_spawned, wave_number, horde)
 
 
-func _show_round_end_counter() -> void:
-	hud_frame.z_index = 1 # Acima do fundo da tela de conclusão ou vitória.
-	_raid_label.hide()
-
-
-# A loja ocupa a tela em outra CanvasLayer. Usa o mesmo contador na margem
-# livre e o devolve à barra de vida ao posicionar estruturas ou fechar a loja.
-func track_wave_shop(panel: Control) -> void:
-	panel.visibility_changed.connect(_place_mob_counter.bind(panel))
-	panel.tree_exiting.connect(_place_mob_counter)
-	_place_mob_counter(panel)
-
-
-func _place_mob_counter(panel: Control = null) -> void:
-	var parent: Node = _shop_counter_corner if panel != null and panel.is_visible_in_tree() else self
-	if hud_frame.get_parent() == parent:
-		return
-	hud_frame.reparent(parent, false)
-	# Compensa a redução da moldura para o zero continuar legível na loja.
-	wave_number_label.scale = Vector2(1.6, 1.6) if parent == _shop_counter_corner else Vector2.ONE
-	if parent == self:
-		move_child(hud_frame, 0)
+func _sync_counter_with_hp() -> void:
+	hud_frame.visible = hp_bar.visible
 
 
 const KILLCAM_HOLD_DURATION: float = 2.0
@@ -1920,7 +1899,6 @@ func play_death_sequence(
 	fadeout_duration: float,
 	blackout_duration: float
 ) -> void:
-	hud_frame.hide()
 	_raid_label.hide()
 
 	var center: Vector2 = get_viewport().get_visible_rect().size / 2.0

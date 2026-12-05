@@ -100,7 +100,6 @@ func _mk_label(sz: int) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.z_index = 1
 	add_child(l)
 	return l
 
