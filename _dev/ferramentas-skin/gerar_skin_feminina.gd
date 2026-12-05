@@ -1,17 +1,15 @@
 extends SceneTree
 
-# Gera a base FEMININA padrão (primeiro passe) a partir das peças Default masculinas:
+# Gera a base FEMININA padrão a partir das peças Default masculinas:
 #  - corpo: cópia de skin/Default.png mudando só o tronco, em todos os quadros. O
 #    sprite é visto de frente, então "busto pra frente / barriga pra trás" vira forma
-#    no peito + cintura afinando. Duas variantes pro Rafa escolher:
-#      V1 (silhueta) = peito 1px mais largo onde a lateral do tronco está livre +
-#                      cintura 1px mais estreita de cada lado;
-#      V2 (volume)   = realce/sombra marcando o busto, contorno do peito igual +
-#                      a mesma cintura.
-#    A V1 vira fem/skin/Default.png; a V2 (corpo + camisa) vai pra _dev/conceitos-skin.
+#    no peito + cintura afinando (variante V1 "silhueta", escolhida pelo Rafa): peito
+#    1px mais largo onde a lateral do tronco está livre + cintura 1px mais estreita
+#    de cada lado + sutiã branco (ffffff, como a tanga) no peito.
 #  - camisa/calça: shirt/legs Default ajustadas ao tronco novo (mesmas cores).
-#  - Long_Hair: cabelo Default + mechas compridas atrás dos ombros (mundo) e franja +
-#    cortinas laterais (retrato). A franja cobre os buracos de sobrancelha da cabeça.
+#  - Long_Hair: cabelo Default + mechas compridas atrás dos ombros (mundo, inclusive
+#    morte deitada e dash) e franja + cortinas laterais (retrato). A franja cobre os
+#    buracos de sobrancelha da cabeça.
 #  - rosto do retrato: head/default.png com cílios, delineado, íris maior com brilho e
 #    sem olheira, contorno (alpha) intocado.
 #  - camisa do retrato: shirt/default.png com ombros mais estreitos.
@@ -23,7 +21,6 @@ extends SceneTree
 const U = preload("res://_dev/ferramentas-skin/skin_gen_util.gd")
 const P := "res://assets/player/"
 const H := "res://assets/Hud/playerHud/"
-const CONCEPT := "res://_dev/conceitos-skin/2026-12-05-feminina-"
 const ROWS := [3, 4, 5, 6, 3, 2, 4, 4]  # frames por linha (idle..dash)
 const CELL := 32
 const EYE_REF := Vector2i(15, 13)  # olho de trás no idle frame 0 (âncora)
@@ -32,13 +29,8 @@ const EYE := "2a2d48"
 # Corpo
 const TORSO := "f0c6b5"  # pele do peito/barriga
 const EDGE := "d0908e"   # sombra da lateral do tronco
-const HI := "f6cdba"     # realce (mesmo tom da cabeça)
-const WHITE := "ffffff"  # tanga
-
-# Camisa Default
-const SHIRT_BASE := "2a2d48"
-const SHIRT_HI := "434872"  # realce do busto (subtom claro do azul da camisa)
-const SHIRT_SH := "171b35"  # sombra embaixo do busto (tom mais escuro da camisa)
+const WHITE := "ffffff"  # tanga (e o sutiã)
+const BRA_SH := "e6e1ea" # subtom claro do branco: vão entre os bojos
 
 # Cabelo Default (mundo): f6ddcb base, b4a193 sombra; + 2 tons novos das mechas
 const HAIR_LT := "f6ddcb"
@@ -52,6 +44,23 @@ const WORLD_STRANDS := [
 	[11, 12, 20, HAIR_SH], [10, 14, 19, HAIR_DK],
 	[20, 11, 18, HAIR_LT], [21, 13, 20, HAIR_MID],
 ]
+# Quadros sem os 2 olhos (morte deitada e dash): a cabeça não é achada pelo olho,
+# então a mecha vai por quadro. "offset" = mechas do idle transladadas (com "every"
+# = só 1 linha a cada N, pra ler como rastro); "segs" = traços [x0, x1, y, cor].
+const WORLD_STRANDS_BY_FRAME := {
+	# deitada, cabeça à direita: cabelo espalhado passando do topo da cabeça e no chão
+	Vector2i(6, 3): {"segs": [
+		[30, 31, 23, HAIR_MID], [30, 31, 24, HAIR_LT], [30, 31, 25, HAIR_LT],
+		[30, 31, 26, HAIR_MID], [30, 31, 27, HAIR_SH], [26, 31, 28, HAIR_SH],
+		[19, 31, 29, HAIR_MID], [22, 29, 30, HAIR_DK],
+	]},
+	# dash: a cabeça borrada fica no lugar do idle (1 px pra direita no 1º quadro)
+	Vector2i(7, 0): {"offset": Vector2i(1, 0), "every": 1},
+	Vector2i(7, 1): {"offset": Vector2i(0, 0), "every": 2},
+	# rastros horizontais: o cabelo vira traço puxado pra trás, como o resto do corpo
+	Vector2i(7, 2): {"segs": [[4, 12, 11, HAIR_SH], [6, 13, 13, HAIR_MID], [8, 12, 15, HAIR_DK]]},
+	Vector2i(7, 3): {"segs": [[6, 12, 12, HAIR_SH], [8, 14, 14, HAIR_MID], [9, 13, 16, HAIR_DK]]},
+}
 
 var errors := 0
 
@@ -258,34 +267,33 @@ func bust_silhouette(body: Image, shirt: Image, male_shirt: Image, cell: Rect2i,
 	return grown
 
 
-# V2: realce em 2 px do peito (camada do busto) e sombra logo abaixo, no corpo e na
-# camisa (só sobre o azul liso — a alça fica).
-func bust_volume(body: Image, shirt: Image, male_shirt: Image, cell: Rect2i, ax: Dictionary) -> void:
-	var down: Vector2i = ax["down"]
-	var run := find_run(body, male_shirt, layer(cell, ax, int(ax["u_waist"]) - 2), [TORSO], ax["t"], false)
-	var n := run.size()
-	if n < 4:
-		return
-	for i in [n / 2 - 1, n / 2 + 1]:
-		var b: Vector2i = run[i]
-		var s: Vector2i = b + down
-		body.set_pixel(b.x, b.y, U.col(HI))
-		if hx_at(body, s) == TORSO:
-			body.set_pixel(s.x, s.y, U.col(EDGE))
-		if hx_at(shirt, b) == SHIRT_BASE:
-			shirt.set_pixel(b.x, b.y, U.col(SHIRT_HI))
-		if hx_at(shirt, s) == SHIRT_BASE:
-			shirt.set_pixel(s.x, s.y, U.col(SHIRT_SH))
+# Sutiã: branco como a tanga nas 2 camadas do busto + a de baixo do busto (faixa),
+# só no peito (sem braço/sombra lateral) e só onde a camisa masculina cobre — some
+# embaixo de qualquer camisa. O px do meio da camada de baixo dos bojos vai no subtom.
+func bra(body: Image, male_shirt: Image, cell: Rect2i, ax: Dictionary) -> int:
+	var painted := 0
+	for k in [3, 2, 1]:
+		var run := find_run(body, male_shirt, layer(cell, ax, int(ax["u_waist"]) - k), [TORSO], ax["t"], false)
+		if run.size() < 2:
+			continue
+		for i in run.size():
+			var p: Vector2i = run[i]
+			if not opaque(male_shirt, p):
+				continue
+			var gap := k == 2 and run.size() >= 4 and i == run.size() / 2
+			body.set_pixel(p.x, p.y, U.col(BRA_SH if gap else WHITE))
+			painted += 1
+	return painted
 
 
-func make_bodies() -> Dictionary:
+func make_body() -> Dictionary:
 	var male := load_png(P + "skin/Default.png")
 	var male_shirt := load_png(P + "shirt/Default.png")
 	var male_legs := load_png(P + "legs/Default.png")
-	var v1 := {"skin": male.duplicate(), "shirt": male_shirt.duplicate(), "legs": male_legs.duplicate()}
-	var v2 := {"skin": male.duplicate(), "shirt": male_shirt.duplicate(), "legs": male_legs.duplicate()}
+	var fem := {"skin": male.duplicate(), "shirt": male_shirt.duplicate(), "legs": male_legs.duplicate()}
 	var frames := 0
 	var grown := 0
+	var bra_px := 0
 	for r in 8:
 		for c in ROWS[r]:
 			var cell := Rect2i(c * CELL, r * CELL, CELL, CELL)
@@ -297,16 +305,14 @@ func make_bodies() -> Dictionary:
 			# morte/dash (linhas 6-7): o tronco é de lado/borrado e o px a mais vira
 			# calombo nas costas ou barra no rastro; lá só a cintura muda
 			if r < 6:
-				grown += bust_silhouette(v1["skin"], v1["shirt"], male_shirt, cell, ax)
-			bust_volume(v2["skin"], v2["shirt"], male_shirt, cell, ax)
-			for v in [v1, v2]:
-				waist(v["skin"], [v["shirt"], v["legs"]], male_shirt, cell, ax)
-	print("  tronco em %d quadros; busto V1 cresceu %d px" % [frames, grown])
-	for v in [v1, v2]:
-		fail_unmapped("skin", v["skin"], palette(male))
-		fail_unmapped("shirt", v["shirt"], palette(male_shirt) + [SHIRT_HI])
-		fail_unmapped("legs", v["legs"], palette(male_legs))
-	return {"v1": v1, "v2": v2}
+				grown += bust_silhouette(fem["skin"], fem["shirt"], male_shirt, cell, ax)
+			bra_px += bra(fem["skin"], male_shirt, cell, ax)
+			waist(fem["skin"], [fem["shirt"], fem["legs"]], male_shirt, cell, ax)
+	print("  tronco em %d quadros; busto cresceu %d px; sutiã %d px" % [frames, grown, bra_px])
+	fail_unmapped("skin", fem["skin"], palette(male) + [BRA_SH])
+	fail_unmapped("shirt", fem["shirt"], palette(male_shirt))
+	fail_unmapped("legs", fem["legs"], palette(male_legs))
+	return fem
 
 
 func make_world_hair(body: Image) -> Image:
@@ -597,14 +603,10 @@ func make_hud_hair(head: Image) -> Image:
 
 func _init() -> void:
 	print("== mundo ==")
-	var b := make_bodies()
-	var v1: Dictionary = b["v1"]
-	var v2: Dictionary = b["v2"]
-	save(v1["skin"], P + "fem/skin/Default.png")
-	save(v1["shirt"], P + "fem/shirt/Default.png")
-	save(v1["legs"], P + "fem/legs/Default.png")
-	save(v2["skin"], CONCEPT + "corpo-v2.png")
-	save(v2["shirt"], CONCEPT + "camisa-v2.png")
+	var fem := make_body()
+	save(fem["skin"], P + "fem/skin/Default.png")
+	save(fem["shirt"], P + "fem/shirt/Default.png")
+	save(fem["legs"], P + "fem/legs/Default.png")
 	save(make_world_hair(load_png(P + "skin/Default.png")), P + "hair/Long_Hair.png")
 	print("== HUD ==")
 	var head := load_png(H + "head/default.png")
