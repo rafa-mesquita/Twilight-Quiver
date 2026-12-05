@@ -302,10 +302,11 @@ func hud_hair(head: Image) -> Image:
 	polygon(art, [3,19, 4,13, 8,9, 15,5, 24,2, 31,1, 36,2, 30,5,
 		19,8, 10,14, 6,21], HAIR_MID)
 	polygon(art, [5,14, 9,9, 16,6, 23,4, 19,6, 12,9, 8,12], HAIR_LIGHT)
-	# Os vazados da sobrancelha pertencem à camada de cabelo no HUD.
+	# Esta peça é compartilhada: cobre os vazados mesmo sobre a cabeça masculina.
+	var shared_head := png(H + "head/default.png")
 	for x in range(23, 55):
 		for y in range(23, 30):
-			if head.get_pixel(x, y).a == 0 and head.get_pixel(x, y-5).a > 0 and head.get_pixel(x, y+5).a > 0:
+			if shared_head.get_pixel(x, y).a == 0 and shared_head.get_pixel(x, y-5).a > 0 and shared_head.get_pixel(x, y+5).a > 0:
 				art.set_pixel(x, y, Color("f6cdba"))
 	polygon(art, [24,26, 29,24, 36,26, 37,28, 30,26], HAIR_MID)
 	polygon(art, [43,28, 47,26, 53,24, 53,26, 47,28], HAIR_MID)

@@ -20,17 +20,23 @@ func patch_color(src: Image, values: Dictionary) -> Image:
 	return src
 
 func portrait_hood() -> Image:
+	# Desenho do primeiro cel salvo no Aseprite. A dobra acompanha a cabeça nos demais.
+	var rows := [
+		".....................pppppspppp", "............ddddssssssssssss",
+		"...........dsdssssspspppp", "..........dsdssspsppp", "........ddsdssspsp",
+		".......dsdsspsp", "......dsdsspsp", ".....dsdsspsp", "....dsssspsp",
+		"...dsdsspsp", "...sdsspsp", "..ddsspspp", "..dsspspp", "..dspsppp",
+		"..ssspspp", "..sspspp", "..spsppp", "..sspspp", "..spspp", "..ssppp",
+		".dspspp", ".spspp", ".ssppp", ".spspp", ".sspsp", ".spspp", ".ssps",
+		".spsp", ".ssps", ".sssp", "..spp", "..ss", "..ss", "...s", "...s",
+	]
+	var tones := {"p": Color("71497b"), "s": Color("513558"), "d": Color("381f3e")}
 	var hood := Image.create(PORTRAIT, PORTRAIT, false, Image.FORMAT_RGBA8)
-	var cloth := Color("71497b")
-	var shadow := Color("513558")
-	polygon(hood, [2,32,1,24,2,17,3,11,7,6,14,2,23,0,32,0,27,2,22,3,14,6,10,10,8,16,6,22,5,29,4,33], cloth)
-	# A dobra acompanha a curva da têmpora. O xadrez usa os dois tons da máscara.
-	var fold := Image.create(PORTRAIT, PORTRAIT, false, Image.FORMAT_RGBA8)
-	polygon(fold, [29,0,22,2,16,4,10,8,7,12,6,17,4,22,5,27,4,33,1,33,1,25,2,18,4,13,6,9,10,6,16,3,22,1], shadow)
-	for y in 33:
-		for x in 32:
-			if hood.get_pixel(x, y).a > 0 and fold.get_pixel(x, y).a > 0 and (x + y) % 2 == 0:
-				hood.set_pixel(x, y, shadow)
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if row[x] != ".":
+				hood.set_pixel(x, y, tones[row[x]])
 	return hood
 
 # Parte do Long_Hair original, que já acompanha os 13 quadros da cabeça.

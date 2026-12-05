@@ -8,10 +8,8 @@ extends SceneTree
 #    de cada lado + sutiã branco (ffffff, como a tanga) no peito.
 #  - camisa/calça: shirt/legs Default ajustadas ao tronco novo (mesmas cores).
 #  - Long_Hair: cabelo Default + mechas compridas atrás dos ombros (mundo, inclusive
-#    morte deitada e dash) e franja + cortinas laterais (retrato). A franja cobre os
-#    buracos de sobrancelha da cabeça.
-#  - rosto do retrato: head/default.png com cílios, delineado, íris maior com brilho e
-#    sem olheira, contorno (alpha) intocado.
+#    morte deitada e dash) e franja + cortinas laterais (retrato).
+#  - rosto do retrato: sobrancelhas completas, cílios, delineado e íris com brilho.
 #  - camisa do retrato: shirt/default.png com ombros mais estreitos.
 # Tronco por quadro: px do corpo na cor do peito (f0c6b5) cobertos pela camisa
 # masculina; "pra baixo" = do tronco pra tanga (ffffff), o que acompanha a morte
@@ -361,6 +359,11 @@ const H_IRIS := "646a9a"
 const H_PUPIL := "2a2d48"
 const LASH := "4a2a36"  # cílio/delineado: subtom bem escuro da pele
 const BLUSH := "f1b2aa" # rubor nas bochechas (traço curto, sem pontilhado)
+const H_BROW := "996f65"
+# Pares de extremos inclusivos de cada sobrancelha, de cima para baixo.
+const BROW_ROWS := [
+	[28, 30, 51, 52], [25, 33, 48, 52], [32, 35, 46, 51], [35, 36, 44, 48],
+]
 
 # O ciclo tem três poses dos olhos: abertos, fechados e reabrindo no quadro 8.
 # As origens abaixo são relativas ao rosto na posição alta.
@@ -479,6 +482,20 @@ func stamp_eye(out: Image, src: Image, f: int, t: int, o: Vector2i, art: Array, 
 			out.set_pixel(f * HUD_W + b.x, b.y, U.col(EYE_COLORS[line[ax]]))
 
 
+func draw_brows(head: Image, origin: Vector2i) -> void:
+	# O original deixa dois recortes que eram preenchidos pelo cabelo equipado.
+	for y in range(24, 30):
+		for x in range(25, 54):
+			var at := origin + Vector2i(x, y)
+			if head.get_pixelv(at).a == 0:
+				head.set_pixelv(at, U.col(H_SKIN))
+	for row in BROW_ROWS.size():
+		var spans: Array = BROW_ROWS[row]
+		for side in [0, 2]:
+			var start := origin + Vector2i(spans[side], 24 + row)
+			head.fill_rect(Rect2i(start, Vector2i(spans[side + 1] - spans[side] + 1, 1)), U.col(H_BROW))
+
+
 func make_hud_head() -> Image:
 	var src := load_png(H + "head/default.png")
 	var im := src.duplicate()
@@ -497,8 +514,9 @@ func make_hud_head() -> Image:
 		else:
 			stamp_eye(im, src, f, t, o, CLOSED_LEFT, OPEN_LEFT_ORIGIN)
 			stamp_eye(im, src, f, t, o, CLOSED_RIGHT, OPEN_RIGHT_ORIGIN)
+		draw_brows(im, Vector2i(f * HUD_W, 0) + o)
 		print("  retrato quadro %d: modelo %d offset %s" % [f, t, o])
-	fail_unmapped("hud head", im, palette(src) + [LASH, BLUSH])
+	fail_unmapped("hud head", im, palette(src) + [LASH, BLUSH, H_BROW])
 	return im
 
 
@@ -538,7 +556,7 @@ const HC_B := "f2d2ba"  # textura
 const HC_C := "9a8677"  # sombra funda
 const HC_D := "b4a193"  # sombra
 const HC_E := "cfb098"  # meio-tom (pontas da franja)
-# Franja: última linha por coluna (x: y), cobre os buracos de sobrancelha.
+# Franja: última linha por coluna (x: y).
 const BANG_BOTTOM := {
 	24: 25, 25: 26, 26: 26, 27: 26, 28: 26, 29: 27, 30: 27, 31: 27, 32: 27, 33: 27,
 	34: 28, 35: 28, 36: 29, 37: 29, 38: 28, 39: 29, 40: 29, 41: 28, 42: 29, 43: 29,

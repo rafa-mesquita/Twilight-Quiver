@@ -162,15 +162,36 @@ func test_fem_clothes_cover_like_male() -> void:
 		check(leak == 0, "%s feminina cobre o corpo onde a masculina cobria (vazamentos=%d)" % [slot, leak])
 
 
-func test_fem_head_same_contour() -> void:
+func test_fem_head_contour_and_brows() -> void:
 	var male := png(H + "head/default.png")
 	var fem := png(H + "fem/head/default.png")
-	var diff := 0
-	for y in male.get_height():
-		for x in male.get_width():
-			if (male.get_pixel(x, y).a > 0.5) != (fem.get_pixel(x, y).a > 0.5):
-				diff += 1
-	check(diff == 0, "retrato: rosto feminino com o mesmo contorno da cabeça masculina nos 13 quadros (diferenças=%d)" % diff)
+	var origin := male.get_region(Rect2i(0, 0, 66, 66)).get_used_rect().position
+	var outside := 0
+	var gaps := 0
+	var missing_strokes := 0
+	for frame in 13:
+		var cell := Rect2i(frame * 66, 0, 66, 66)
+		var offset := male.get_region(cell).get_used_rect().position - origin
+		var brow_area := Rect2i(cell.position + offset + Vector2i(25, 24), Vector2i(29, 6))
+		for y in 66:
+			for x in range(cell.position.x, cell.end.x):
+				if brow_area.has_point(Vector2i(x, y)):
+					gaps += int(not opaque(fem, x, y))
+				else:
+					outside += int(opaque(fem, x, y) != opaque(male, x, y))
+		for brow in [Vector2i(25, 36), Vector2i(44, 52)]:
+			var previous_y := -1
+			for x in range(brow.x, brow.y + 1):
+				var stroke_y := -1
+				for y in range(24, 28):
+					if fem.get_pixelv(cell.position + offset + Vector2i(x, y)) == Color("996f65"):
+						stroke_y = y
+						break
+				missing_strokes += int(stroke_y < 0 or (previous_y >= 0 and absi(stroke_y - previous_y) > 1))
+				previous_y = stroke_y
+	check(outside == 0, "retrato: contorno original fora das sobrancelhas nos 13 quadros")
+	check(gaps == 0, "retrato: base feminina sem frestas sob as sobrancelhas nos 13 quadros")
+	check(missing_strokes == 0, "retrato: ambas as sobrancelhas são contínuas com o cabelo oculto nos 13 quadros")
 
 
 func test_fem_head_has_changes() -> void:
@@ -212,7 +233,7 @@ func _initialize() -> void:
 		test_white_bra()
 		test_long_hair_in_death_and_dash()
 		test_fem_clothes_cover_like_male()
-		test_fem_head_same_contour()
+		test_fem_head_contour_and_brows()
 		test_fem_head_has_changes()
 		test_fem_head_blink()
 	quit(1 if failures > 0 else 0)

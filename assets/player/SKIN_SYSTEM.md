@@ -45,6 +45,8 @@ O body PNG tem que conter SÓ a pele do personagem (sem cabelo/roupa/etc). Se vo
 
 ## Base feminina
 
+No retrato, as duas sobrancelhas fazem parte da camada `Rosto + Olho` e acompanham a cabeça nos 13 quadros. Para conferir uma nova franja no Aseprite, oculte a camada `Cabelo` e verifique as sobrancelhas durante a piscada.
+
 `body`, `shirt`, `legs` e `alfaja` usam pastas por base. As peças masculinas ficam nas pastas originais e as femininas em `assets/player/fem/<slot>/`. No retrato, as cabeças e camisas femininas ficam em `assets/Hud/playerHud/fem/head/` e `fem/shirt/`. Os slots `hair`, `cape`, `quiver` e `bow` são compartilhados.
 
 O `Default` feminino é a Arqueira da Floresta, liberada desde o início. Usa camisa, calça, cabelo e capa `Forest_Archer`, corpo feminino e arco, aljava e máscara de retrato do Default. O gerador é `_dev/ferramentas-skin/gerar_skin_arqueira.gd`. Para montar os dois arquivos Aseprite, rode `montar_aseprite_skin.gd -- Forest_Archer Default default fem`.
