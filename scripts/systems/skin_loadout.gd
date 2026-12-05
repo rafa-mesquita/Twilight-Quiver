@@ -15,6 +15,10 @@ const _SETTINGS_PATH: String = "user://settings.cfg"
 const _SECTION: String = "skin"
 const _PROGRESS_SECTION: String = "progress"
 
+const BASE_M := &"m"
+const BASE_F := &"f"
+const PER_BASE_SLOTS: Array[StringName] = [&"body", &"shirt", &"legs", &"alfaja"]
+
 # Slots existentes. Ordem importa só na UI (de cima pra baixo).
 const SLOTS: Array[StringName] = [
 	&"body", &"legs", &"shirt", &"alfaja", &"cape", &"quiver", &"hair", &"bow"
@@ -44,6 +48,8 @@ const DEFAULT_PREFERENCES: Dictionary = {
 	&"hair":   "Default",
 	&"bow":    "Default",
 }
+const DEFAULT_PREFERENCES_BY_BASE: Dictionary = {BASE_M: {}, BASE_F: {&"hair": "Long_Hair"}}
+const KIT_PART_OVERRIDE_F: Dictionary = {"Default": {&"hair": "Long_Hair"}}
 
 # Override de peça por kit + slot. Permite kits partilharem peças idênticas sem
 # duplicar PNGs. Formato: { kit_display_name: { slot: part_display_name } }.
@@ -397,13 +403,32 @@ const _KEY_PURCHASED_SKINS: String = "purchased_skins"
 
 # ---------- Loadout (load/save) ----------
 
+static func _base_from_settings(cfg: ConfigFile) -> StringName:
+	return BASE_F if str(cfg.get_value(_SECTION, "base", "")) == String(BASE_F) else BASE_M
+
+
+static func load_base() -> StringName:
+	var cfg := ConfigFile.new()
+	cfg.load(_SETTINGS_PATH)
+	return _base_from_settings(cfg) if cfg.has_section(_SECTION) else BASE_M
+
+
+static func loadout_base(loadout: Dictionary) -> StringName:
+	var body: SkinPart = loadout.get(&"body")
+	return BASE_F if body != null and body.base == BASE_F else BASE_M
+
+
 static func load_loadout() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var has_settings: bool = cfg.load(_SETTINGS_PATH) == OK
 	if not has_settings or not cfg.has_section(_SECTION):
-		return _build_default_loadout()
+		return default_loadout(BASE_M)
 	var result: Dictionary = {}
-	var by_slot: Dictionary = scan_available_parts()
+	var base := _base_from_settings(cfg)
+	var by_slot := scan_available_parts(base)
+	if base == BASE_F and by_slot.get(&"body", []).is_empty():
+		base = BASE_M
+		by_slot = scan_available_parts(base)
 	for slot in SLOTS:
 		var saved: String = str(cfg.get_value(_SECTION, String(slot), ""))
 		if saved.is_empty():
@@ -435,8 +460,12 @@ static func load_loadout() -> Dictionary:
 			result[slot] = matched
 	# Fill-in: pra qualquer slot ainda vazio que tenha Default disponível,
 	# usa Default (resiliente a settings corrompido / migração de versão).
+	var defaults := _defaults_for_parts(base, by_slot)
 	for slot in SLOTS:
 		if result.has(slot):
+			continue
+		if defaults.has(slot):
+			result[slot] = defaults[slot]
 			continue
 		for p in (by_slot.get(slot, []) as Array):
 			var part: SkinPart = p
@@ -449,6 +478,7 @@ static func load_loadout() -> Dictionary:
 static func save_loadout(loadout: Dictionary) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(_SETTINGS_PATH)
+	cfg.set_value(_SECTION, "base", String(loadout_base(loadout)))
 	for slot in SLOTS:
 		var part: SkinPart = loadout.get(slot)
 		# Salva display_name (basename do PNG) — estável entre builds. O
@@ -468,11 +498,15 @@ static func apply_to(target: Node) -> void:
 		skin.set_part(slot, part)
 
 
-static func _build_default_loadout() -> Dictionary:
-	var by_slot: Dictionary = scan_available_parts()
+static func default_loadout(base: StringName) -> Dictionary:
+	return _defaults_for_parts(base, scan_available_parts(base))
+
+
+static func _defaults_for_parts(base: StringName, by_slot: Dictionary) -> Dictionary:
+	var preferences: Dictionary = DEFAULT_PREFERENCES_BY_BASE.get(base, {})
 	var loadout: Dictionary = {}
 	for slot in SLOTS:
-		var preferred: String = String(DEFAULT_PREFERENCES.get(slot, ""))
+		var preferred: String = preferences.get(slot, DEFAULT_PREFERENCES.get(slot, ""))
 		if preferred.is_empty():
 			continue
 		var parts: Array = by_slot.get(slot, [])
@@ -494,13 +528,28 @@ static func _build_default_loadout() -> Dictionary:
 	return loadout
 
 
+static func with_base(loadout: Dictionary, base: StringName) -> Dictionary:
+	var result := loadout.duplicate()
+	var defaults := default_loadout(base)
+	for slot in PER_BASE_SLOTS:
+		if defaults.has(slot):
+			result[slot] = defaults[slot]
+		else:
+			result.erase(slot)
+	return result
+
+
 # ---------- Scan available parts ----------
 
-static func scan_available_parts() -> Dictionary:
+static func slot_dir_path(slot: StringName, base: StringName) -> String:
+	var root := "res://assets/player/fem/" if base == BASE_F and slot in PER_BASE_SLOTS else "res://assets/player/"
+	return root + String(SLOT_TO_DIR.get(slot, String(slot)))
+
+
+static func scan_available_parts(base: StringName = BASE_M) -> Dictionary:
 	var by_slot: Dictionary = {}
 	for slot in SLOTS:
-		var dir_name: String = SLOT_TO_DIR.get(slot, String(slot))
-		var dir_path: String = "res://assets/player/%s" % dir_name
+		var dir_path := slot_dir_path(slot, base)
 		var dir := DirAccess.open(dir_path)
 		if dir == null:
 			continue
@@ -524,6 +573,8 @@ static func scan_available_parts() -> Dictionary:
 					if not (slot == &"bow" and png_name.to_lower().ends_with("_back.png")):
 						var part: SkinPart = _build_part(slot, dir_path, png_name)
 						if part != null:
+							if slot in PER_BASE_SLOTS:
+								part.base = BASE_F if base == BASE_F else BASE_M
 							parts.append(part)
 			file = dir.get_next()
 		dir.list_dir_end()
@@ -1043,10 +1094,31 @@ static func record_run(run_stats: Dictionary) -> Array:
 # Retorna { slot -> SkinPart } pra todas as peças com o display_name dado.
 # Slots com override em KIT_PART_OVERRIDE resolvem pra outra peça (kits podem
 # partilhar tom de pele e arco/aljava sem duplicar PNG).
-static func get_parts_by_skin_name(skin_name: String) -> Dictionary:
-	var by_slot: Dictionary = scan_available_parts()
+static func get_parts_by_skin_name(skin_name: String, base: StringName = &"") -> Dictionary:
+	if base == &"":
+		base = kit_base(skin_name)
+	return _kit_parts(skin_name, base, scan_available_parts(base))
+
+
+static func kit_base(kit_name: String) -> StringName:
+	if kit_name != "Default":
+		for slot in PER_BASE_SLOTS:
+			if ResourceLoader.exists("%s/%s.png" % [slot_dir_path(slot, BASE_F), kit_name]):
+				return BASE_F
+	return BASE_M
+
+
+static func kit_preview_parts(skin_name: String, base: StringName = &"") -> Dictionary:
+	if base == &"":
+		base = kit_base(skin_name)
+	var by_slot := scan_available_parts(base)
+	return _kit_parts(skin_name, base, by_slot).merged(_defaults_for_parts(base, by_slot))
+
+
+static func _kit_parts(skin_name: String, base: StringName, by_slot: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
-	var overrides: Dictionary = KIT_PART_OVERRIDE.get(skin_name, {})
+	var table := KIT_PART_OVERRIDE_F if base == BASE_F else KIT_PART_OVERRIDE
+	var overrides: Dictionary = table.get(skin_name, {})
 	for slot in by_slot.keys():
 		var target_name: String = String(overrides.get(slot, skin_name))
 		for p in by_slot[slot]:

@@ -43,6 +43,12 @@ O sistema parea automaticamente: pra cada PNG sem `_back` no nome, procura um `<
 
 O body PNG tem que conter SÓ a pele do personagem (sem cabelo/roupa/etc). Se você não criar nenhum body, o jogo usa o `player.png` original (com tudo bakeado) — fica funcional mas o sistema layered não rende.
 
+## Base feminina
+
+`body`, `shirt`, `legs` e `alfaja` usam pastas por base. As peças masculinas ficam nas pastas originais e as femininas em `assets/player/fem/<slot>/`. No retrato, as cabeças e camisas femininas ficam em `assets/Hud/playerHud/fem/head/` e `fem/shirt/`. Os slots `hair`, `cape`, `quiver` e `bow` são compartilhados.
+
+O `Default` feminino usa `Long_Hair` no kit. Trocar de base na tela repõe as peças do corpo com o padrão daquela base e mantém as compartilhadas. O save guarda `[skin] base` (`m` ou `f`), com `m` como padrão em saves antigos.
+
 ## Adicionar um novo slot
 
 1. Cria a pasta `assets/player/<novo_slot>/` e bota PNGs lá.
