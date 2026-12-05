@@ -32,9 +32,9 @@ func _initialize() -> void:
 	var landing := Vector2(240, 100)
 	var on_cut := target_at(world, Vector2(160, 126))
 	var outside_cut := target_at(world, Vector2(160, 127))
-	var on_impact_rim := target_at(world, landing + Vector2(0, 40))
-	var beyond_landing := target_at(world, landing + Vector2(39, 0))
-	var outside_impact := target_at(world, landing + Vector2(0, 41))
+	var on_impact_rim := target_at(world, landing + Vector2(0, 35))
+	var beyond_landing := target_at(world, landing + Vector2(34, 0))
+	var outside_impact := target_at(world, landing + Vector2(0, 36))
 	var overlap := target_at(world, landing)
 
 	player._fenda_cut(start, landing)
@@ -52,8 +52,8 @@ func _initialize() -> void:
 		"dano continua sincronizado com o fim do corte")
 	await create_timer(0.35).timeout
 	check(on_cut.hits == [30.0] and outside_cut.hits.is_empty(), "Diamante também mantém o limite de 26 px no corte")
-	check(on_impact_rim.hits == [30.0] and beyond_landing.hits == [30.0], "impacto do Diamante alcança 40 px no pouso")
-	check(outside_impact.hits.is_empty(), "impacto do Diamante não alcança 41 px")
+	check(on_impact_rim.hits == [30.0] and beyond_landing.hits == [30.0], "impacto do Diamante alcança 35 px no pouso")
+	check(outside_impact.hits.is_empty(), "impacto do Diamante não alcança 36 px")
 	check(overlap.hits == [30.0, 30.0], "corte e impacto mantêm os dois acertos na sobreposição")
 
 	# Aguarda os players de áudio do corte e do impacto saírem da árvore.
