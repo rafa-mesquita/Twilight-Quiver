@@ -1,11 +1,10 @@
 extends Control
 
 # Loja de Pétalas (loja meta, fora do jogo). Gasta o PetalBank persistente em
-# skins + itens equipáveis. Layout C (loja de jogo): sidebar de categorias + grid
-# + painel de detalhe à direita. Ver spec 2026-06-05-p4-loja-petalas-meta-design.md.
+# skins e itens equipáveis. O visual acompanha o Inventário.
 
 const _FONT_PATH: String = "res://font/Silver.ttf"
-const _PETAL_ICON: String = "res://assets/Hud/petals.png"
+const _PETAL_ICON: Texture2D = preload("res://assets/Hud/petals.png")
 const _KIT_LAYER_ORDER: Array[StringName] = [
 	&"bow_back", &"body", &"legs", &"quiver", &"shirt", &"alfaja", &"cape", &"hair"
 ]
@@ -30,9 +29,26 @@ const CATEGORIES: Array[Dictionary] = [
 # Mesmo som de compra da loja in-game (wave_shop).
 const BUY_SOUND: AudioStream = preload("res://audios/effects/buy_1.mp3")
 
-const _ACCENT: Color = Color(1.0, 0.82, 0.4, 1.0)
-const _MUTED: Color = Color(0.66, 0.58, 0.8, 1.0)
-const _TEXT: Color = Color(0.92, 0.86, 1.0, 1.0)
+const _BACKGROUND := Color("0f0d1a")
+const _FRAME := Color("17161c")
+const _PANEL := Color("171123")
+const _TAB_BACKGROUND := Color("1c1a21")
+const _TAB_ACTIVE := Color("27222d")
+const _CARD_BACKGROUND := Color("241a38")
+const _CARD_HOVER := Color("302345")
+const _CARD_SELECTED := Color("473366")
+const _BORDER := Color("60467e")
+const _BUTTON_BORDER := Color("8463a5")
+const _ACCENT := Color("ffdf79")
+const _MUTED := Color("c8b9d5")
+const _TEXT := Color("f3e5fb")
+const _PETAL_COLOR := Color("ffacd8")
+const _OWNED := Color("bce8c4")
+const _KIND_LABELS := {
+	"skin": "LOJA_KIND_SKIN",
+	"part": "LOJA_KIND_PART",
+	"item": "LOJA_KIND_ITEM",
+}
 
 var _font: Font
 var _category: String = "skins"
@@ -40,9 +56,15 @@ var _selected: Dictionary = {}
 var _parts_cache: Dictionary = {}  # id -> parts (cache do scan, evita re-varredura)
 
 var _bank_label: Label = null
-var _cat_box: VBoxContainer = null
+var _cat_box: HBoxContainer = null
 var _grid: GridContainer = null
-var _detail_box: VBoxContainer = null
+var _preview_slot: CenterContainer
+var _detail_kind: Label
+var _detail_name: Label
+var _detail_desc: Label
+var _detail_scroll: ScrollContainer
+var _buy_button: Button
+var _balance_hint: Label
 var _confirm_modal: Control = null
 
 
@@ -56,210 +78,213 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.04, 0.08, 1.0)
+	bg.color = _BACKGROUND
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
-	# Frame centralizado, tamanho parecido com o Inventário (1440x820).
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(1440, 820)
-	frame.add_theme_stylebox_override("panel", _sb(Color(0.10, 0.08, 0.15, 0.96), Color(0.42, 0.32, 0.6, 1.0), 12))
+	frame.add_theme_stylebox_override("panel", _sb(_FRAME))
 	center.add_child(frame)
 
-	var pad := MarginContainer.new()
-	for s in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + s, 22)
-	frame.add_child(pad)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	_pad(frame, 28).add_child(layout)
+	_build_header(layout)
 
-	var root_vb := VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 14)
-	pad.add_child(root_vb)
-
-	# --- Topo: título + saldo ---
-	var top := HBoxContainer.new()
-	root_vb.add_child(top)
-	var title := Label.new()
-	title.text = tr("LOJA_TITLE")
-	title.add_theme_font_override("font", _font)
-	title.add_theme_font_size_override("font_size", 46)
-	title.add_theme_color_override("font_color", _TEXT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var bank := HBoxContainer.new()
-	bank.add_theme_constant_override("separation", 8)
-	bank.alignment = BoxContainer.ALIGNMENT_END
-	top.add_child(bank)
-	var picon := TextureRect.new()
-	picon.texture = load(_PETAL_ICON) as Texture2D
-	picon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	picon.custom_minimum_size = Vector2(34, 34)
-	picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bank.add_child(picon)
-	_bank_label = _mk_label("", 36, Color(1.0, 0.62, 0.82, 1.0))
-	bank.add_child(_bank_label)
-
-	var sep := HSeparator.new()
-	root_vb.add_child(sep)
-
-	# --- Corpo: sidebar | grid | detalhe ---
 	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 18)
+	body.add_theme_constant_override("separation", 24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vb.add_child(body)
+	layout.add_child(body)
+	_build_detail(body)
+	_build_catalog(body)
 
-	# Sidebar.
-	_cat_box = VBoxContainer.new()
-	_cat_box.add_theme_constant_override("separation", 6)
-	_cat_box.custom_minimum_size = Vector2(200, 0)
-	body.add_child(_cat_box)
-	for cat in CATEGORIES:
-		_cat_box.add_child(_make_cat_button(cat))
-
-	body.add_child(_vsep())
-
-	# Grid (com scroll pra quando crescer).
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
-	# CenterContainer centra o grid na largura disponível (o scroll força a largura
-	# total com h-scroll desabilitado), deixando o grid equidistante das bordas em
-	# vez de colado à esquerda com um vazião à direita.
-	var grid_center := CenterContainer.new()
-	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(grid_center)
-	_grid = GridContainer.new()
-	_grid.columns = 4
-	_grid.add_theme_constant_override("h_separation", 14)
-	_grid.add_theme_constant_override("v_separation", 14)
-	grid_center.add_child(_grid)
-
-	body.add_child(_vsep())
-
-	# Painel de detalhe.
-	var detail_panel := PanelContainer.new()
-	detail_panel.custom_minimum_size = Vector2(360, 0)
-	detail_panel.add_theme_stylebox_override("panel", _sb(Color(0.08, 0.06, 0.12, 0.9), Color(0.4, 0.3, 0.58, 1.0), 10))
-	body.add_child(detail_panel)
-	var dpad := MarginContainer.new()
-	for s in ["left", "right", "top", "bottom"]:
-		dpad.add_theme_constant_override("margin_" + s, 18)
-	detail_panel.add_child(dpad)
-	_detail_box = VBoxContainer.new()
-	_detail_box.add_theme_constant_override("separation", 12)
-	dpad.add_child(_detail_box)
-
-	# --- Voltar ---
-	var back := Button.new()
-	back.text = tr("COMMON_BACK")
-	back.focus_mode = Control.FOCUS_NONE
-	back.custom_minimum_size = Vector2(200, 56)
-	back.add_theme_font_override("font", _font)
-	back.add_theme_font_size_override("font_size", 26)
-	back.add_theme_color_override("font_color", _TEXT)
+	var footer := CenterContainer.new()
+	layout.add_child(footer)
+	var back := _shop_button(tr("COMMON_BACK"), _TEXT, 30)
+	back.custom_minimum_size = Vector2(280, 54)
 	back.pressed.connect(_on_back_pressed)
-	var back_row := HBoxContainer.new()
-	back_row.add_child(back)
-	root_vb.add_child(back_row)
-
+	footer.add_child(back)
 	_refresh_bank()
 
 
-func _make_cat_button(cat: Dictionary) -> Button:
-	var b := Button.new()
-	b.text = tr(String(cat["label"]))
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 56)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", 28)
-	b.set_meta("cat_key", String(cat["key"]))
-	b.pressed.connect(_set_category.bind(String(cat["key"])))
-	return b
+func _build_header(layout: VBoxContainer) -> void:
+	var top := HBoxContainer.new()
+	top.custom_minimum_size.y = 68
+	layout.add_child(top)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size.x = 156
+	top.add_child(spacer)
+	var title := _mk_label(tr("LOJA_TITLE"), 56, _TEXT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(title)
+
+	_bank_label = _mk_label("", 36, _PETAL_COLOR)
+	var bank := _petal_row(_bank_label, 32)
+	bank.custom_minimum_size.x = 156
+	bank.alignment = BoxContainer.ALIGNMENT_END
+	top.add_child(bank)
+
+
+func _build_detail(body: HBoxContainer) -> void:
+	var detail := VBoxContainer.new()
+	detail.custom_minimum_size.x = 380
+	detail.add_theme_constant_override("separation", 14)
+	body.add_child(detail)
+
+	var art := PanelContainer.new()
+	art.custom_minimum_size.y = 208
+	art.add_theme_stylebox_override("panel", _sb(_PANEL, _BORDER))
+	detail.add_child(art)
+	_preview_slot = CenterContainer.new()
+	_preview_slot.name = "ProductPreview"
+	art.add_child(_preview_slot)
+
+	var panel := PanelContainer.new()
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", _sb(_PANEL, _BORDER))
+	detail.add_child(panel)
+	var details := VBoxContainer.new()
+	details.add_theme_constant_override("separation", 8)
+	_pad(panel, 18).add_child(details)
+
+	# O texto ocupa o espaço acima do rodapé, com rolagem se uma tradução for longa.
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	details.add_child(_detail_scroll)
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.add_theme_constant_override("separation", 6)
+	_detail_scroll.add_child(copy)
+	_detail_kind = _mk_label("", 25, _ACCENT)
+	_detail_name = _mk_label("", 38, _TEXT)
+	_detail_desc = _mk_label("", 27, _TEXT)
+	_detail_desc.add_theme_constant_override("line_spacing", -4)
+	for label in [_detail_kind, _detail_name, _detail_desc]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		copy.add_child(label)
+
+	_buy_button = _shop_button("", _ACCENT, 32)
+	_buy_button.name = "BuyButton"
+	_buy_button.custom_minimum_size.y = 56
+	_buy_button.pressed.connect(func() -> void: _on_buy_pressed(_selected))
+	details.add_child(_buy_button)
+	_balance_hint = _mk_label("", 23, _PETAL_COLOR)
+	_balance_hint.name = "BalanceHint"
+	_balance_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_balance_hint.custom_minimum_size.y = 30
+	details.add_child(_balance_hint)
+
+
+func _build_catalog(body: HBoxContainer) -> void:
+	var catalog := VBoxContainer.new()
+	catalog.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	catalog.add_theme_constant_override("separation", 14)
+	body.add_child(catalog)
+
+	_cat_box = HBoxContainer.new()
+	_cat_box.add_theme_constant_override("separation", 8)
+	catalog.add_child(_cat_box)
+	for category in CATEGORIES:
+		var tab := _shop_button(tr(String(category["label"])), _MUTED, 32)
+		tab.custom_minimum_size.y = 52
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.set_meta("cat_key", String(category["key"]))
+		tab.pressed.connect(_set_category.bind(String(category["key"])))
+		_cat_box.add_child(tab)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	catalog.add_child(scroll)
+	_grid = GridContainer.new()
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 14)
+	_grid.add_theme_constant_override("v_separation", 14)
+	scroll.add_child(_grid)
 
 
 # ---------- Categoria / grid ----------
 
 func _set_category(key: String) -> void:
 	_category = key
-	# Destaque do botão ativo.
-	for c in _cat_box.get_children():
-		var btn := c as Button
-		if btn == null:
-			continue
-		var active: bool = String(btn.get_meta("cat_key", "")) == key
-		btn.add_theme_color_override("font_color", _ACCENT if active else _MUTED)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.82, 0.4, 0.10) if active else Color(0, 0, 0, 0)
-		sb.border_width_left = 3 if active else 0
-		sb.border_color = _ACCENT
-		sb.content_margin_left = 12.0
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
-	# Seleciona o primeiro da categoria (o _select reconstroi o grid).
+	_grid.columns = 2 if key == "skins" else 4
+	for child in _cat_box.get_children():
+		var tab := child as Button
+		var active: bool = tab.get_meta("cat_key") == key
+		tab.add_theme_color_override("font_color", _ACCENT if active else _MUTED)
+		var style := _sb(_TAB_ACTIVE if active else _TAB_BACKGROUND)
+		style.border_width_bottom = 2 if active else 0
+		style.border_color = _ACCENT
+		tab.add_theme_stylebox_override("normal", style)
+		tab.add_theme_stylebox_override("pressed", style)
+		tab.add_theme_stylebox_override("hover", style if active else _sb(_CARD_HOVER))
 	var items := _catalog_for(key)
 	_select(items[0] if not items.is_empty() else {})
 
 
 func _catalog_for(key: String) -> Array:
 	var out: Array = []
-	for e in CATALOG:
-		if String(e["cat"]) == key:
-			out.append(e)
-	# Ordena do mais barato pro mais caro (também define qual fica pré-selecionado).
+	for entry in CATALOG:
+		if String(entry["cat"]) == key:
+			out.append(entry)
 	out.sort_custom(func(a, b): return int(a.get("price", 0)) < int(b.get("price", 0)))
 	return out
 
 
 func _rebuild_grid() -> void:
-	for c in _grid.get_children():
-		c.queue_free()
-	for e in _catalog_for(_category):
-		_grid.add_child(_make_grid_card(e))
+	_clear_children(_grid)
+	for entry in _catalog_for(_category):
+		_grid.add_child(_make_grid_card(entry))
 
 
 func _make_grid_card(entry: Dictionary) -> Control:
-	var id: String = String(entry["id"])
-	var is_sel: bool = not _selected.is_empty() and String(_selected.get("id", "")) == id
-	var owned: bool = _is_owned(entry)
+	var is_selected: bool = _selected.get("id", "") == entry["id"]
+	var is_skin: bool = _category == "skins"
+	var owned := _is_owned(entry)
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(150, 170)
-	var border := _ACCENT if is_sel else (Color(0.45, 0.78, 0.5, 1.0) if owned else Color(0.4, 0.32, 0.56, 1.0))
-	var sb := _sb(Color(0.13, 0.10, 0.18, 0.95), border, 8)
-	card.add_theme_stylebox_override("normal", sb)
-	card.add_theme_stylebox_override("hover", _sb(Color(0.17, 0.13, 0.23, 0.97), border, 8))
-	card.add_theme_stylebox_override("pressed", sb)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size.y = 296 if is_skin else 232
+	var border := _ACCENT if is_selected else _BORDER
+	var style := _sb(_CARD_SELECTED if is_selected else _CARD_BACKGROUND, border, 3 if is_selected else 2)
+	card.add_theme_stylebox_override("normal", style)
+	card.add_theme_stylebox_override("pressed", style)
+	card.add_theme_stylebox_override("hover", style if is_selected else _sb(_CARD_HOVER, border))
 	card.pressed.connect(_select.bind(entry))
 
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.offset_left = 8; vb.offset_top = 8; vb.offset_right = -8; vb.offset_bottom = -8
-	card.add_child(vb)
-	var thumb := _make_thumb(entry, 78.0)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pad := _pad(card, 12)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(content)
+
+	var thumb := _make_thumb(entry, 166.0 if is_skin else 104.0)
 	thumb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(thumb)
-	var nm := _mk_label(_display_name(entry), 17, _TEXT)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_child(nm)
+	content.add_child(thumb)
+	var label := _mk_label(_display_name(entry), 29 if is_skin else 26, _TEXT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(label)
+
 	if owned:
-		vb.add_child(_mk_label(tr("LOJA_OWNED"), 14, Color(0.55, 0.9, 0.6, 1.0)))
+		var status := _mk_label(tr("LOJA_OWNED"), 25, _OWNED)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		content.add_child(status)
 	else:
-		vb.add_child(_mk_label(str(int(entry["price"])), 16, Color(1.0, 0.62, 0.82, 1.0)))
+		var price := _mk_label(str(int(entry["price"])), 26, _PETAL_COLOR)
+		content.add_child(_petal_row(price, 20))
 	return card
 
 
@@ -272,69 +297,35 @@ func _select(entry: Dictionary) -> void:
 
 
 func _refresh_detail() -> void:
-	for c in _detail_box.get_children():
-		c.queue_free()
+	_clear_children(_preview_slot)
+	_detail_kind.text = ""
+	_detail_name.text = ""
+	_detail_desc.text = ""
+	_detail_scroll.scroll_vertical = 0
+	_balance_hint.text = ""
 	if _selected.is_empty():
+		_buy_button.text = tr("LOJA_BUY")
+		_buy_button.disabled = true
 		return
-	var entry: Dictionary = _selected
+
+	var entry := _selected
 	var price: int = int(entry["price"])
-	var owned: bool = _is_owned(entry)
+	var owned := _is_owned(entry)
+	var missing := maxi(0, price - PetalBank.get_total())
+	_preview_slot.add_child(_make_thumb(entry, 180.0))
+	var kind: String = String(entry["kind"])
+	_detail_kind.text = tr(String(_KIND_LABELS.get(kind, "")))
+	_detail_name.text = _display_name(entry)
+	_detail_desc.text = _description(entry)
 
-	var big := _make_thumb(entry, 170.0)
-	big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_detail_box.add_child(big)
-
-	var nm := _mk_label(_display_name(entry), 30, _TEXT)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_box.add_child(nm)
-
-	var price_row := HBoxContainer.new()
-	price_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	price_row.add_theme_constant_override("separation", 6)
-	var pic := TextureRect.new()
-	pic.texture = load(_PETAL_ICON) as Texture2D
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pic.custom_minimum_size = Vector2(26, 26)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	price_row.add_child(pic)
-	price_row.add_child(_mk_label(str(price), 28, Color(1.0, 0.62, 0.82, 1.0)))
-	_detail_box.add_child(price_row)
-
-	# Descrição (abaixo do preço, ocupando o espaço).
-	var desc := _mk_label(_description(entry), 19, _MUTED)
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_detail_box.add_child(desc)
-
-	# Rodapé: estado de compra.
+	_buy_button.disabled = owned or missing > 0
 	if owned:
-		var ol := _mk_label(tr("LOJA_OWNED"), 26, Color(0.55, 0.9, 0.6, 1.0))
-		ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_detail_box.add_child(ol)
+		_buy_button.text = tr("LOJA_OWNED")
+	elif missing > 0:
+		_buy_button.text = tr("LOJA_INSUFFICIENT")
+		_balance_hint.text = tr("LOJA_MISSING_PETAL") if missing == 1 else tr("LOJA_MISSING_PETALS") % missing
 	else:
-		var can_afford: bool = PetalBank.get_total() >= price
-		var buy := Button.new()
-		buy.text = tr("LOJA_BUY")
-		buy.focus_mode = Control.FOCUS_NONE
-		buy.custom_minimum_size = Vector2(0, 58)
-		buy.add_theme_font_override("font", _font)
-		buy.add_theme_font_size_override("font_size", 28)
-		buy.disabled = not can_afford
-		buy.add_theme_color_override("font_color", Color(0.2, 0.7, 0.3, 1.0))
-		buy.add_theme_color_override("font_hover_color", Color(0.3, 0.9, 0.4, 1.0))
-		buy.add_theme_color_override("font_disabled_color", Color(0.5, 0.45, 0.55, 1.0))
-		if can_afford:
-			buy.pressed.connect(_on_buy_pressed.bind(entry))
-		_detail_box.add_child(buy)
-		if not can_afford:
-			var hint := _mk_label(tr("LOJA_INSUFFICIENT"), 16, Color(0.95, 0.45, 0.45, 1.0))
-			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_detail_box.add_child(hint)
+		_buy_button.text = tr("LOJA_BUY_PRICE") % price
 
 
 # ---------- Thumbnails ----------
@@ -437,6 +428,8 @@ func _refresh_bank() -> void:
 # ---------- Compra ----------
 
 func _on_buy_pressed(entry: Dictionary) -> void:
+	if entry.is_empty() or _is_owned(entry) or PetalBank.get_total() < int(entry["price"]):
+		return
 	MenuAudio.play_click()
 	_open_confirm(entry)
 
@@ -452,17 +445,16 @@ func _open_confirm(entry: Dictionary) -> void:
 	add_child(overlay)
 	_confirm_modal = overlay
 
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.add_theme_stylebox_override("panel", _sb(Color(0.12, 0.09, 0.16, 1.0), Color(0.6, 0.46, 0.8, 1.0), 10))
-	overlay.add_child(panel)
-	var pad := MarginContainer.new()
-	for s in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + s, 26)
-	panel.add_child(pad)
+	panel.add_theme_stylebox_override("panel", _sb(_PANEL, _BUTTON_BORDER))
+	center.add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 22)
-	pad.add_child(vb)
+	_pad(panel, 26).add_child(vb)
 	var q := _mk_label(tr("LOJA_CONFIRM") % [_display_name(entry), price], 28, _TEXT)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -472,20 +464,14 @@ func _open_confirm(entry: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 24)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(row)
-	row.add_child(_modal_button(tr("COMMON_CANCEL"), Color(0.85, 0.7, 0.75, 1.0), _close_confirm))
-	row.add_child(_modal_button(tr("COMMON_CONFIRM"), Color(0.4, 0.85, 0.5, 1.0), _confirm_purchase.bind(entry)))
-
-
-func _modal_button(label: String, col: Color, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = label
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(180, 56)
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", 26)
-	b.add_theme_color_override("font_color", col)
-	b.pressed.connect(cb)
-	return b
+	var cancel := _shop_button(tr("COMMON_CANCEL"), _TEXT, 28)
+	cancel.custom_minimum_size = Vector2(180, 56)
+	cancel.pressed.connect(_close_confirm)
+	row.add_child(cancel)
+	var confirm := _shop_button(tr("COMMON_CONFIRM"), _ACCENT, 28)
+	confirm.custom_minimum_size = Vector2(180, 56)
+	confirm.pressed.connect(_confirm_purchase.bind(entry))
+	row.add_child(confirm)
 
 
 func _close_confirm() -> void:
@@ -497,7 +483,7 @@ func _close_confirm() -> void:
 
 func _confirm_purchase(entry: Dictionary) -> void:
 	var price: int = int(entry["price"])
-	if PetalBank.spend(price):
+	if not _is_owned(entry) and PetalBank.spend(price):
 		if String(entry["kind"]) == "item":
 			InventoryItems.mark_purchased(String(entry["id"]))
 		else:
@@ -540,14 +526,59 @@ func _mk_label(text: String, size: int, col: Color) -> Label:
 	return l
 
 
-func _sb(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
+func _shop_button(text: String, color: Color, font_size: int) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override("font", _font)
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_color_override("font_color", color)
+	button.add_theme_color_override("font_hover_color", color)
+	button.add_theme_color_override("font_pressed_color", color)
+	button.add_theme_color_override("font_disabled_color", _MUTED)
+	button.add_theme_stylebox_override("normal", _sb(_CARD_BACKGROUND, _BUTTON_BORDER, 3))
+	button.add_theme_stylebox_override("hover", _sb(_CARD_HOVER, _BUTTON_BORDER, 3))
+	button.add_theme_stylebox_override("pressed", _sb(_PANEL, _ACCENT, 3))
+	button.add_theme_stylebox_override("disabled", _sb(_PANEL, _BORDER, 3))
+	return button
+
+
+func _petal_row(label: Label, icon_size: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	var icon := TextureRect.new()
+	icon.texture = _PETAL_ICON
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(icon_size, icon_size)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	return row
+
+
+func _pad(parent: Control, size: int) -> MarginContainer:
+	var pad := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, size)
+	parent.add_child(pad)
+	return pad
+
+
+func _clear_children(parent: Control) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+
+func _sb(bg: Color, border: Color = Color.TRANSPARENT, width: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(width if border.a > 0.0 else 0)
 	return sb
-
-
-func _vsep() -> VSeparator:
-	return VSeparator.new()

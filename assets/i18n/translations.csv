@@ -14,10 +14,16 @@ MENU_SUBTITLE,top-down archer roguelike,top-down archer roguelike,roguelike de a
 MENU_START,Iniciar Jogo,Start Game,Empezar,Commencer
 MENU_PLAYER,Inventário,Inventory,Inventario,Inventaire
 MENU_SHOP,Loja,Shop,Tienda,Boutique
-LOJA_TITLE,LOJA,SHOP,TIENDA,BOUTIQUE
+LOJA_TITLE,LOJA DE PÉTALAS,PETAL SHOP,TIENDA DE PÉTALOS,BOUTIQUE DE PÉTALES
 LOJA_BUY,Comprar,Buy,Comprar,Acheter
+LOJA_BUY_PRICE,Comprar por %d,Buy for %d,Comprar por %d,Acheter pour %d
 LOJA_OWNED,Comprado,Owned,Comprado,Acheté
 LOJA_INSUFFICIENT,Pétalas insuficientes,Not enough petals,Pétalos insuficientes,Pétales insuffisants
+LOJA_MISSING_PETAL,Falta 1 pétala,1 more petal needed,Falta 1 pétalo,Il manque 1 pétale
+LOJA_MISSING_PETALS,Faltam %d pétalas,%d more petals needed,Faltan %d pétalos,Il manque %d pétales
+LOJA_KIND_SKIN,Skin completa,Full skin,Apariencia completa,Apparence complète
+LOJA_KIND_PART,Peça de skin,Skin piece,Pieza de apariencia,Pièce d’apparence
+LOJA_KIND_ITEM,Item equipável,Equippable item,Objeto equipable,Objet équipable
 LOJA_CONFIRM,Comprar %s por %d pétalas?,Buy %s for %d petals?,¿Comprar %s por %d pétalos?,Acheter %s pour %d pétales ?
 LOJA_CAT_SKINS,Skins,Skins,Skins,Apparences
 LOJA_CAT_ITEMS,Itens,Items,Objetos,Objets
