@@ -2617,6 +2617,7 @@ func _collect_run_stats(wave_num: int) -> Dictionary:
 		"ally_heal": int(round(float(p.get("stats_ally_heal")))) if p != null and "stats_ally_heal" in p else 0,
 		"enemy_hearts_collected": int(p.get("stats_enemy_hearts_collected")) if p != null and "stats_enemy_hearts_collected" in p else 0,
 		"started_with_three_items": p != null and "stats_started_with_three_items" in p and p.stats_started_with_three_items,
+		"itemless_duo_victory": p != null and "stats_itemless_duo_victory" in p and p.stats_itemless_duo_victory,
 		"cleared_w4_without_upgrades": p != null and "stats_cleared_w4_without_upgrades" in p and p.stats_cleared_w4_without_upgrades,
 		"ally_kills": ally_kills,
 		"gold_spent": int(p.get("stats_gold_spent")) if p != null and "stats_gold_spent" in p else 0,

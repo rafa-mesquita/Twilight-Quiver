@@ -168,6 +168,9 @@ const SKIN_QUESTS: Dictionary = {
 	"Ashen": {
 		"type": "cleared_w4_without_upgrades", "value": 1, "label": "PLAYER_QUEST_ASHEN", "hidden": false,
 	},
+	"Picked": {
+		"type": "itemless_duo_victory", "value": 1, "label": "PLAYER_QUEST_PICKED", "hidden": false,
+	},
 	"Red_Velvet": {
 		"type": "wave_reached",
 		"value": 10,
@@ -348,7 +351,7 @@ const DEV_UNLOCK_ALL: bool = true
 # DEV: skins que respeitam a quest REAL mesmo com DEV_UNLOCK_ALL=true (o resto
 # continua livre no dev). Use pra testar a liberação de skins específicas sem
 # relockar tudo. Esvaziar ([]) quando terminar de testar.
-const DEV_QUEST_LOCKED: Array[String] = ["Honey", "Cheesecake", "Ashen"]
+const DEV_QUEST_LOCKED: Array[String] = ["Honey", "Cheesecake", "Ashen", "Picked"]
 
 # Stats persistentes em [progress]. Chaves usadas pelo sistema.
 const STAT_MAX_WAVE: StringName = &"max_wave_reached"
@@ -736,7 +739,7 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 	var qtype: String = String(quest.get("type", ""))
 	var raw_value: Variant = quest.get("value", 0)
 	match qtype:
-		"started_with_three_items", "enemy_hearts_collected", "cleared_w4_without_upgrades":
+		"started_with_three_items", "enemy_hearts_collected", "cleared_w4_without_upgrades", "itemless_duo_victory":
 			return get_stat(qtype) >= int(raw_value)
 		"wave_reached":
 			return get_stat(STAT_MAX_WAVE) >= int(raw_value)
@@ -799,7 +802,7 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 	var qtype: String = String(quest.get("type", ""))
 	var raw_value: Variant = quest.get("value", 0)
 	match qtype:
-		"started_with_three_items", "cleared_w4_without_upgrades":
+		"started_with_three_items", "cleared_w4_without_upgrades", "itemless_duo_victory":
 			return get_stat(qtype) > 0 or bool(rs.get(qtype, false))
 		"enemy_hearts_collected":
 			return get_stat(qtype) + int(rs.get(qtype, 0)) >= int(raw_value)
@@ -1044,7 +1047,7 @@ static func record_run(run_stats: Dictionary) -> Array:
 	var hearts := int(run_stats.get("enemy_hearts_collected", 0))
 	if hearts > 0:
 		set_stat(&"enemy_hearts_collected", get_stat(&"enemy_hearts_collected") + hearts)
-	for flag in [&"started_with_three_items", &"cleared_w4_without_upgrades"]:
+	for flag in [&"started_with_three_items", &"cleared_w4_without_upgrades", &"itemless_duo_victory"]:
 		if bool(run_stats.get(flag, false)) and get_stat(flag) == 0:
 			set_stat(flag, 1)
 

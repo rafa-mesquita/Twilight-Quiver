@@ -767,6 +767,11 @@ var stats_kills_by_source: Dictionary = {}
 var stats_ally_heal: float = 0.0
 var stats_enemy_hearts_collected: int = 0
 var stats_started_with_three_items: bool = false
+var _started_without_items: bool = false
+var _itemless_duo_kills: Dictionary[String, bool] = {}
+var stats_itemless_duo_victory: bool:
+	get:
+		return _itemless_duo_kills.size() == 2
 var bought_upgrade_this_run: bool = false
 var stats_cleared_w4_without_upgrades: bool = false
 # Gold gasto nesta run (spend_gold) -> stat gold_spent.
@@ -841,7 +846,9 @@ func _ready() -> void:
 	# Itens equipáveis do inventário (buffs pré-jogo): aplica os efeitos no
 	# início da run (ex: Adaga = +1 Dano, Arco Dourado = +1 Vel. Ataque). Antes
 	# do free upgrade da wave 1, que exclui status já dados por item.
-	InventoryItems.apply_to_player(self)
+	var equipped := InventoryItems.get_equipped()
+	_started_without_items = equipped.is_empty()
+	InventoryItems.apply_to_player(self, equipped)
 	_roll_diamond_upgrade()  # sorteia o diamante (precisa dos itens já aplicados)
 	# Sanguinário (item): liga/desliga o buff de HP-baixo a cada mudança de HP.
 	# unbind(2) descarta os args (current, maximum) do hp_changed.
@@ -6111,13 +6118,17 @@ func notify_boss_killed(boss_id: String) -> void:
 	if boss_id.is_empty():
 		return
 	stats_bosses_killed.append(boss_id)
+	var wm := get_tree().get_first_node_in_group("wave_manager")
+	var wave_num: int = int(wm.wave_number) if wm != null and "wave_number" in wm else 0
+	if (_started_without_items and not is_dead and boss_id in ["mage_monkey", "duskrose"]
+			and wm != null and wave_num == wm.get("boss_dual_wave")
+			and InventoryItems.get_equipped().is_empty()):
+		_itemless_duo_kills[boss_id] = true
 	# Essência Vital: boss da wave 7 (Mage Monkey) morto com >= 2 status de HP na run.
 	if boss_id == "mage_monkey" and hp_upgrades >= 2:
 		stats_essencia_vital_unlock = true
 	# Telemetria: evento individual pra time-to-kill analysis (com time_ms auto).
 	if has_node("/root/Telemetry"):
-		var wm := get_tree().get_first_node_in_group("wave_manager")
-		var wave_num: int = int(wm.wave_number) if wm != null and "wave_number" in wm else 0
 		get_node("/root/Telemetry").track("boss_killed", {
 			"boss_id": boss_id,
 			"wave": wave_num,
