@@ -112,6 +112,12 @@ animations = [{
 radius = 14.0
 height = 44.0
 
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_sleeve"]
+points = PackedVector2Array(-13, -39, -21, -36, -26, -25, -26, -12, -24, -10, -13, -10)
+
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_hand"]
+points = PackedVector2Array(9, -35, 20, -27, 20, -23, 18, -20, 13, -21, 9, -25)
+
 [node name="MageMonkey" type="CharacterBody2D" unique_id=61256314]
 collision_layer = 4
 collision_mask = 2
@@ -163,6 +169,12 @@ offset = Vector2(0, -32)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=135473835]
 position = Vector2(0, -22)
 shape = SubResource("CapsuleShape2D_boss")
+
+[node name="SleeveCollision" type="CollisionShape2D" parent="."]
+shape = SubResource("ConvexPolygonShape2D_sleeve")
+
+[node name="HandCollision" type="CollisionShape2D" parent="."]
+shape = SubResource("ConvexPolygonShape2D_hand")
 
 [node name="Muzzle" type="Marker2D" parent="." unique_id=584373278]
 position = Vector2(16, -49)

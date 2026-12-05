@@ -41,7 +41,7 @@ func _initialize() -> void:
 	p = wp.observe_horde(6)
 	check(p.remaining == 6 and is_equal_approx(p.ratio, 0.4), "matou 4: barra 40%% (%s)" % [p])
 	p = wp.observe_horde(9)
-	check(p.remaining == 9 and p.total == 13, "invocador soltou 3 insetos: total cresce (%s)" % [p])
+	check(p.remaining == 9 and p.total == 13, "wave trouxe mais 3 magos: total cresce (%s)" % [p])
 	p = wp.observe_horde(0)
 	check(p.remaining == 0 and p.ratio == 1.0, "leva toda morta: cheio (%s)" % [p])
 	p = wp.observe_horde(11)
