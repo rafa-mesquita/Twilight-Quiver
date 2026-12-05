@@ -3,11 +3,23 @@ extends BreakableProp
 
 const BAT_SCENE: PackedScene = preload("res://scenes/enemies/bat_enemy.tscn")
 const BatEnemy = preload("res://scripts/enemies/bat_enemy.gd")
+const GOLD_PICKUP: PackedScene = preload("res://scenes/pickups/gold.tscn")
+const PETAL_PICKUP: PackedScene = preload("res://scenes/pickups/petal.tscn")
 const BAT_RELEASE_GROUP: StringName = &"well_bat_release"
 const BAT_RELEASE_INTERVAL: float = 0.22
 const BATS_ON_FIRST_WAVE: int = 2
 const FRAGILE_WAVE_CHANCE: float = 0.15
+const NORMAL_HITS_MIN: int = 5
+const NORMAL_HITS_MAX: int = 15
 const CRACKED_HITS_LEFT: int = 4
+const REWARD_CHANCE: float = 0.08
+const REWARD_GOLD := Vector2i(3, 6)
+const REWARD_PETALS := Vector2i(1, 3)
+const REWARD_DAMAGE: float = 25.0
+const REWARD_RADIUS: float = 80.0
+const STONE_AOE_SCRIPT: GDScript = preload("res://scripts/skills/stone_aoe.gd")
+const BURST_SOUND: AudioStream = preload("res://assets/effects/Rock Arrow/terremoto sismico.mp3")
+const BURST_SOUND_VOLUME_DB: float = -14.0
 const BAT_SOUND_VOLUME_DB: float = -5.0
 const BAT_SOUND_FADE: float = 0.14
 const STONE_DARK := Color("493c54")
@@ -19,6 +31,7 @@ var _bats_pending: int = 0
 var _bats_emerging: int = 0
 var _bat_release: Tween
 var _bat_sound_tween: Tween
+var _reward_rng := RandomNumberGenerator.new()
 
 @onready var _sprite: AnimatedSprite2D = $WellSprite
 @onready var _bat_sound: AudioStreamPlayer2D = $BatReleaseAudio
@@ -64,7 +77,69 @@ func _on_break() -> void:
 		var wave_number: int = maxi(1, wave.wave_number) if wave != null and "wave_number" in wave else 1
 		_bats_pending = BATS_ON_FIRST_WAVE + wave_number - 1
 		add_to_group(BAT_RELEASE_GROUP)
+		_roll_break_reward()
 		_schedule_bats.call_deferred(_break_serial)
+
+
+func _roll_break_reward() -> void:
+	var roll := _reward_rng.randf()
+	if roll >= REWARD_CHANCE:
+		return
+	# A parte inteira escolhe o prêmio e a fração escolhe a quantidade.
+	var reward_roll := roll * 4.0 / REWARD_CHANCE
+	var reward := floori(reward_roll)
+	var amount_roll := reward_roll - reward
+	var player := get_tree().get_first_node_in_group("player")
+	match reward:
+		0:
+			_drop_pickups.call_deferred(GOLD_PICKUP, _drop_amount(REWARD_GOLD, amount_roll), global_position)
+		1 when player != null and player.has_method("heal_to_full"):
+			player.heal_to_full()
+		2:
+			_drop_pickups.call_deferred(PETAL_PICKUP, _drop_amount(REWARD_PETALS, amount_roll), global_position)
+		3:
+			# As mortes podem criar drops e alterar colisões após o impacto.
+			_explode.call_deferred(global_position)
+
+
+func _drop_amount(amount_range: Vector2i, roll: float) -> int:
+	return amount_range.x + floori(roll * (amount_range.y - amount_range.x + 1))
+
+
+func _drop_pickups(pickup_scene: PackedScene, amount: int, origin: Vector2) -> void:
+	var world := _get_world()
+	if world == null:
+		return
+	# Espalha os itens em frente ao poço, fora da colisão do escombro.
+	var center := (amount - 1) * 0.5
+	for i in amount:
+		var x := (i - center) * 14.0
+		var pickup := pickup_scene.instantiate() as Node2D
+		world.add_child(pickup)
+		pickup.global_position = origin + Vector2(x, 20.0 - absf(x) * 0.27)
+
+
+func _explode(origin: Vector2) -> void:
+	_play_reward_burst(origin)
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D) or enemy.is_queued_for_deletion():
+			continue
+		if enemy.global_position.distance_squared_to(origin) <= REWARD_RADIUS * REWARD_RADIUS \
+				and enemy.has_method("take_damage"):
+			enemy.take_damage(REWARD_DAMAGE)
+
+
+func _play_reward_burst(origin: Vector2) -> void:
+	var world := _get_world()
+	if world == null:
+		return
+	var burst: Node2D = STONE_AOE_SCRIPT.new()
+	burst.name = &"WellBurst"
+	burst.origin = origin
+	burst.radius = REWARD_RADIUS
+	burst.visual_only = true
+	world.add_child(burst)
+	_play_sound(BURST_SOUND, BURST_SOUND_VOLUME_DB)
 
 
 func _on_animation_finished() -> void:
@@ -93,7 +168,11 @@ func _reset_for_round() -> void:
 func _apply_round_durability() -> void:
 	var wave := get_tree().get_first_node_in_group("wave_manager")
 	var fragile: bool = wave != null and "well_is_fragile_this_wave" in wave and wave.well_is_fragile_this_wave
-	hits_left = 1 if fragile else hits_to_break
+	hits_left = hits_to_break
+	if fragile:
+		hits_left = 1
+	elif wave != null and "well_hits_this_wave" in wave and wave.well_hits_this_wave > 0:
+		hits_left = wave.well_hits_this_wave
 	_sprite.play(&"cracked" if fragile else &"idle")
 
 

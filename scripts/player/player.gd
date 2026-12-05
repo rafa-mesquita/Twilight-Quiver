@@ -4464,13 +4464,19 @@ func reset_hp() -> void:
 
 
 func heal(amount: float, by_ally: bool = false) -> void:
-	# Cura usada pelo coração de Life Steal, capivara, claudio druida e
-	# qualquer outra fonte. Spawna +N verde acima do player como feedback.
-	if is_dead or amount <= 0.0:
-		return
-	# Sanguinário (item): todas as curas são 30% menos efetivas em você.
+	# Sanguinário (item): curas de valor fixo são 30% menos efetivas em você.
 	if _sanguinario_bonus > 0.0:
 		amount *= 0.7
+	_apply_healing(amount, by_ally)
+
+
+func heal_to_full() -> void:
+	_apply_healing(max_hp - hp, false)
+
+
+func _apply_healing(amount: float, by_ally: bool) -> void:
+	if is_dead or amount <= 0.0:
+		return
 	var before: float = hp
 	hp = minf(hp + amount, max_hp)
 	var actual: float = hp - before

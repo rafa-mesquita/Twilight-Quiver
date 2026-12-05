@@ -105,6 +105,7 @@ const BOSS_INTRO_PAN_DURATION: float = 2.0
 
 var wave_number: int = 0
 var well_is_fragile_this_wave: bool = false
+var well_hits_this_wave: int = 0
 var _well_durability_rng := RandomNumberGenerator.new()
 var spawn_points: Array[Marker2D] = []
 var spawn_cooldown: float = 0.0
@@ -498,6 +499,8 @@ func _start_next_wave() -> void:
 
 func _roll_well_durability() -> void:
 	well_is_fragile_this_wave = _well_durability_rng.randf() < BreakableWell.FRAGILE_WAVE_CHANCE
+	well_hits_this_wave = 1 if well_is_fragile_this_wave else _well_durability_rng.randi_range(
+		BreakableWell.NORMAL_HITS_MIN, BreakableWell.NORMAL_HITS_MAX)
 
 
 func _calc_total_to_spawn() -> int:
