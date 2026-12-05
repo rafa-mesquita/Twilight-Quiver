@@ -2,7 +2,7 @@ extends CharacterBody2D
 
 # Mage Monkey — boss da wave 7. Fica parado no centro do mapa usando duas
 # skills (volley de tiros + curse beam predictivo). Tem shield enquanto
-# houver minions ("boss_minion") vivos. Quando todos morrem fica VULNERÁVEL
+# houver magos inimigos vivos. Quando todos morrem fica VULNERÁVEL
 # por X segundos, depois invoca nova horda e o shield volta.
 
 # === Stats principais ===
@@ -110,8 +110,9 @@ const BOSS_GIANT_SHOT_SCALE_MULT: float = 2.0
 
 var hp: float
 var player: Node2D = null
-var _minions: Array[Node] = []  # tracking dos minions invocados (filtra por validade)
-var _is_shielded: bool = true
+var _minions: Array[MageEnemy] = []
+var _is_shielded: bool = false
+var _has_had_protectors: bool = false
 # Timers
 var _vulnerable_remaining: float = 0.0
 var _volley_remaining_shots: int = 0
@@ -161,12 +162,9 @@ func _ready() -> void:
 	if hp_bar != null and hp_bar.has_method("set_ratio"):
 		hp_bar.set_ratio(1.0)
 	player = get_tree().get_first_node_in_group("player")
-	# Sprite começa em "defense" (sem minions ainda invocou na 1ª horda — _ready
-	# da wave passa pra invocação inicial via _start_initial_horde abaixo).
-	sprite.play("defense")
-	# Default state inicial: shielded até _initial_minion_check rodar. Marca o
-	# grupo pra pets já saberem de cara que não devem atacar.
-	add_to_group("boss_shielded")
+	sprite.play("idle")
+	_vulnerable_remaining = vulnerable_window
+	_refresh_shield()
 	# Anima entrada do boss: pop in com scale + summon effect roxo grande.
 	# Pulado quando o boss vem da cinematic da wave (skip_entrance_animation
 	# setado pelo wave_manager) — a cinematic já É a entrada visual.
@@ -219,10 +217,9 @@ func _play_entrance_animation() -> void:
 func _initial_minion_check() -> void:
 	# Se já há minions vivos (spawnados pelo wave_manager pela config inicial),
 	# adota eles. Senão invoca a primeira horda.
-	_collect_existing_minions()
+	_refresh_shield()
 	if _minions.is_empty():
 		_summon_horde()
-	_update_state()
 
 
 func _physics_process(delta: float) -> void:
@@ -230,16 +227,7 @@ func _physics_process(delta: float) -> void:
 	# colisão/separation não mexer ele.
 	velocity = Vector2.ZERO
 	move_and_slide()
-	# Re-coleta minions: novos magos podem ter sido spawnados pelo wave_manager
-	# ao longo da wave (totais não vêm todos de uma vez), e o boss precisa tratar
-	# todos como shield.
-	_collect_existing_minions()
-	# Limpa minions inválidos. Também remove os que foram convertidos em
-	# curse_ally pela flecha profana do player — eles saem do grupo "enemy",
-	# não machucam mais o boss, então não devem manter o shield ativo.
-	_minions = _minions.filter(func(m): return is_instance_valid(m) and (m as Node).is_in_group("enemy"))
-	# Atualiza estado (SHIELDED ↔ VULNERABLE) baseado na contagem.
-	_update_state()
+	_refresh_shield()
 	# Vulnerable countdown → invoca nova horda quando chega a 0. Não decrementa
 	# durante o cast (já está em transição pra summon, evita re-trigger).
 	if not _is_shielded and not _is_casting:
@@ -260,19 +248,28 @@ func _physics_process(delta: float) -> void:
 ## vulnerável). −1 antes da 1ª leva existir (grace inicial) e depois de morrer,
 ## quando o contador volta a contar a wave normal.
 func shield_counter() -> int:
-	if _is_dead:
-		return -1
-	if _minions.is_empty() and _horde_count == 0:
+	if _is_dead or not _has_had_protectors:
 		return -1
 	return _minions.size()
 
 
-func _update_state() -> void:
+func _refresh_shield() -> void:
+	# MageEnemy inclui o invocador e os elementais. Magos convertidos em
+	# aliados pela flecha profana saem do grupo "enemy".
+	_minions.clear()
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not enemy is MageEnemy or enemy.is_queued_for_deletion():
+			continue
+		_minions.append(enemy)
+		if not enemy.is_in_group("boss_minion"):
+			enemy.add_to_group("boss_minion")
+
 	var now_shielded: bool = not _minions.is_empty()
 	if now_shielded == _is_shielded:
 		return
 	_is_shielded = now_shielded
 	if _is_shielded:
+		_has_had_protectors = true
 		sprite.play("defense")
 		# Marca como untargetable pra pets/torres não gastarem ataques no shield.
 		if not is_in_group("boss_shielded"):
@@ -283,28 +280,6 @@ func _update_state() -> void:
 			remove_from_group("boss_shielded")
 		# Reseta janela vulnerável.
 		_vulnerable_remaining = vulnerable_window
-
-
-func _collect_existing_minions() -> void:
-	# Adopta como minion qualquer enemy vivo que NÃO seja o próprio boss. Isso
-	# inclui os magos pré-spawnados pelo wave_manager + os que o boss invoca,
-	# e qualquer mago novo que o wave_manager adicione ao longo da wave.
-	# EXCEÇÃO (wave 21 boss duplo): NÃO adota a Duskrose nem os Rose Monsters dela
-	# — senão o escudo do Gorilla ficaria preso pelos súditos do outro boss.
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if not is_instance_valid(e):
-			continue
-		var en := e as Node
-		if e == self or en.is_in_group("mage_monkey"):
-			continue
-		if en.is_in_group("boss") or en.is_in_group("duskrose") or en.is_in_group("rose_monster"):
-			continue
-		if e in _minions:
-			continue
-		_minions.append(e)
-		# Marca no grupo boss_minion pra outros sistemas (ex: cleanup) reconhecerem.
-		if not en.is_in_group("boss_minion"):
-			en.add_to_group("boss_minion")
 
 
 # ---------- Skill 1: volley de tiros ----------
@@ -587,11 +562,7 @@ func _do_summon_horde() -> void:
 			minion.gold_drop_chance = 0.0
 		_get_world().add_child(minion)
 		minion.global_position = pos
-		# Marca como minion do boss pra _update_state contar.
-		minion.add_to_group("boss_minion")
-		_minions.append(minion)
-	# Volta a SHIELDED no próximo _update_state (já que _minions foi populado).
-	sprite.play("defense")
+	_refresh_shield()
 
 
 # A summon_effect.tscn foi recolorida pra verde (paleta do summoner mage).
@@ -632,6 +603,8 @@ func take_damage(amount: float) -> void:
 	# Já morreu: skipa pra não rodar _die() múltiplas vezes (dropava 2-5× gold).
 	if _is_dead:
 		return
+	# O último mago pode ter morrido no mesmo quadro deste impacto.
+	_refresh_shield()
 	amount *= TideVulnerability.multiplier_for(self)
 	# SHIELDED: ignora completamente o dano. Só mostra um pequeno flash branco
 	# pra dar feedback de "tem shield".
