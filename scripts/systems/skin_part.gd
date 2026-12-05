@@ -14,7 +14,7 @@ extends Resource
 #   assets/player/bow/<Variant>_back.png    (opcional)
 
 @export var slot: StringName        # &"body", &"hair", &"cape", &"shirt", &"alfaja", &"legs", &"bow", &"quiver"
-@export var base: StringName = &""   # &"m" / &"f" nas peças do corpo; vazio nas compartilhadas
+@export var base: StringName = &""   # Base que equipa esta peça, mesmo ao reutilizar a textura.
 @export var display_name: String    # ex: "Default", "Loiro" — vem do nome do arquivo
 @export var texture: Texture2D      # spritesheet principal
 @export var texture_back: Texture2D # apenas pra slot `bow` — back de bow renderizado atrás do body

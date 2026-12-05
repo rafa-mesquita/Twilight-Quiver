@@ -3,7 +3,7 @@ extends Node2D
 
 # Preview animado do personagem na shop, em camadas: head → shirt → cape(máscara)
 # → hair (hair sempre na frente). Cada layer escolhe sua textura a partir do
-# SkinLoadout. Slot vazio ou asset faltando cai pro default.png da pasta.
+# SkinLoadout. Acessórios desequipados ficam ocultos.
 # A máscara mora no dir `cape` e é dirigida pelo slot cape ("Capa e Máscara"),
 # então trocar a máscara (não o corpo) atualiza o retrato.
 #
@@ -46,6 +46,9 @@ func apply_loadout(loadout: Dictionary) -> void:
 		if sprite == null:
 			continue
 		var part: SkinPart = loadout.get(layer["slot"])
+		if part == null and layer["slot"] != &"body":
+			sprite.visible = false
+			continue
 		var tex: Texture2D = _resolve_texture(String(layer["dir"]), part)
 		if tex == null:
 			sprite.visible = false
@@ -63,8 +66,10 @@ func _resolve_texture(dir_name: String, part: SkinPart) -> Texture2D:
 
 static func resolve_texture_path(dir_name: String, part: SkinPart) -> String:
 	var base_dir := _HUD_DIR
-	if part != null and part.base == SkinLoadout.BASE_F and dir_name in ["head", "shirt"]:
-		base_dir += "/fem"
+	if part != null and part.base == SkinLoadout.BASE_F:
+		var female_dir := _HUD_DIR + "/fem"
+		if dir_name in ["head", "shirt"] or part.display_name not in SkinLoadout.FEMALE_LEGACY_PARTS:
+			base_dir = female_dir
 	# Tenta <skin_name>.png (lowercase) primeiro; senão default.png.
 	if part != null and part.display_name != "":
 		var custom_path: String = "%s/%s/%s.png" % [base_dir, dir_name, part.display_name.to_lower()]

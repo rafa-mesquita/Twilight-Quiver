@@ -21,6 +21,10 @@ func _initialize() -> void:
 	check_path("head", male[&"body"], "head/default.png")
 	check_path("hair", female[&"hair"], "hair/forest_archer.png")
 	check_path("cape", female[&"cape"], "cape/default.png")
+	for kit in ["Gingerale", "Red_Velvet"]:
+		var parts := SkinLoadout.kit_preview_parts(kit, SkinLoadout.BASE_F)
+		for slot in [&"hair", &"cape", &"shirt"]:
+			check_path(slot, parts[slot], "fem/%s/%s.png" % [slot, kit.to_lower()])
 	check_path("cape", SkinLoadout.find_part(&"cape", "Pirata"), "cape/pirata.png")
 	var female_missing := SkinPart.new()
 	female_missing.base = SkinLoadout.BASE_F

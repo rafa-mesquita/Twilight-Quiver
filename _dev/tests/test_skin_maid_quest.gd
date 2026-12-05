@@ -2,7 +2,6 @@ extends SceneTree
 
 const SETTINGS := "user://settings.cfg"
 const SLOTS := [&"hair", &"cape", &"bow", &"quiver", &"shirt", &"legs"]
-const SHARED := [&"hair", &"cape", &"bow", &"quiver"]
 var failures := 0
 
 
@@ -19,7 +18,10 @@ func check_unlocks(purchased: bool) -> void:
 	check(SkinLoadout.is_kit_unlocked("Maid") == purchased, "liberação do kit acompanha a compra: %s" % purchased)
 	for base in [SkinLoadout.BASE_F, SkinLoadout.BASE_M]:
 		var parts := SkinLoadout.get_parts_by_skin_name("Maid", base)
-		for slot in (SLOTS if base == SkinLoadout.BASE_F else SHARED):
+		if base == SkinLoadout.BASE_M:
+			check(parts.is_empty(), "peças da Lacewing são exclusivas da base feminina")
+			continue
+		for slot in SLOTS:
 			var part: SkinPart = parts.get(slot)
 			check(part != null and part.display_name == "Maid" and SkinLoadout.is_unlocked(part) == purchased,
 				"%s/%s acompanha a compra: %s" % [base, slot, purchased])
@@ -46,8 +48,8 @@ func _run() -> void:
 		screen._set_base(base)
 		check(screen._list_available_kits().has("Maid") == (base == SkinLoadout.BASE_F), "lista de kits da base %s" % base)
 		var hair: Array = screen._available[&"hair"]
-		check(hair.any(func(piece: SkinPart) -> bool: return piece.display_name == "Maid" and not SkinLoadout.is_unlocked(piece)),
-			"cabelo disponível para prévia antes da compra na base %s" % base)
+		check(hair.any(func(piece: SkinPart) -> bool: return piece.display_name == "Maid" and not SkinLoadout.is_unlocked(piece)) == (base == SkinLoadout.BASE_F),
+			"cabelo da Lacewing segue a base selecionada: %s" % base)
 	if ix >= 0:
 		var entry: Dictionary = entries[ix]
 		check(shop._display_name(entry) == "Lacewing", "a oferta e a confirmação usam o nome Lacewing")

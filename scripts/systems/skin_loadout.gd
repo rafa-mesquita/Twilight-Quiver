@@ -53,7 +53,14 @@ const FOREST_ARCHER_PARTS := {
 	&"shirt": "Forest_Archer", &"legs": "Forest_Archer",
 }
 const DEFAULT_PREFERENCES_BY_BASE: Dictionary = {BASE_M: {}, BASE_F: FOREST_ARCHER_PARTS}
-const KIT_PART_OVERRIDE_F: Dictionary = {"Default": FOREST_ARCHER_PARTS}
+const KIT_PART_OVERRIDE_F: Dictionary = {
+	"Default": FOREST_ARCHER_PARTS,
+	"Gingerale": {&"body": "Default"},
+	"Red_Velvet": {&"body": "Default"},
+}
+# Estas peças femininas já têm caminhos usados por cenas, saves e fontes Aseprite.
+const FEMALE_LEGACY_PARTS := ["Forest_Archer", "Long_Hair", "Maid"]
+const REUSED_GEAR := ["Default", "Gingerale", "Red_Velvet"]
 
 # Override de peça por kit + slot. Permite kits partilharem peças idênticas sem
 # duplicar PNGs. Formato: { kit_display_name: { slot: part_display_name } }.
@@ -488,12 +495,15 @@ static func load_loadout() -> Dictionary:
 static func save_loadout(loadout: Dictionary) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(_SETTINGS_PATH)
-	cfg.set_value(_SECTION, "base", String(loadout_base(loadout)))
+	var base := loadout_base(loadout)
+	cfg.set_value(_SECTION, "base", String(base))
 	for slot in SLOTS:
 		var part: SkinPart = loadout.get(slot)
 		# Salva display_name (basename do PNG) — estável entre builds. O
 		# resource_path do imported .ctex pode mudar e quebrava o load.
 		var saved: String = part.display_name if part != null else ""
+		if part != null and part.base != base:
+			saved = ""
 		cfg.set_value(_SECTION, String(slot), saved)
 	cfg.save(_SETTINGS_PATH)
 
@@ -539,77 +549,60 @@ static func _defaults_for_parts(base: StringName, by_slot: Dictionary) -> Dictio
 
 
 static func with_base(loadout: Dictionary, base: StringName) -> Dictionary:
-	var defaults := default_loadout(base)
-	# O visual inicial troca por inteiro. Uma combinação personalizada conserva
-	# as peças compartilhadas escolhidas pelo jogador.
-	var previous_base := loadout_base(loadout)
-	if previous_base != base and _is_default_loadout(loadout, previous_base):
-		return defaults
-	var result := loadout.duplicate()
-	for slot in PER_BASE_SLOTS:
-		if defaults.has(slot):
-			result[slot] = defaults[slot]
-		else:
-			result.erase(slot)
-	return result
-
-
-static func _is_default_loadout(loadout: Dictionary, base: StringName) -> bool:
-	var preferences: Dictionary = DEFAULT_PREFERENCES_BY_BASE[base]
-	for slot in SLOTS:
-		var part: SkinPart = loadout.get(slot)
-		var equipped := part.display_name if part != null else ""
-		if equipped != preferences.get(slot, DEFAULT_PREFERENCES[slot]):
-			return false
-	return true
+	if loadout_base(loadout) == base:
+		return loadout.duplicate()
+	return default_loadout(base)
 
 
 # ---------- Scan available parts ----------
 
 static func slot_dir_path(slot: StringName, base: StringName) -> String:
-	var root := "res://assets/player/fem/" if base == BASE_F and slot in PER_BASE_SLOTS else "res://assets/player/"
+	var root := "res://assets/player/fem/" if base == BASE_F else "res://assets/player/"
 	return root + String(SLOT_TO_DIR.get(slot, String(slot)))
 
 
 static func scan_available_parts(base: StringName = BASE_M) -> Dictionary:
 	var by_slot: Dictionary = {}
 	for slot in SLOTS:
-		var dir_path := slot_dir_path(slot, base)
-		var dir := DirAccess.open(dir_path)
-		if dir == null:
-			continue
-		var parts: Array = []
-		# Em build exportado, os .png originais NÃO ficam no .pck — só os
-		# .png.import (metadata) + .ctex (textura binária). No editor, ambos
-		# existem. Aceita os dois formatos e dedupe pelo nome final do PNG.
-		var seen_png: Dictionary = {}
-		dir.list_dir_begin()
-		var file: String = dir.get_next()
-		while file != "":
-			if not dir.current_is_dir():
-				var lower: String = file.to_lower()
-				var png_name: String = ""
-				if lower.ends_with(".png"):
-					png_name = file
-				elif lower.ends_with(".png.import"):
-					png_name = file.substr(0, file.length() - 7)  # tira ".import"
-				if not png_name.is_empty() and not seen_png.has(png_name):
-					seen_png[png_name] = true
-					if not (slot == &"bow" and png_name.to_lower().ends_with("_back.png")):
-						var part: SkinPart = _build_part(slot, dir_path, png_name)
-						if part != null:
-							if slot in PER_BASE_SLOTS:
-								part.base = BASE_F if base == BASE_F else BASE_M
-							parts.append(part)
-			file = dir.get_next()
-		dir.list_dir_end()
+		var by_name := {}
+		if base == BASE_F:
+			_scan_slot(slot, base, BASE_F, by_name)
+		if base == BASE_M or slot not in PER_BASE_SLOTS:
+			_scan_slot(slot, base, BASE_M, by_name)
+		var parts := by_name.values()
 		parts.sort_custom(func(a: SkinPart, b: SkinPart) -> bool:
 			return a.display_name.to_lower() < b.display_name.to_lower())
 		by_slot[slot] = parts
 	return by_slot
 
 
-static func _build_part(slot: StringName, dir_path: String, file: String) -> SkinPart:
+static func _scan_slot(slot: StringName, base: StringName, directory_base: StringName, by_name: Dictionary) -> void:
+	var path := slot_dir_path(slot, directory_base)
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	for file in dir.get_files():
+		# O PCK pode conter só o .png.import. No editor os dois coexistem.
+		var png := file.trim_suffix(".import")
+		if not png.to_lower().ends_with(".png") or (slot == &"bow" and png.to_lower().ends_with("_back.png")):
+			continue
+		var stem := png.get_basename()
+		if slot == &"bow" and stem.to_lower().ends_with("_front"):
+			stem = stem.left(-6)
+		if by_name.has(stem):
+			continue
+		if directory_base == BASE_M:
+			var female_only := stem in FEMALE_LEGACY_PARTS
+			var reused := slot in [&"bow", &"quiver"] and stem in REUSED_GEAR
+			if (base == BASE_M and female_only) or (base == BASE_F and not (female_only or reused)):
+				continue
+		var part := _build_part(slot, path, png, stem)
+		if part != null:
+			part.base = base
+			by_name[stem] = part
+
+
+static func _build_part(slot: StringName, dir_path: String, file: String, stem: String) -> SkinPart:
 	var primary_path: String = "%s/%s" % [dir_path, file]
 	# PNGs novos podem estar no disco antes de o Godot criar a textura importada.
 	if not ResourceLoader.exists(primary_path, "Texture2D"):
@@ -619,9 +612,6 @@ static func _build_part(slot: StringName, dir_path: String, file: String) -> Ski
 		return null
 	var part := SkinPart.new()
 	part.slot = slot
-	var stem: String = file.get_basename()
-	if slot == &"bow":
-		stem = stem.trim_suffix("_front").trim_suffix("_Front").trim_suffix("_FRONT")
 	part.display_name = stem
 	part.texture = tex
 	part.thumbnail = tex
@@ -1139,6 +1129,9 @@ static func skin_label(id: String, base: StringName = &"") -> String:
 
 static func kit_base(kit_name: String) -> StringName:
 	if kit_name != "Default":
+		for slot in PER_BASE_SLOTS:
+			if ResourceLoader.exists("%s/%s.png" % [slot_dir_path(slot, BASE_M), kit_name]):
+				return BASE_M
 		for slot in PER_BASE_SLOTS:
 			if ResourceLoader.exists("%s/%s.png" % [slot_dir_path(slot, BASE_F), kit_name]):
 				return BASE_F

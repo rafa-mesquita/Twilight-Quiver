@@ -53,6 +53,16 @@ func check_screen(screen: Node) -> void:
 		"selecionar Feminino pela primeira vez mostra a arqueira com capa")
 	var kits: Array = screen._list_available_kits()
 	check(kits.has("Default") and not kits.has("Forest_Archer") and not kits.has("Pirata"), "a arqueira ocupa apenas o cartão Default feminino")
+	SkinLoadout.set_stat(SkinLoadout.STAT_KILLS, 3000)
+	SkinLoadout.set_stat(SkinLoadout.STAT_MAX_WAVE, 10)
+	for variant in ["Gingerale", "Red_Velvet"]:
+		check(kits.has(variant), "seletor feminino oferece " + variant)
+		screen._on_kit_picked(variant)
+		SkinLoadout.save_loadout(screen._current)
+		var restored := SkinLoadout.load_loadout()
+		check(restored[&"hair"].texture.resource_path.ends_with("/fem/hair/" + variant + ".png")
+			and restored[&"shirt"].display_name == variant and restored[&"bow"].display_name == variant,
+			"kit selecionado no inventário recarrega na base feminina: " + variant)
 	var cards_scroll: ScrollContainer = screen.cards_scroll
 	var starter_card: Control = screen.cards_grid.get_child(0)
 	check(starter_card.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Archer"),

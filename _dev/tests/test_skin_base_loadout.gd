@@ -33,9 +33,22 @@ func run_checks() -> void:
 	var bodies: Array = female.get(&"body", [])
 	check(bodies.any(func(part: SkinPart) -> bool: return part.display_name == "Default" and part.base == f),
 		"varredura encontra o corpo feminino Default")
-	var shared_hair := names(female.get(&"hair", []))
-	check(shared_hair == names(male.get(&"hair", [])) and shared_hair.has("Long_Hair"),
-		"cabelos compartilhados incluem Long_Hair")
+	var female_hair := names(female.get(&"hair", []))
+	check(female_hair.has("Long_Hair") and not names(male[&"hair"]).has("Long_Hair")
+		and not female_hair.has("Pirata"), "cada base oferece os próprios cabelos")
+	for kit in ["Gingerale", "Red_Velvet"]:
+		var her := SkinLoadout.get_parts_by_skin_name(kit, f)
+		var his := SkinLoadout.get_parts_by_skin_name(kit, m)
+		for slot in [&"shirt", &"legs", &"cape", &"hair"]:
+			check(part_matches(her, slot, kit, f) and her[slot].texture != his[slot].texture,
+				"%s tem %s feminino próprio" % [kit, slot])
+		for slot in [&"quiver", &"bow"]:
+			check(part_matches(her, slot, kit, f) and her[slot].texture == his[slot].texture
+				and her[slot].texture_back == his[slot].texture_back, "%s reutiliza %s na base feminina" % [kit, slot])
+	set_test_settings({"base": "f", "hair": "Pirata", "cape": "Pirata"})
+	var mixed := SkinLoadout.load_loadout()
+	check(part_matches(mixed, &"hair", "Forest_Archer", f) and part_matches(mixed, &"cape", "Forest_Archer", f),
+		"save feminino antigo substitui acessórios incompatíveis")
 
 	set_test_settings({"shirt": "Pirata"})
 	var old := SkinLoadout.load_loadout()
@@ -44,7 +57,7 @@ func run_checks() -> void:
 	SkinLoadout.save_loadout(SkinLoadout.default_loadout(f))
 	var saved := SkinLoadout.load_loadout()
 	check(SkinLoadout.load_base() == f and part_matches(saved, &"body", "Default", f)
-		and part_matches(saved, &"hair", "Forest_Archer", &""), "save feminino recarrega a arqueira")
+		and part_matches(saved, &"hair", "Forest_Archer", f), "save feminino recarrega a arqueira")
 	set_test_settings({"base": "x"})
 	check(SkinLoadout.load_base() == m, "base inválida cai no masculino")
 
@@ -52,8 +65,8 @@ func run_checks() -> void:
 	male_with_pirate[&"hair"] = SkinLoadout.find_part(&"hair", "Pirata")
 	male_with_pirate[&"shirt"] = old.get(&"shirt")
 	var switched := SkinLoadout.with_base(male_with_pirate, f)
-	check(part_matches(switched, &"hair", "Pirata", &"") and part_matches(switched, &"shirt", "Forest_Archer", f)
-		and part_matches(male_with_pirate, &"shirt", "Pirata", m), "troca mantém cabelo e copia o loadout")
+	check(part_matches(switched, &"hair", "Forest_Archer", f) and part_matches(switched, &"shirt", "Forest_Archer", f)
+		and part_matches(male_with_pirate, &"shirt", "Pirata", m), "troca equipa a base de destino e preserva o loadout de origem")
 	switched = SkinLoadout.with_base(switched, m)
 	check(part_matches(switched, &"shirt", "Default", m), "volta à camisa Default masculina")
 	check(not SkinLoadout.SKIN_QUESTS.has("Default") and not SkinLoadout.SKIN_QUESTS.has("Long_Hair")

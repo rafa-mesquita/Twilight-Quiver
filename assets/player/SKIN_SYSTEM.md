@@ -47,11 +47,13 @@ O body PNG tem que conter SÓ a pele do personagem (sem cabelo/roupa/etc). Se vo
 
 No retrato, as duas sobrancelhas fazem parte da camada `Rosto + Olho` e acompanham a cabeça nos 13 quadros. Para conferir uma nova franja no Aseprite, oculte a camada `Cabelo` e verifique as sobrancelhas durante a piscada.
 
-`body`, `shirt`, `legs` e `alfaja` usam pastas por base. As peças masculinas ficam nas pastas originais e as femininas em `assets/player/fem/<slot>/`. No retrato, as cabeças e camisas femininas ficam em `assets/Hud/playerHud/fem/head/` e `fem/shirt/`. Os slots `hair`, `cape`, `quiver` e `bow` são compartilhados.
+Cada base tem seu próprio catálogo. As peças masculinas ficam nas pastas originais. Adicione novas peças femininas em `assets/player/fem/<slot>/` e suas camadas de retrato em `assets/Hud/playerHud/fem/<camada>/`. Os acessórios femininos anteriores de Archer, Lacewing e Long_Hair continuam nos caminhos originais e aparecem apenas no catálogo feminino.
 
 O `Default` feminino aparece como Archer no inventário e vem liberado desde o início. Usa camisa, calça, cabelo e capa `Forest_Archer`, corpo feminino e arco, aljava e máscara de retrato do Default. O gerador é `_dev/ferramentas-skin/gerar_skin_arqueira.gd`. Para montar os dois arquivos Aseprite, rode `montar_aseprite_skin.gd -- Forest_Archer Default default fem`.
 
-Ao trocar de base com o kit inicial equipado, o seletor equipa o kit inicial da outra base. Com um visual personalizado, ele repõe as peças do corpo e mantém as compartilhadas. O save guarda `[skin] base` (`m` ou `f`), com `m` como padrão em saves antigos. A Lacewing usa o identificador `Maid` nos saves e custa 350 pétalas.
+Ao trocar de base, o seletor equipa o kit inicial da base escolhida. O save guarda `[skin] base` (`m` ou `f`), com `m` como padrão em saves antigos. No carregamento, peças incompatíveis são substituídas pelas iniciais. A Lacewing usa o identificador `Maid` nos saves e custa 350 pétalas.
+
+Gingerale e Red Velvet têm versões da Archer com os mesmos desbloqueios das versões masculinas. Cada uma reaproveita as texturas originais do seu arco e da sua aljava. O gerador `gerar_variacoes_archer.gd` recolore os sprites aprovados da Archer. Para montar os arquivos editáveis, rode `montar_aseprite_skin.gd -- Gingerale Default default fem` ou use `Red_Velvet`. Os arquivos femininos dessas duas skins têm o sufixo `_F.aseprite`.
 
 ## Adicionar um novo slot
 

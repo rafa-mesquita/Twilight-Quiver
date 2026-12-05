@@ -382,8 +382,6 @@ func _list_available_kits() -> Array:
 	for n in counts.keys():
 		if int(counts[n]) < _KIT_MIN_SLOTS:
 			continue
-		if n != "Default" and SkinLoadout.kit_base(n) != _base:
-			continue
 		# Peça partilhada (ex: "Hawk_Skeleton" = arco+aljava comum a 2 skins) ocupa
 		# >= _KIT_MIN_SLOTS mas NÃO é um kit próprio — não lista como card de kit.
 		if SkinLoadout.SHARED_PART_NAMES.has(n):

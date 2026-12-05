@@ -6,6 +6,7 @@ extends SceneTree
 #   ex.: -- Noturno Urban_Noturno urban_noturno
 #   ex.: -- Feminina Default default fem
 #   ex.: -- Forest_Archer Default default fem
+#   ex.: -- Gingerale Default default fem (fontes Gingerale_F.aseprite)
 # Não sobrescreve um .aseprite existente sem "force" (pode ter retoque à mão).
 const W = preload("res://_dev/ferramentas-estruturas/aseprite_writer.gd")
 const P := "res://assets/player/"
@@ -30,7 +31,21 @@ func cut(im: Image, r: Rect2i) -> Variant:
 	return null if out.is_invisible() else out
 
 
-func world(nm: String, body: String, feminine: bool) -> Error:
+func accessory(root: String, dir: String, name: String, feminine: bool) -> Image:
+	var path := dir + "/" + name + ".png"
+	if feminine and FileAccess.file_exists(root + "fem/" + path):
+		return png(root + "fem/" + path)
+	return png(root + path)
+
+
+func bow(gear: String, side: String) -> Image:
+	var path := P + "bow/" + gear + "_"
+	if FileAccess.file_exists(path + side + ".png"):
+		return png(path + side + ".png")
+	return png(path + side.capitalize() + ".png")
+
+
+func world(nm: String, body: String, feminine: bool, output: String) -> Error:
 	var base_path := P + "fem/" if feminine else P
 	var default_fem := feminine and nm == "Feminina"
 	var part := "Default" if default_fem else nm
@@ -38,15 +53,15 @@ func world(nm: String, body: String, feminine: bool) -> Error:
 	var gear := "Default" if feminine and nm == "Forest_Archer" else part
 	var layers := ["Arco", "Player Skin", "Legs", "Aljava", "Shirt", "Cape", "Hair", "Arco Front"]
 	var src := {
-		"Arco": png(P + "bow/" + gear + "_back.png"),
+		"Arco": bow(gear, "back"),
 		"Player Skin": png(base_path + "skin/" + body + ".png"),
 		"Legs": png(base_path + "legs/" + part + ".png"),
 		"Aljava": png(P + "quiver/" + gear + ".png"),
 		"Shirt": png(base_path + "shirt/" + part + ".png"),
-		"Cape": png(P + "cape/" + part + ".png"),
-		"Hair": png(P + "hair/" + hair + ".png"),
+		"Cape": accessory(P, "cape", part, feminine),
+		"Hair": accessory(P, "hair", hair, feminine),
 	}
-	var front := png(P + "bow/" + gear + "_front.png")
+	var front := bow(gear, "front")
 	var frames: Array = []
 	var tags: Array = []
 	for r in 8:
@@ -60,10 +75,10 @@ func world(nm: String, body: String, feminine: bool) -> Error:
 				else:
 					fr.append(cut(src[ln], Rect2i(c * 32, r * 32, 32, 32)))
 			frames.append(fr)
-	return W.write(ProjectSettings.globalize_path(P + "fullSkins/" + nm + ".aseprite"), 32, 32, layers, frames, tags)
+	return W.write(output, 32, 32, layers, frames, tags)
 
 
-func hud(nm: String, head: String, feminine: bool) -> Error:
+func hud(nm: String, head: String, feminine: bool, output: String) -> Error:
 	var base_path := H + "fem/" if feminine else H
 	var default_fem := feminine and nm == "Feminina"
 	var part := "default" if default_fem else nm.to_lower()
@@ -75,8 +90,8 @@ func hud(nm: String, head: String, feminine: bool) -> Error:
 	var src := {
 		"Rosto + Olho": png(base_path + "head/" + head + ".png"),
 		"Roupa": png(base_path + "shirt/" + part + ".png"),
-		"Mask": png(H + "cape/" + mask + ".png"),
-		"Cabelo": png(H + "hair/" + hair + ".png"),
+		"Mask": accessory(H, "cape", mask, feminine),
+		"Cabelo": accessory(H, "hair", hair, feminine),
 	}
 	var border := png(H + "border.png")  # linha de baixo (y 66..131) = moldura da frente
 	var frames: Array = []
@@ -88,7 +103,7 @@ func hud(nm: String, head: String, feminine: bool) -> Error:
 				"Borda": fr.append(cut(border, Rect2i(f * 66, 66, 66, 66)))
 				_: fr.append(cut(src[ln], Rect2i(f * 66, 0, 66, 66)))
 		frames.append(fr)
-	return W.write(ProjectSettings.globalize_path(H + nm + ".aseprite"), 66, 66, layers, frames, [])
+	return W.write(output, 66, 66, layers, frames, [])
 
 
 func _initialize() -> void:
@@ -101,17 +116,18 @@ func _initialize() -> void:
 	var nm: String = args[0]
 	var force := options.has("force")
 	var feminine := options.has("fem")
-	var wpath := ProjectSettings.globalize_path(P + "fullSkins/" + nm + ".aseprite")
-	var hpath := ProjectSettings.globalize_path(H + nm + ".aseprite")
+	var filename := nm + "_F" if feminine and FileAccess.file_exists(P + "shirt/" + nm + ".png") else nm
+	var wpath := ProjectSettings.globalize_path(P + "fullSkins/" + filename + ".aseprite")
+	var hpath := ProjectSettings.globalize_path(H + filename + ".aseprite")
 	var e1 := OK
 	var e2 := OK
 	if FileAccess.file_exists(wpath) and not force:
 		print("mundo: PULADO (", nm, ".aseprite já existe; use -- force)")
 	else:
-		e1 = world(nm, args[1], feminine)
+		e1 = world(nm, args[1], feminine, wpath)
 	if FileAccess.file_exists(hpath) and not force:
 		print("HUD: PULADO (", nm, ".aseprite já existe; use -- force)")
 	else:
-		e2 = hud(nm, args[2], feminine)
+		e2 = hud(nm, args[2], feminine, hpath)
 	print("mundo: ", error_string(e1), "  HUD: ", error_string(e2))
 	quit(0 if e1 == OK and e2 == OK else 1)
