@@ -57,15 +57,21 @@ func apply_loadout(loadout: Dictionary) -> void:
 
 
 func _resolve_texture(dir_name: String, part: SkinPart) -> Texture2D:
+	var path := resolve_texture_path(dir_name, part)
+	return load(path) as Texture2D if not path.is_empty() else null
+
+
+static func resolve_texture_path(dir_name: String, part: SkinPart) -> String:
+	var base_dir := _HUD_DIR
+	if part != null and part.base == SkinLoadout.BASE_F and dir_name in ["head", "shirt"]:
+		base_dir += "/fem"
 	# Tenta <skin_name>.png (lowercase) primeiro; senão default.png.
 	if part != null and part.display_name != "":
-		var custom_path: String = "%s/%s/%s.png" % [_HUD_DIR, dir_name, part.display_name.to_lower()]
+		var custom_path: String = "%s/%s/%s.png" % [base_dir, dir_name, part.display_name.to_lower()]
 		if ResourceLoader.exists(custom_path):
-			return load(custom_path) as Texture2D
-	var default_path: String = "%s/%s/default.png" % [_HUD_DIR, dir_name]
-	if ResourceLoader.exists(default_path):
-		return load(default_path) as Texture2D
-	return null
+			return custom_path
+	var default_path: String = "%s/%s/default.png" % [base_dir, dir_name]
+	return default_path if ResourceLoader.exists(default_path) else ""
 
 
 func _build_frames_for(texture: Texture2D) -> SpriteFrames:
