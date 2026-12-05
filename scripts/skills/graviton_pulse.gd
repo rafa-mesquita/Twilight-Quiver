@@ -4,7 +4,7 @@ extends Node2D
 # - Aplica SlowDebuff em todos os inimigos na área
 # - Puxa levemente os inimigos pro centro (gravidade leve)
 # - Após `lifetime`, se `explosion_damage > 0` (lv3+), causa dano AoE no fim
-# - Visual: campo cinza tênue + ondas de propagação concêntricas + flash branco
+# - Visual: contorno do alcance, ondas convergentes e flash branco
 #   pulsante nos inimigos sendo puxados
 
 @export var radius: float = 60.0
@@ -14,16 +14,22 @@ extends Node2D
 @export var explosion_damage: float = 0.0  # 0 = sem explosão (lv1/lv2)
 @export var source: Node = null  # quem criou o pulso (player) — pra notify_damage_dealt
 
-const PULSE_COLOR_CORE: Color = Color(0.55, 0.55, 0.60, 0.18)  # cinza tênue
-const WAVE_COLOR: Color = Color(0.78, 0.78, 0.82, 0.55)        # cinza claro pra ondas
-const EXPLOSION_COLOR: Color = Color(0.92, 0.92, 0.95, 0.85)
+const FIELD_MASK_SHADER: Shader = preload("res://shaders/graviton_fields.gdshader")
+const FIELD_COMPOSITOR: NodePath = ^"GravitonFields"
+const FIELD_SEGMENTS: int = 48
+# Canais da máscara aditiva: vermelho = preenchimento, verde = contorno, azul = ondas.
+const FIELD_FILL: Color = Color(1, 0, 0, 0.05)
+const RIM_GLOW: Color = Color(0, 1, 0, 0.065)
+const RIM_COLOR: Color = Color(0, 1, 0, 0.22)
+const WAVE_COLOR: Color = Color(0, 0, 1, 0.10)
+const EXPLOSION_COLOR: Color = Color(0, 1, 0, 0.26)
 const SILHOUETTE_SHADER: Shader = preload("res://shaders/silhouette.gdshader")
 # Ondas: novo ring expandido a cada WAVE_SPAWN_INTERVAL, dura WAVE_EXPAND_DURATION.
 const WAVE_SPAWN_INTERVAL: float = 0.55
 const WAVE_EXPAND_DURATION: float = 1.10
 # Flash branco nos inimigos: silhueta nova spawnada periodicamente, faz pulse.
 const WHITE_FLASH_INTERVAL: float = 0.35
-const WHITE_FLASH_FADE: float = 0.45
+const WHITE_FLASH_FADE: float = 0.30
 const WHITE_FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)
 # Throttle global por inimigo: cada enemy só pode levar dano de explosão
 # graviton uma vez a cada DAMAGE_THROTTLE_SECONDS, independente de quantos
@@ -31,43 +37,77 @@ const WHITE_FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)
 const DAMAGE_THROTTLE_META: StringName = &"graviton_dmg_cd_until"
 const DAMAGE_THROTTLE_SECONDS: float = 3.0
 
+static var _mask_material := CanvasItemMaterial.new()
+
 var _elapsed: float = 0.0
 var _affected: Dictionary = {}  # enemy → SlowDebuff (pra refresh)
 var _flash_timers: Dictionary = {}  # enemy → segundos restantes até próximo flash
 var _wave_accum: float = 0.0
-var _core: Polygon2D = null
+var _field_visual: Polygon2D
 
 
 func _ready() -> void:
-	_create_visuals()
-	# Spawna primeira onda imediatamente pra não esperar 0.55s pra primeira ripple.
-	_spawn_wave()
+	set_notify_transform(true)
+	visibility_changed.connect(_sync_visual_visibility)
+	# O mundo ainda pode estar adicionando este pulso à árvore.
+	_create_visuals.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and is_instance_valid(_field_visual):
+		_field_visual.global_transform = global_transform
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_field_visual):
+		_field_visual.queue_free()
+
+
+func _sync_visual_visibility() -> void:
+	if is_instance_valid(_field_visual):
+		_field_visual.visible = is_visible_in_tree()
 
 
 func _create_visuals() -> void:
-	# Core: disco cinza tênue (sem ring outline duro — borda suave via baixo alpha).
-	_core = Polygon2D.new()
-	_core.color = PULSE_COLOR_CORE
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	var world := get_parent()
+	var compositor := world.get_node_or_null(FIELD_COMPOSITOR) as CanvasGroup
+	if compositor == null:
+		_mask_material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		_mask_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		compositor = CanvasGroup.new()
+		compositor.name = FIELD_COMPOSITOR.get_concatenated_names()
+		compositor.z_as_relative = false
+		compositor.z_index = 1
+		var mask_material := ShaderMaterial.new()
+		mask_material.shader = FIELD_MASK_SHADER
+		compositor.material = mask_material
+		world.add_child(compositor)
+
 	var pts := PackedVector2Array()
-	var segs: int = 32
-	for i in segs:
-		var ang: float = TAU * float(i) / float(segs)
+	for i in FIELD_SEGMENTS:
+		var ang: float = TAU * float(i) / float(FIELD_SEGMENTS)
 		pts.append(Vector2(cos(ang), sin(ang)) * radius)
-	_core.polygon = pts
-	_core.z_as_relative = false
-	_core.z_index = 1
-	add_child(_core)
+	_field_visual = Polygon2D.new()
+	_field_visual.color = FIELD_FILL
+	_field_visual.polygon = pts
+	_field_visual.material = _mask_material
+	compositor.add_child(_field_visual)
+	_field_visual.global_transform = global_transform
+	_sync_visual_visibility()
+	_field_visual.add_child(_make_ring(4.8, RIM_GLOW))
+	_field_visual.add_child(_make_ring(1.8, RIM_COLOR))
+	_spawn_wave()
 
 
 func _process(delta: float) -> void:
+	if _field_visual == null:
+		return
 	_elapsed += delta
 	if _elapsed >= lifetime:
 		_finish()
 		return
-	# Pulso visual leve no core (oscilação sutil).
-	if _core != null:
-		var pulse: float = 1.0 + sin(_elapsed * 4.0) * 0.04
-		_core.scale = Vector2(pulse, pulse)
 	# Spawna ondas concêntricas em intervalos pra simular propagação.
 	_wave_accum += delta
 	if _wave_accum >= WAVE_SPAWN_INTERVAL:
@@ -76,21 +116,21 @@ func _process(delta: float) -> void:
 	_apply_field(delta)
 
 
-func _spawn_wave() -> void:
-	# Ring que parte da borda do campo e CONVERGE pro centro — visual de "sucção"
-	# coerente com o pull gravitacional. Várias ondas acumulam pra dar sensação
-	# de propagação contínua.
+func _make_ring(width: float, color: Color) -> Line2D:
 	var ring := Line2D.new()
-	ring.width = 1.8
-	ring.default_color = WAVE_COLOR
+	ring.width = width
+	ring.default_color = color
 	ring.closed = true
-	var segs: int = 28
-	for i in segs:
-		var ang: float = TAU * float(i) / float(segs)
-		ring.add_point(Vector2(cos(ang), sin(ang)) * radius)
-	ring.z_as_relative = false
-	ring.z_index = 0
-	add_child(ring)
+	ring.antialiased = true
+	ring.points = _field_visual.polygon
+	ring.material = _mask_material
+	return ring
+
+
+func _spawn_wave() -> void:
+	# A onda converge da borda para o centro, seguindo a direção do puxão.
+	var ring := _make_ring(1.8, WAVE_COLOR)
+	_field_visual.add_child(ring)
 	# Começa no raio cheio (scale 1) e encolhe quase ao centro (scale ~0.05).
 	var target_scale := Vector2(0.05, 0.05)
 	var tw := ring.create_tween().set_parallel(true)
@@ -155,12 +195,14 @@ func _apply_slow_to(target: Node) -> void:
 
 
 func _spawn_white_flash(target: Node2D) -> void:
-	# Silhueta branca leve via shader silhouette (mesmo padrão do curse_flash mas
-	# branco e mais tênue). Cada flash fade individualmente pra criar pulse.
+	# Campos sobrepostos compartilham o mesmo flash em cada inimigo.
+	if target.has_node(^"GravitonFlash"):
+		return
 	var src_sprite: Node2D = _find_sprite_in(target)
 	if src_sprite == null:
 		return
 	var sil := Sprite2D.new()
+	sil.name = &"GravitonFlash"
 	if src_sprite is AnimatedSprite2D:
 		var anim_sp: AnimatedSprite2D = src_sprite
 		if anim_sp.sprite_frames == null:
@@ -204,9 +246,8 @@ func _find_sprite_in(node: Node) -> Node2D:
 func _finish() -> void:
 	if explosion_damage > 0.0:
 		_explode()
-	# Fade out do core (waves acabam por conta própria).
 	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.25)
+	tw.tween_property(_field_visual, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(queue_free)
 	set_process(false)
 
@@ -244,19 +285,10 @@ func _explode() -> void:
 			var killed_gv: bool = ("hp" in e) and float(e.hp) <= 0.0
 			if killed_gv:
 				source.notify_kill_by_source("graviton")
-	# Burst da explosão.
-	var burst := Polygon2D.new()
-	var pts := PackedVector2Array()
-	var segs: int = 32
-	for i in segs:
-		var ang: float = TAU * float(i) / float(segs)
-		pts.append(Vector2(cos(ang), sin(ang)) * radius)
-	burst.polygon = pts
-	burst.color = EXPLOSION_COLOR
-	burst.z_as_relative = false
-	burst.z_index = 5
-	burst.global_position = global_position
-	get_parent().add_child(burst)
+	# O anel de explosão usa o mesmo limite de opacidade dos campos.
+	var burst := _make_ring(3.6, EXPLOSION_COLOR)
+	_field_visual.get_parent().add_child(burst)
+	burst.global_transform = _field_visual.global_transform
 	var tw := burst.create_tween().set_parallel(true)
 	tw.tween_property(burst, "scale", Vector2(1.5, 1.5), 0.30)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
