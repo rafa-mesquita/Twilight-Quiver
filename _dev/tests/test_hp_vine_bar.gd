@@ -40,6 +40,8 @@ func _initialize() -> void:
 	var hud: Node = load("res://scenes/ui/hud.tscn").instantiate()
 	world.add_child(hud)
 	await process_frame
+	# As medidas abaixo são do layout superior, com o dash abaixo da vida.
+	hud._apply_left_hud_position(false)
 
 	var vine: HpVineBar = hud.get_node_or_null("HpBar/HpVine")
 	check(vine != null, "HUD criou a vinha dentro do HpBar")

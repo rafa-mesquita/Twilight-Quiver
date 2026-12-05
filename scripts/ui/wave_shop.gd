@@ -465,6 +465,9 @@ const SELECTION_OVERLAY_COLOR: Color = Color(0.55, 0.25, 0.85, 0.4)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("track_wave_shop"):
+		hud.track_wave_shop(root_panel)
 	var wm := get_tree().get_first_node_in_group("wave_manager")
 	var next_wn: int = 1
 	if wm != null and "wave_number" in wm:

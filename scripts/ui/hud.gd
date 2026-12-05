@@ -123,6 +123,7 @@ var _left_hud_at_bottom: bool = false
 
 @onready var hud_frame: TextureRect = $HudFrame
 @onready var wave_number_label: Label = $HudFrame/WaveNumberLabel
+@onready var _shop_counter_corner: Control = $ShopCounterLayer/Corner
 @onready var run_timer_label: Label = $RunTimerLabel
 @onready var _raid_label: RaidBadge = $RaidLabel
 @onready var _equipped_items_display: HBoxContainer = $EquippedItemsDisplay
@@ -331,10 +332,6 @@ func _ready() -> void:
 	# Aplica scale em runtime — no editor o HudFrame fica em 1× (45×145) pra não
 	# atrapalhar a edição do mapa.
 	hud_frame.scale = HUD_RUNTIME_SCALE
-	# Esconde no runtime — script mostra quando a wave começa. No editor fica visível
-	# pra você poder ajustar a posição da arte e da label do número.
-	hud_frame.visible = false
-	hud_frame.visibility_changed.connect(_update_raid_label_visibility)
 	_build_hp_vine()
 	_apply_left_hud_position(GameState.hud_left_block_at_bottom)
 	GameState.hud_left_position_changed.connect(_apply_left_hud_position)
@@ -369,6 +366,7 @@ func _ready() -> void:
 	_equipped_items_display.resized.connect(_position_raid_badge)
 	_raid_label.minimum_size_changed.connect(_position_raid_badge)
 	_position_raid_badge()
+	update_wave_progress(0, 0, 0)
 	_connect_player_signals.call_deferred()
 	# Toast de unlock de skin em tempo real (canto inferior direito).
 	_skin_unlock_toast = SkinUnlockToast.new()
@@ -1060,6 +1058,7 @@ func _apply_left_hud_position(at_bottom: bool) -> void:
 	if _left_hud_at_bottom == at_bottom:
 		return
 	_left_hud_at_bottom = at_bottom
+	_shop_counter_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT if at_bottom else Control.PRESET_TOP_LEFT)
 	# Alinha o centro do sangue da barra de HP ao centro da barra solo no rodapé.
 	var hp_center: float = ((HpVineBar.Y0 + HpVineBar.Y1 + 1) * 0.5 + _BOTTOM_HP_SHIFT) * HUD_RUNTIME_SCALE.y
 	var boss_center: float = (_BOSS_BAR_BOTTOM_OFFSET_TOP + _BOSS_BAR_BOTTOM_OFFSET_BOTTOM) * 0.5
@@ -1462,8 +1461,7 @@ func _update_run_timer_label() -> void:
 	if GameState.hide_run_timer:
 		run_timer_label.visible = false
 		return
-	# Acompanha a visibilidade da moldura da HUD (some em cinematics/cantos).
-	run_timer_label.visible = hud_frame == null or hud_frame.visible
+	run_timer_label.visible = _raid_label.visible
 	if not run_timer_label.visible:
 		return
 	var player := get_tree().get_first_node_in_group("player")
@@ -1471,10 +1469,6 @@ func _update_run_timer_label() -> void:
 		return
 	var total_sec: int = int(player.get_run_time_msec()) / 1000
 	run_timer_label.text = "%d:%02d" % [total_sec / 60, total_sec % 60]
-
-
-func _update_raid_label_visibility() -> void:
-	_raid_label.visible = hud_frame.visible
 
 
 func _position_raid_badge() -> void:
@@ -1522,8 +1516,7 @@ func _process(delta: float) -> void:
 	_poll_skin_unlocks(delta)
 	_update_run_timer_label()
 	# Se o player passar atrás de algum elemento da HUD, deixa translúcido pra ver
-	# através. NÃO gateia em hud_frame.visible — o quadro decorativo antigo fica
-	# escondido nesta HUD, mas as barras e a coluna de aprimoramentos continuam.
+	# através; inclui as barras e a coluna de aprimoramentos.
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	_update_mobility_effect_timers(player)
 	if player == null or not is_instance_valid(player):
@@ -1726,7 +1719,7 @@ func play_wave_cleared(wave_number: int) -> void:
 	cleared_label.text = tr("HUD_WAVE_CLEARED") % wave_number
 	cleared_overlay.modulate.a = 0.0
 	cleared_overlay.visible = true
-	hud_frame.visible = false
+	_show_round_end_counter()
 	var t := create_tween()
 	t.tween_property(cleared_overlay, "modulate:a", 1.0, 0.4)
 	# Espera o player clicar em Continuar.
@@ -1744,7 +1737,7 @@ func play_wave_cleared(wave_number: int) -> void:
 func play_victory() -> bool:
 	var overlay: Control = _VICTORY_OVERLAY_SCRIPT.new()
 	overlay.modulate.a = 0.0
-	hud_frame.visible = false
+	_show_round_end_counter()
 	add_child(overlay)
 	var confetti: Node = get_node_or_null("/root/Confetti")
 	if confetti != null and confetti.has_method("set_celebrating"):
@@ -1802,11 +1795,11 @@ func _install_counter_feathers(atlas: AtlasTexture) -> void:
 # enquanto a plaquinha da raid acompanha a preferência de posição da HUD.
 # horde = boss Gorilla: conta a leva de magos do escudo (ver WaveProgress.observe_horde).
 func update_wave_progress(remaining: int, total: int, wave_number: int, all_spawned: bool = false, horde: bool = false) -> void:
-	if total <= 0:
-		hud_frame.visible = false
-		return
-	_raid_label.set_raid(wave_number)
-	hud_frame.visible = true
+	if wave_number > 0:
+		_raid_label.set_raid(wave_number)
+	_raid_label.visible = wave_number > 0 and total > 0
+	hud_frame.z_index = 1 if wave_number == 0 else 0
+	hud_frame.show()
 	if _mob_counter == null:
 		_mob_counter = _WAVE_MOB_COUNTER_SCRIPT.new()
 		_mob_counter.name = "MobCounter"
@@ -1818,6 +1811,30 @@ func update_wave_progress(remaining: int, total: int, wave_number: int, all_spaw
 			_install_counter_feathers(atlas)
 		_apply_mob_counter_layout()
 	_mob_counter.set_progress(remaining, total, all_spawned, wave_number, horde)
+
+
+func _show_round_end_counter() -> void:
+	hud_frame.z_index = 1 # Acima do fundo da tela de conclusão ou vitória.
+	_raid_label.hide()
+
+
+# A loja ocupa a tela em outra CanvasLayer. Usa o mesmo contador na margem
+# livre e o devolve à barra de vida ao posicionar estruturas ou fechar a loja.
+func track_wave_shop(panel: Control) -> void:
+	panel.visibility_changed.connect(_place_mob_counter.bind(panel))
+	panel.tree_exiting.connect(_place_mob_counter)
+	_place_mob_counter(panel)
+
+
+func _place_mob_counter(panel: Control = null) -> void:
+	var parent: Node = _shop_counter_corner if panel != null and panel.is_visible_in_tree() else self
+	if hud_frame.get_parent() == parent:
+		return
+	hud_frame.reparent(parent, false)
+	# Compensa a redução da moldura para o zero continuar legível na loja.
+	wave_number_label.scale = Vector2(1.6, 1.6) if parent == _shop_counter_corner else Vector2.ONE
+	if parent == self:
+		move_child(hud_frame, 0)
 
 
 const KILLCAM_HOLD_DURATION: float = 2.0
@@ -1903,8 +1920,8 @@ func play_death_sequence(
 	fadeout_duration: float,
 	blackout_duration: float
 ) -> void:
-	# Esconde HUD frame (número de wave) — não faz sentido mostrar durante a tela de morte.
-	hud_frame.visible = false
+	hud_frame.hide()
+	_raid_label.hide()
 
 	var center: Vector2 = get_viewport().get_visible_rect().size / 2.0
 	# Câmera tem zoom (atualmente 4×) — preview fica em CanvasLayer NÃO afetado pela câmera,

@@ -29,11 +29,14 @@ func _initialize() -> void:
 	world.add_child(hud)
 	await process_frame
 
-	check(hud.hud_frame.get_node_or_null("CounterFeathers") == null, "sem contador ainda, sem penas")
+	# As coordenadas de extração abaixo são da moldura superior.
+	hud._apply_left_hud_position(false)
+	var initial_feathers: Node = hud.hud_frame.get_node_or_null("CounterFeathers")
+	check(initial_feathers != null, "contador zerado já tem penas antes da primeira wave")
 	hud.update_wave_progress(10, 10, 1)
 	await process_frame
 	var f: CounterFeathers = hud.hud_frame.get_node_or_null("CounterFeathers")
-	check(f != null, "penas instaladas no HudFrame")
+	check(f != null and f == initial_feathers, "o combate reutiliza as penas do contador")
 	if f == null:
 		quit(1)
 		return

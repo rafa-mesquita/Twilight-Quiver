@@ -94,9 +94,16 @@ offset_bottom = 45.25
 theme_override_colors/font_color = Color(0.64705884, 0.6431373, 0.7921569, 1)
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 15
-text = "1"
+text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ShopCounterLayer" type="CanvasLayer" parent="."]
+layer = 51
+
+[node name="Corner" type="Control" parent="ShopCounterLayer"]
+mouse_filter = 2
+scale = Vector2(0.4, 0.4)
 
 [node name="RunTimerLabel" type="Label" parent="."]
 z_index = 1
