@@ -2102,12 +2102,13 @@ func _show_unlock_notification(skin_name: String) -> void:
 			preview_body.sprite_frames = player_sprite.sprite_frames
 	preview_body.play("walk")
 	# Aplica o set inteiro da skin desbloqueada.
-	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name)
+	var base := SkinLoadout.kit_base(skin_name, SkinLoadout.load_base())
+	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name, base)
 	for slot in SkinLoadout.SLOTS:
 		var part: SkinPart = parts.get(slot)
 		if preview_skin.has_method("set_part"):
 			preview_skin.set_part(slot, part)
-	unlock_name_label.text = SkinLoadout.skin_label(skin_name)
+	unlock_name_label.text = SkinLoadout.skin_label(skin_name, base)
 	# Label da quest (ex: "Alcance a raid 10") — extraída do SKIN_QUESTS pra
 	# o jogador entender o que fez pra liberar. quest.label é translation key.
 	var quest: Dictionary = SkinLoadout.get_quest_for(skin_name)

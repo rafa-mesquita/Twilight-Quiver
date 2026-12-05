@@ -144,7 +144,8 @@ func _show_next() -> void:
 
 
 func _populate(skin_name: String) -> void:
-	_name_label.text = SkinLoadout.skin_label(skin_name).replace("_", " ")
+	var base := SkinLoadout.kit_base(skin_name, SkinLoadout.load_base())
+	_name_label.text = SkinLoadout.skin_label(skin_name, base).replace("_", " ")
 	var body: AnimatedSprite2D = _preview.get_node_or_null("Body") as AnimatedSprite2D
 	var skin: Node = _preview.get_node_or_null("Skin")
 	if body == null or skin == null:
@@ -157,7 +158,7 @@ func _populate(skin_name: String) -> void:
 			body.sprite_frames = player_sprite.sprite_frames
 	if body.sprite_frames != null and body.sprite_frames.has_animation("idle"):
 		body.play("idle")
-	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name)
+	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name, base)
 	for slot in SkinLoadout.SLOTS:
 		if skin.has_method("set_part"):
 			skin.set_part(slot, parts.get(slot))

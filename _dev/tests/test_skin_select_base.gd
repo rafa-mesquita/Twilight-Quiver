@@ -10,6 +10,12 @@ func check(condition: bool, message: String) -> void:
 	failures += int(not condition)
 
 
+func check_card_name(card: Control, expected: String) -> void:
+	var labels := card.find_children("*", "Label", true, false)
+	check(labels.any(func(label: Label) -> bool: return label.text == expected), "cartão exibe " + expected)
+	card.free()
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -55,14 +61,23 @@ func check_screen(screen: Node) -> void:
 	check(kits.has("Default") and not kits.has("Forest_Archer") and not kits.has("Pirata"), "a arqueira ocupa apenas o cartão Default feminino")
 	SkinLoadout.set_stat(SkinLoadout.STAT_KILLS, 3000)
 	SkinLoadout.set_stat(SkinLoadout.STAT_MAX_WAVE, 10)
-	for variant in ["Gingerale", "Red_Velvet"]:
+	var variant_names := {"Gingerale": "Honey", "Red_Velvet": "Cheesecake"}
+	var toast := SkinUnlockToast.new()
+	root.add_child(toast)
+	for variant: String in variant_names:
 		check(kits.has(variant), "seletor feminino oferece " + variant)
 		screen._on_kit_picked(variant)
 		SkinLoadout.save_loadout(screen._current)
 		var restored := SkinLoadout.load_loadout()
+		check_card_name(screen._make_kit_card(variant), variant_names[variant])
+		check_card_name(screen._make_card(&"hair", restored[&"hair"]), variant_names[variant])
+		check_card_name(screen._make_card(&"bow", restored[&"bow"]), variant_names[variant])
+		toast._populate(variant)
+		check(toast._name_label.text == variant_names[variant], "aviso de desbloqueio exibe " + variant_names[variant])
 		check(restored[&"hair"].texture.resource_path.ends_with("/fem/hair/" + variant + ".png")
 			and restored[&"shirt"].display_name == variant and restored[&"bow"].display_name == variant,
 			"kit selecionado no inventário recarrega na base feminina: " + variant)
+	toast.free()
 	var cards_scroll: ScrollContainer = screen.cards_scroll
 	var starter_card: Control = screen.cards_grid.get_child(0)
 	check(starter_card.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Archer"),
@@ -77,6 +92,8 @@ func check_screen(screen: Node) -> void:
 		"o kit Default feminino pode ser equipado desde o início")
 	var male_button: Button = screen._base_buttons[SkinLoadout.BASE_M]
 	male_button.pressed.emit()
+	for variant: String in variant_names:
+		check_card_name(screen._make_kit_card(variant), variant)
 	check(SkinLoadout.skin_label("Default", SkinLoadout.BASE_M) == "Default" and SkinLoadout.skin_label("Forest_Archer") == "Archer",
 		"as peças da Archer têm o mesmo nome do kit e o kit masculino exibe Default")
 	check(screen._current[&"body"].base == SkinLoadout.BASE_M and screen._current[&"cape"].display_name == "Default"

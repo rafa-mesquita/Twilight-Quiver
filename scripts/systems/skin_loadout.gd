@@ -1121,13 +1121,23 @@ static func get_parts_by_skin_name(skin_name: String, base: StringName = &"") ->
 static func skin_label(id: String, base: StringName = &"") -> String:
 	if id == "Default" and base == BASE_F:
 		id = "Forest_Archer"
+	return part_label(id, base)
+
+
+static func part_label(id: String, base: StringName) -> String:
+	if base == BASE_F:
+		match id:
+			"Gingerale": return TranslationServer.translate("SKIN_NAME_HONEY")
+			"Red_Velvet": return TranslationServer.translate("SKIN_NAME_CHEESECAKE")
 	match id:
 		"Maid": return TranslationServer.translate("SKIN_NAME_LACEWING")
 		"Forest_Archer": return TranslationServer.translate("SKIN_NAME_FOREST_ARCHER")
 	return id
 
 
-static func kit_base(kit_name: String) -> StringName:
+static func kit_base(kit_name: String, preferred_base: StringName = &"") -> StringName:
+	if preferred_base == BASE_F and KIT_PART_OVERRIDE_F.has(kit_name):
+		return BASE_F
 	if kit_name != "Default":
 		for slot in PER_BASE_SLOTS:
 			if ResourceLoader.exists("%s/%s.png" % [slot_dir_path(slot, BASE_M), kit_name]):
