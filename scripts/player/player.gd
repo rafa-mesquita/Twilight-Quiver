@@ -372,7 +372,9 @@ var _time_freeze_overlay: CanvasLayer = null
 const FIRE_LV4_BURN_MULTIPLIER: float = 1.30
 const FIRE_LV4_AREA_SCALE: float = 1.25
 const PLAYER_FIRE_TRAIL_SCENE: PackedScene = preload("res://scenes/player/player_fire_trail.tscn")
+const PlayerFireTrailVisual := preload("res://scripts/player/player_fire_trail_visual.gd")
 const PLAYER_FIRE_TRAIL_SPACING: float = 16.0
+var _player_fire_trail_visual: PlayerFireTrailVisual
 var _player_fire_trail_last_pos: Vector2 = Vector2.ZERO
 var _player_fire_trail_initialized: bool = false
 # Chuva de Coins — refatorado pra 4 níveis (era one-shot has_gold_magnet).
@@ -867,7 +869,7 @@ func _physics_process(delta: float) -> void:
 	# ANTES dos _update_*_skill pra autocasts não dispararem durante stun.
 	if _stun_remaining > 0.0:
 		velocity = Vector2.ZERO
-		move_and_slide()
+		_move_and_track_fire_trail()
 		if sprite != null and sprite.animation != &"idle":
 			sprite.play("idle")
 		_ensure_stun_visual()
@@ -915,7 +917,7 @@ func _physics_process(delta: float) -> void:
 	# Durante dash, ignora input e move com velocidade fixa pré-calculada.
 	if _is_dashing:
 		velocity = _dash_velocity
-		move_and_slide()
+		_move_and_track_fire_trail()
 		return
 	# Durante o cast (atacando), o player fica travado.
 	var input_vec := Vector2.ZERO
@@ -929,7 +931,7 @@ func _physics_process(delta: float) -> void:
 
 	velocity = input_vec * speed * _slow_factor * (move_speed_multiplier + _capivara_speed_buff_amount + _esquivando_move_buff() + _adrenalina_move_buff() + war_banner_move_bonus)
 	velocity = _apply_corner_slide(velocity, delta)
-	move_and_slide()
+	_move_and_track_fire_trail()
 
 	_update_facing(input_vec)
 	_update_animation(input_vec)
@@ -3131,12 +3133,24 @@ func _handle_fire_skill_press() -> void:
 	fire_skill_cooldown_changed.emit(_fire_skill_cd_remaining, FIRE_SKILL_COOLDOWN)
 
 
+func _move_and_track_fire_trail() -> void:
+	var step_start := global_position
+	move_and_slide()
+	if is_instance_valid(_player_fire_trail_visual):
+		_player_fire_trail_visual.sample_step(step_start, global_position)
+
+
 func _update_player_fire_trail() -> void:
 	# Dropa segmentos de player_fire_trail enquanto o player anda, quando o rastro
 	# do player está ativo (L2-L3 se "player primeiro", e sempre no L4).
 	# NÃO dropa parado (velocity zero) nem morto.
 	if not _fire_player_trail_active() or is_dead:
 		return
+	if not is_instance_valid(_player_fire_trail_visual):
+		_player_fire_trail_visual = PlayerFireTrailVisual.new()
+		_player_fire_trail_visual.name = &"PlayerFireTrailVisual"
+		_player_fire_trail_visual.follow(self)
+		_get_world().add_child(_player_fire_trail_visual)
 	if velocity.length() < 1.0:
 		_player_fire_trail_initialized = false  # reset, próximo movimento dropa imediato
 		return
