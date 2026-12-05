@@ -38,11 +38,14 @@ func accessory(root: String, dir: String, name: String, feminine: bool) -> Image
 	return png(root + path)
 
 
-func bow(gear: String, side: String) -> Image:
-	var path := P + "bow/" + gear + "_"
-	if FileAccess.file_exists(path + side + ".png"):
-		return png(path + side + ".png")
-	return png(path + side.capitalize() + ".png")
+func bow(gear: String, side: String, feminine: bool) -> Image:
+	var roots := [P + "fem/", P] if feminine else [P]
+	for root: String in roots:
+		for suffix: String in [side, side.capitalize(), side.to_upper()]:
+			var path := root + "bow/" + gear + "_" + suffix + ".png"
+			if FileAccess.file_exists(path):
+				return png(path)
+	return png(P + "bow/" + gear + "_" + side + ".png")
 
 
 func world(nm: String, body: String, feminine: bool, output: String) -> Error:
@@ -53,15 +56,15 @@ func world(nm: String, body: String, feminine: bool, output: String) -> Error:
 	var gear := "Default" if feminine and nm == "Forest_Archer" else part
 	var layers := ["Arco", "Player Skin", "Legs", "Aljava", "Shirt", "Cape", "Hair", "Arco Front"]
 	var src := {
-		"Arco": bow(gear, "back"),
+		"Arco": bow(gear, "back", feminine),
 		"Player Skin": png(base_path + "skin/" + body + ".png"),
 		"Legs": png(base_path + "legs/" + part + ".png"),
-		"Aljava": png(P + "quiver/" + gear + ".png"),
+		"Aljava": accessory(P, "quiver", gear, feminine),
 		"Shirt": png(base_path + "shirt/" + part + ".png"),
 		"Cape": accessory(P, "cape", part, feminine),
 		"Hair": accessory(P, "hair", hair, feminine),
 	}
-	var front := bow(gear, "front")
+	var front := bow(gear, "front", feminine)
 	var frames: Array = []
 	var tags: Array = []
 	for r in 8:

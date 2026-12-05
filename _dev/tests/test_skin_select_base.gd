@@ -58,9 +58,22 @@ func check_screen(screen: Node) -> void:
 	check(screen._current[&"hair"].display_name == "Forest_Archer" and screen._current[&"cape"].display_name == "Forest_Archer",
 		"selecionar Feminino pela primeira vez mostra a arqueira com capa")
 	var kits: Array = screen._list_available_kits()
+	var original_bow: SkinPart = screen._current[&"bow"]
+	var male_bow: SkinPart = SkinLoadout.default_loadout(SkinLoadout.BASE_M)[&"bow"]
+	check(not screen._is_same_part(original_bow, male_bow), "o arco reutilizado tem identidade própria em cada base")
+	screen._on_card_picked(&"bow", SkinLoadout.find_part(&"bow", "Gingerale"))
+	check(screen._current[&"bow"] == original_bow, "o seletor recusa até um arco masculino com textura compartilhada")
+	var renderer: SkinManager = screen.preview.get_node("Skin")
+	var hair: AnimatedSprite2D = renderer.get_node("HairSprite")
+	var original_frames := hair.sprite_frames
+	var pirate_hair := SkinLoadout.find_part(&"hair", "Pirata")
+	renderer.set_part(&"hair", pirate_hair)
+	check(hair.sprite_frames == original_frames, "o sprite no jogo recusa um cabelo masculino sobre o corpo feminino")
+	renderer.set_part(&"body", SkinLoadout.default_loadout(SkinLoadout.BASE_M)[&"body"])
+	check(not hair.visible, "a troca de corpo remove as camadas da base anterior")
+	screen._apply_to_preview()
 	check(kits.has("Default") and not kits.has("Forest_Archer") and not kits.has("Pirata"), "a arqueira ocupa apenas o cartão Default feminino")
-	SkinLoadout.set_stat(SkinLoadout.STAT_KILLS, 3000)
-	SkinLoadout.set_stat(SkinLoadout.STAT_MAX_WAVE, 10)
+	SkinLoadout.record_run({"enemy_hearts_collected": 50, "started_with_three_items": true})
 	var variant_names := {"Gingerale": "Honey", "Red_Velvet": "Cheesecake"}
 	var toast := SkinUnlockToast.new()
 	root.add_child(toast)
@@ -72,7 +85,7 @@ func check_screen(screen: Node) -> void:
 		check_card_name(screen._make_kit_card(variant), variant_names[variant])
 		check_card_name(screen._make_card(&"hair", restored[&"hair"]), variant_names[variant])
 		check_card_name(screen._make_card(&"bow", restored[&"bow"]), variant_names[variant])
-		toast._populate(variant)
+		toast._populate(variant_names[variant])
 		check(toast._name_label.text == variant_names[variant], "aviso de desbloqueio exibe " + variant_names[variant])
 		check(restored[&"hair"].texture.resource_path.ends_with("/fem/hair/" + variant + ".png")
 			and restored[&"shirt"].display_name == variant and restored[&"bow"].display_name == variant,

@@ -763,6 +763,10 @@ var wave_damage_by_source: Dictionary = {}
 var stats_kills_by_source: Dictionary = {}
 # Cura recebida POR ALIADO (capivara/arbusto) nesta run -> stat ally_heal.
 var stats_ally_heal: float = 0.0
+var stats_enemy_hearts_collected: int = 0
+var stats_started_with_three_items: bool = false
+var bought_upgrade_this_run: bool = false
+var stats_cleared_w4_without_upgrades: bool = false
 # Gold gasto nesta run (spend_gold) -> stat gold_spent.
 var stats_gold_spent: int = 0
 # Maior ouro EM MÃOS ao mesmo tempo nesta run (pico; gastar não baixa) ->

@@ -417,6 +417,8 @@ func _start_next_wave() -> void:
 	# Reseta HP e posição do player antes da nova wave (camera segue → player no centro).
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null:
+		if wave_number == 1 and "stats_started_with_three_items" in player:
+			player.stats_started_with_three_items = InventoryItems.get_equipped().size() == 3
 		if player.has_method("reset_hp"):
 			player.reset_hp()
 		if player.has_method("reset_position"):
@@ -1053,6 +1055,8 @@ func _finish_wave() -> void:
 			_p_fw.clear_fountain_shield()
 		if wave_number == 3 and "stats_damage_taken" in _p_fw and float(_p_fw.stats_damage_taken) <= 0.0 and "stats_flawless_through_w3" in _p_fw:
 			_p_fw.stats_flawless_through_w3 = true
+		if wave_number == 4 and "stats_cleared_w4_without_upgrades" in _p_fw and not _p_fw.bought_upgrade_this_run:
+			_p_fw.stats_cleared_w4_without_upgrades = true
 		if wave_number == boss_dual_wave and _p_fw.has_method("notify_boss_killed"):
 			_p_fw.notify_boss_killed("raid21")
 			# Leaderboard "tempo até o 21": snapshot do cronômetro no instante em

@@ -229,6 +229,8 @@ func _is_same_part(a: SkinPart, b: SkinPart) -> bool:
 		return true
 	if a == null or b == null:
 		return false
+	if a.base != b.base or a.slot != b.slot:
+		return false
 	if a.texture == null or b.texture == null:
 		return false
 	return a.texture.resource_path == b.texture.resource_path
@@ -399,8 +401,8 @@ func _list_available_kits() -> Array:
 # Comparadores de ordenação: desbloqueado vem antes de bloqueado; dentro do mesmo
 # grupo, "Default" primeiro e depois alfabético (case-insensitive).
 func _kit_sort_lt(a: String, b: String) -> bool:
-	var au: bool = SkinLoadout.is_kit_unlocked(a)
-	var bu: bool = SkinLoadout.is_kit_unlocked(b)
+	var au: bool = SkinLoadout.is_kit_unlocked(a, _base)
+	var bu: bool = SkinLoadout.is_kit_unlocked(b, _base)
 	if au != bu:
 		return au
 	if a == "Default" and b != "Default":
@@ -444,7 +446,7 @@ func _make_kit_card(kit_name: String) -> Control:
 	# Lock do kit vem da QUEST do NOME do kit — NÃO da peça body. O body de
 	# Linked/Rosa_Onyx é sobrescrito pra "Linked_Pink" (sem quest), então checar
 	# pela peça desbloqueava esses kits sem cumprir o desafio.
-	var is_unlocked: bool = SkinLoadout.is_kit_unlocked(kit_name)
+	var is_unlocked: bool = SkinLoadout.is_kit_unlocked(kit_name, _base)
 	var is_selected: bool = _is_kit_currently_selected(kit_parts)
 
 	var btn := Button.new()
@@ -483,7 +485,7 @@ func _make_kit_card(kit_name: String) -> Control:
 
 	if not is_unlocked:
 		# Nome em vermelho (via _card_label_color) + "!" no canto + quest no tooltip.
-		var quest: Dictionary = SkinLoadout.get_quest_for(kit_name)
+		var quest: Dictionary = SkinLoadout.get_quest_for(kit_name, _base)
 		btn.tooltip_text = tr(String(quest.get("label", "COMMON_LOCKED")))
 		btn.add_child(_make_lock_badge(33))
 
@@ -557,6 +559,8 @@ func _default_part_for_slot(slot: StringName) -> SkinPart:
 
 func _on_kit_picked(kit_name: String) -> void:
 	var kit_parts: Dictionary = SkinLoadout.get_parts_by_skin_name(kit_name, _base)
+	if kit_parts.is_empty():
+		return
 	for slot in SkinLoadout.SLOTS:
 		if kit_parts.has(slot):
 			_current[slot] = kit_parts[slot]
@@ -570,8 +574,8 @@ func _on_kit_picked(kit_name: String) -> void:
 				_current[slot] = null
 	# Guarda a quest do kit pro requisito no topo do preview: vermelho se ainda
 	# bloqueado, branco (o que liberou) se já desbloqueado. Kit sem quest limpa.
-	var kit_quest_key: String = String(SkinLoadout.get_quest_for(kit_name).get("label", ""))
-	if not SkinLoadout.is_kit_unlocked(kit_name):
+	var kit_quest_key: String = String(SkinLoadout.get_quest_for(kit_name, _base).get("label", ""))
+	if not SkinLoadout.is_kit_unlocked(kit_name, _base):
 		_last_locked_quest_key = kit_quest_key
 	else:
 		_last_unlocked_quest_key = kit_quest_key
@@ -640,7 +644,7 @@ func _make_card(slot: StringName, part: SkinPart) -> Control:
 
 	if not is_unlocked and part != null:
 		# Nome em vermelho + "!" no canto + quest no tooltip (hover).
-		var quest: Dictionary = SkinLoadout.get_quest_for(part.display_name)
+		var quest: Dictionary = SkinLoadout.get_quest_for(part.display_name, _base)
 		btn.tooltip_text = tr(String(quest.get("label", "COMMON_LOCKED")))
 		btn.add_child(_make_lock_badge(33))
 
@@ -670,11 +674,13 @@ func _make_card_stylebox(selected: bool, hover: bool) -> StyleBoxFlat:
 
 
 func _on_card_picked(slot: StringName, part: SkinPart) -> void:
+	if not SkinLoadout.part_fits_slot(part, slot, _base):
+		return
 	_current[slot] = part
 	# Guarda a quest da peça pro requisito no topo do preview: vermelho se ainda
 	# bloqueada, branco (o que liberou) se já desbloqueada. Peça sem quest limpa.
 	if part != null:
-		var quest_key: String = String(SkinLoadout.get_quest_for(part.display_name).get("label", ""))
+		var quest_key: String = String(SkinLoadout.get_quest_for(part.display_name, _base).get("label", ""))
 		if not SkinLoadout.is_unlocked(part):
 			_last_locked_quest_key = quest_key
 		else:
@@ -756,7 +762,7 @@ func _first_locked_quest_key() -> String:
 	for slot in SkinLoadout.SLOTS:
 		var part: SkinPart = _current.get(slot)
 		if part != null and not SkinLoadout.is_unlocked(part):
-			return String(SkinLoadout.get_quest_for(part.display_name).get("label", ""))
+			return String(SkinLoadout.get_quest_for(part.display_name, _base).get("label", ""))
 	return ""
 
 
@@ -766,7 +772,7 @@ func _first_unlocked_quest_key() -> String:
 	for slot in SkinLoadout.SLOTS:
 		var part: SkinPart = _current.get(slot)
 		if part != null and SkinLoadout.is_unlocked(part):
-			var key: String = String(SkinLoadout.get_quest_for(part.display_name).get("label", ""))
+			var key: String = String(SkinLoadout.get_quest_for(part.display_name, _base).get("label", ""))
 			if key != "":
 				return key
 	return ""

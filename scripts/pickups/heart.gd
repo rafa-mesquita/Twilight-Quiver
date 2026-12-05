@@ -169,6 +169,8 @@ func _on_body_entered(body: Node) -> void:
 	if not body.has_method("heal"):
 		return
 	_picked = true
+	if "stats_enemy_hearts_collected" in body:
+		body.stats_enemy_hearts_collected += 1
 	var heal_amount: float = 0.0
 	if "max_hp" in body:
 		heal_amount = body.max_hp * heal_pct

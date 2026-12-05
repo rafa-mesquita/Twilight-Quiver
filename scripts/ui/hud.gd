@@ -2102,7 +2102,7 @@ func _show_unlock_notification(skin_name: String) -> void:
 			preview_body.sprite_frames = player_sprite.sprite_frames
 	preview_body.play("walk")
 	# Aplica o set inteiro da skin desbloqueada.
-	var base := SkinLoadout.kit_base(skin_name, SkinLoadout.load_base())
+	var base := SkinLoadout.kit_base(skin_name)
 	var parts: Dictionary = SkinLoadout.kit_preview_parts(skin_name, base)
 	for slot in SkinLoadout.SLOTS:
 		var part: SkinPart = parts.get(slot)
@@ -2620,6 +2620,9 @@ func _collect_run_stats(wave_num: int) -> Dictionary:
 		# Passou de um round sem disparo manual de flecha nesta run (unlock Sputnik).
 		"no_arrow_round": bool(p.get("stats_no_arrow_round")) if p != null and "stats_no_arrow_round" in p else false,
 		"ally_heal": int(round(float(p.get("stats_ally_heal")))) if p != null and "stats_ally_heal" in p else 0,
+		"enemy_hearts_collected": int(p.get("stats_enemy_hearts_collected")) if p != null and "stats_enemy_hearts_collected" in p else 0,
+		"started_with_three_items": p != null and "stats_started_with_three_items" in p and p.stats_started_with_three_items,
+		"cleared_w4_without_upgrades": p != null and "stats_cleared_w4_without_upgrades" in p and p.stats_cleared_w4_without_upgrades,
 		"ally_kills": ally_kills,
 		"gold_spent": int(p.get("stats_gold_spent")) if p != null and "stats_gold_spent" in p else 0,
 		# Pico de ouro em mãos nesta run (unlock da skin Pirata).

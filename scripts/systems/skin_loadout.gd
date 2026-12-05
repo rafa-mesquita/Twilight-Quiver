@@ -61,6 +61,8 @@ const KIT_PART_OVERRIDE_F: Dictionary = {
 # Estas peças femininas já têm caminhos usados por cenas, saves e fontes Aseprite.
 const FEMALE_LEGACY_PARTS := ["Forest_Archer", "Long_Hair", "Maid"]
 const REUSED_GEAR := ["Default", "Gingerale", "Red_Velvet"]
+# As texturas e os saves usam os nomes antigos. Cada kit feminino tem sua própria conquista.
+const FEMALE_VARIANT_IDS := {"Gingerale": "Honey", "Red_Velvet": "Cheesecake"}
 
 # Override de peça por kit + slot. Permite kits partilharem peças idênticas sem
 # duplicar PNGs. Formato: { kit_display_name: { slot: part_display_name } }.
@@ -157,6 +159,15 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 # `hidden`: se true, skin só aparece na UI depois de desbloqueada (surpresa).
 # Se false (default), aparece com label da quest enquanto não desbloqueada.
 const SKIN_QUESTS: Dictionary = {
+	"Honey": {
+		"type": "started_with_three_items", "value": 1, "label": "PLAYER_QUEST_HONEY", "hidden": false,
+	},
+	"Cheesecake": {
+		"type": "enemy_hearts_collected", "value": 50, "label": "PLAYER_QUEST_CHEESECAKE", "hidden": false,
+	},
+	"Ashen": {
+		"type": "cleared_w4_without_upgrades", "value": 1, "label": "PLAYER_QUEST_ASHEN", "hidden": false,
+	},
 	"Red_Velvet": {
 		"type": "wave_reached",
 		"value": 10,
@@ -337,7 +348,7 @@ const DEV_UNLOCK_ALL: bool = true
 # DEV: skins que respeitam a quest REAL mesmo com DEV_UNLOCK_ALL=true (o resto
 # continua livre no dev). Use pra testar a liberação de skins específicas sem
 # relockar tudo. Esvaziar ([]) quando terminar de testar.
-const DEV_QUEST_LOCKED: Array[String] = []
+const DEV_QUEST_LOCKED: Array[String] = ["Honey", "Cheesecake", "Ashen"]
 
 # Stats persistentes em [progress]. Chaves usadas pelo sistema.
 const STAT_MAX_WAVE: StringName = &"max_wave_reached"
@@ -435,6 +446,10 @@ static func loadout_base(loadout: Dictionary) -> StringName:
 	return BASE_F if body != null and body.base == BASE_F else BASE_M
 
 
+static func part_fits_slot(part: SkinPart, slot: StringName, base: StringName) -> bool:
+	return part == null or (part.slot == slot and part.base == base)
+
+
 static func load_loadout() -> Dictionary:
 	var cfg := ConfigFile.new()
 	var has_settings: bool = cfg.load(_SETTINGS_PATH) == OK
@@ -502,7 +517,7 @@ static func save_loadout(loadout: Dictionary) -> void:
 		# Salva display_name (basename do PNG) — estável entre builds. O
 		# resource_path do imported .ctex pode mudar e quebrava o load.
 		var saved: String = part.display_name if part != null else ""
-		if part != null and part.base != base:
+		if not part_fits_slot(part, slot, base):
 			saved = ""
 		cfg.set_value(_SECTION, String(slot), saved)
 	cfg.save(_SETTINGS_PATH)
@@ -549,9 +564,16 @@ static func _defaults_for_parts(base: StringName, by_slot: Dictionary) -> Dictio
 
 
 static func with_base(loadout: Dictionary, base: StringName) -> Dictionary:
-	if loadout_base(loadout) == base:
-		return loadout.duplicate()
-	return default_loadout(base)
+	if loadout_base(loadout) != base:
+		return default_loadout(base)
+	var result := loadout.duplicate()
+	var defaults: Dictionary
+	for slot in SLOTS:
+		if not part_fits_slot(result.get(slot), slot, base):
+			if defaults.is_empty():
+				defaults = default_loadout(base)
+			result[slot] = defaults.get(slot)
+	return result
 
 
 # ---------- Scan available parts ----------
@@ -711,6 +733,8 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 	var qtype: String = String(quest.get("type", ""))
 	var raw_value: Variant = quest.get("value", 0)
 	match qtype:
+		"started_with_three_items", "enemy_hearts_collected", "cleared_w4_without_upgrades":
+			return get_stat(qtype) >= int(raw_value)
 		"wave_reached":
 			return get_stat(STAT_MAX_WAVE) >= int(raw_value)
 		"enemies_killed":
@@ -772,6 +796,10 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 	var qtype: String = String(quest.get("type", ""))
 	var raw_value: Variant = quest.get("value", 0)
 	match qtype:
+		"started_with_three_items", "cleared_w4_without_upgrades":
+			return get_stat(qtype) > 0 or bool(rs.get(qtype, false))
+		"enemy_hearts_collected":
+			return get_stat(qtype) + int(rs.get(qtype, 0)) >= int(raw_value)
 		"wave_reached":
 			return maxi(get_stat(STAT_MAX_WAVE), int(rs.get("wave", 0))) >= int(raw_value)
 		"enemies_killed":
@@ -865,6 +893,7 @@ static func quest_progress_suffix(quest: Dictionary) -> String:
 		"dark_ball_kills": STAT_DARK_BALL_KILLS,
 		"bat_kills": STAT_BAT_KILLS,
 		"bats_cursed": STAT_BATS_CURSED,
+		"enemy_hearts_collected": &"enemy_hearts_collected",
 		"gold_hoard": STAT_GOLD_HOARD,
 	}
 	var qtype: String = String(quest.get("type", ""))
@@ -887,6 +916,8 @@ static func progress_suffix_for_label(label_key: String) -> String:
 static func is_unlocked(part: SkinPart) -> bool:
 	if part == null:
 		return true
+	if part.base == BASE_F and FEMALE_VARIANT_IDS.has(part.display_name):
+		return is_kit_unlocked(part.display_name, part.base)
 	# shop_petals (ex: World_Cup): libera se comprada na loja meta.
 	if String(SKIN_QUESTS.get(part.display_name, {}).get("type", "")) == "shop_petals":
 		return is_skin_purchased(part.display_name)
@@ -934,8 +965,13 @@ static func _kits_using_shared_part(part_name: String) -> Array:
 	return kits
 
 
-static func get_quest_for(display_name: String) -> Dictionary:
-	return SKIN_QUESTS.get(PART_VARIANT_OF.get(display_name, display_name), {})
+static func _quest_id(name: String, base: StringName) -> String:
+	return FEMALE_VARIANT_IDS.get(name, name) if base == BASE_F else name
+
+
+static func get_quest_for(display_name: String, base: StringName = &"") -> Dictionary:
+	var id := _quest_id(display_name, base)
+	return SKIN_QUESTS.get(PART_VARIANT_OF.get(id, id), {})
 
 
 # Acha uma SkinPart pelo slot + display_name (escaneando os PNGs disponiveis).
@@ -947,7 +983,8 @@ static func find_part(slot: StringName, display_name: String) -> SkinPart:
 	return null
 
 
-static func is_kit_unlocked(kit_name: String) -> bool:
+static func is_kit_unlocked(kit_name: String, base: StringName = &"") -> bool:
+	kit_name = _quest_id(kit_name, base)
 	# Unlock de um KIT inteiro pela quest do NOME do kit. Necessário porque o
 	# body de alguns kits é sobrescrito (KIT_PART_OVERRIDE → "Linked_Pink"), e
 	# checar o unlock pela peça body resolveria a quest errada: a peça partilhada
@@ -973,7 +1010,7 @@ static func is_hidden_locked(part: SkinPart) -> bool:
 		return false
 	if is_unlocked(part):
 		return false
-	var quest: Dictionary = SKIN_QUESTS.get(part.display_name, {})
+	var quest := get_quest_for(part.display_name, part.base)
 	return bool(quest.get("hidden", false))
 
 
@@ -1001,6 +1038,12 @@ static func record_run(run_stats: Dictionary) -> Array:
 	var run_dark_ball_kills: int = int(run_stats.get("dark_ball_kills", 0))
 	var run_bat_kills: int = int(run_stats.get("bat_kills", 0))
 	var run_bats_cursed: int = int(run_stats.get("bats_cursed", 0))
+	var hearts := int(run_stats.get("enemy_hearts_collected", 0))
+	if hearts > 0:
+		set_stat(&"enemy_hearts_collected", get_stat(&"enemy_hearts_collected") + hearts)
+	for flag in [&"started_with_three_items", &"cleared_w4_without_upgrades"]:
+		if bool(run_stats.get(flag, false)) and get_stat(flag) == 0:
+			set_stat(flag, 1)
 
 	if run_wave > get_stat(STAT_MAX_WAVE):
 		set_stat(STAT_MAX_WAVE, run_wave)
@@ -1125,17 +1168,17 @@ static func skin_label(id: String, base: StringName = &"") -> String:
 
 
 static func part_label(id: String, base: StringName) -> String:
-	if base == BASE_F:
-		match id:
-			"Gingerale": return TranslationServer.translate("SKIN_NAME_HONEY")
-			"Red_Velvet": return TranslationServer.translate("SKIN_NAME_CHEESECAKE")
-	match id:
+	match _quest_id(id, base):
+		"Honey": return TranslationServer.translate("SKIN_NAME_HONEY")
+		"Cheesecake": return TranslationServer.translate("SKIN_NAME_CHEESECAKE")
 		"Maid": return TranslationServer.translate("SKIN_NAME_LACEWING")
 		"Forest_Archer": return TranslationServer.translate("SKIN_NAME_FOREST_ARCHER")
 	return id
 
 
 static func kit_base(kit_name: String, preferred_base: StringName = &"") -> StringName:
+	if FEMALE_VARIANT_IDS.values().has(kit_name):
+		return BASE_F
 	if preferred_base == BASE_F and KIT_PART_OVERRIDE_F.has(kit_name):
 		return BASE_F
 	if kit_name != "Default":
@@ -1157,6 +1200,10 @@ static func kit_preview_parts(skin_name: String, base: StringName = &"") -> Dict
 
 static func _kit_parts(skin_name: String, base: StringName, by_slot: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
+	if base == BASE_F:
+		var source: Variant = FEMALE_VARIANT_IDS.find_key(skin_name)
+		if source != null:
+			skin_name = source
 	var table := KIT_PART_OVERRIDE_F if base == BASE_F else KIT_PART_OVERRIDE
 	var overrides: Dictionary = table.get(skin_name, {})
 	for slot in by_slot.keys():

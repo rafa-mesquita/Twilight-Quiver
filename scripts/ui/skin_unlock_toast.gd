@@ -144,7 +144,7 @@ func _show_next() -> void:
 
 
 func _populate(skin_name: String) -> void:
-	var base := SkinLoadout.kit_base(skin_name, SkinLoadout.load_base())
+	var base := SkinLoadout.kit_base(skin_name)
 	_name_label.text = SkinLoadout.skin_label(skin_name, base).replace("_", " ")
 	var body: AnimatedSprite2D = _preview.get_node_or_null("Body") as AnimatedSprite2D
 	var skin: Node = _preview.get_node_or_null("Skin")

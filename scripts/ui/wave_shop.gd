@@ -2516,29 +2516,25 @@ func _commit_upgrades_and_close() -> void:
 	if player != null:
 		for idx in _selected_upgrade_idxs:
 			var slot: Dictionary = upg_slots[idx]
+			if not player.spend_gold(int(slot.get("price", 0))):
+				continue
+			if "bought_upgrade_this_run" in player:
+				player.bought_upgrade_this_run = true
 			if bool(slot.get("is_joker", false)):
-				# Joker: paga gold + marca usada, mas APLICAÇÃO é adiada pro modal
-				# de seleção. Se spend_gold falhar (não deveria — _buy_upgrade já
-				# garantiu), skip.
-				if player.spend_gold(int(slot.get("price", 0))):
-					if "joker_used" in player:
-						player.joker_used = true
-					if "joker_uses_this_run" in player:
-						player.joker_uses_this_run += 1
-					if "stats_joker_used" in player:
-						player.stats_joker_used += 1  # progresso do unlock do Chamado do Palhaço
-					joker_bought = true
+				# O efeito do coringa é escolhido no modal, depois do pagamento.
+				if "joker_used" in player:
+					player.joker_used = true
+				if "joker_uses_this_run" in player:
+					player.joker_uses_this_run += 1
+				if "stats_joker_used" in player:
+					player.stats_joker_used += 1  # progresso do unlock do Chamado do Palhaço
+				joker_bought = true
 				continue
 			if bool(slot.get("is_roulette", false)):
-				# Roleta Elemental: paga + troca o elemental atual por outro no L4.
-				# O L4 sorteado é revelado no modal pós-compra.
-				if player.spend_gold(int(slot.get("price", 0))):
-					if "stats_roulette_buys" in player:
-						player.stats_roulette_buys += 1
-					if player.has_method("swap_current_elemental_for_random_l4"):
-						roulette_new_id = String(player.swap_current_elemental_for_random_l4())
-				continue
-			if not player.spend_gold(int(slot.get("price", 0))):
+				if "stats_roulette_buys" in player:
+					player.stats_roulette_buys += 1
+				if player.has_method("swap_current_elemental_for_random_l4"):
+					roulette_new_id = String(player.swap_current_elemental_for_random_l4())
 				continue
 			var _buy_id: String = String(slot["id"])
 			var _lvl_before: int = int(player.get_upgrade_count(_buy_id)) if player.has_method("get_upgrade_count") else 0

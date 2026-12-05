@@ -65,6 +65,7 @@ var _body_sprite: AnimatedSprite2D
 var _bow_back_sprite: AnimatedSprite2D
 var _dash_effect_sprite: AnimatedSprite2D
 var _layers: Dictionary = {}
+var _body_base: StringName = SkinLoadout.BASE_M
 var _frames_cache: Dictionary = {}     # texture -> SpriteFrames
 var _bow_has_front: bool = false
 var _bow_has_back: bool = false
@@ -139,8 +140,18 @@ func _sync_sprite(sprite_node: AnimatedSprite2D, flip: bool, anim: StringName, f
 func set_part(slot: StringName, part: SkinPart) -> void:
 	if slot == &"body":
 		# Body: troca o sprite_frames do mestre direto.
-		if part != null and part.texture != null and _body_sprite != null:
-			_body_sprite.sprite_frames = _build_frames_for(part.texture, ANIM_LAYOUT)
+		if part == null or part.texture == null or _body_sprite == null:
+			return
+		if part.slot != slot or part.base not in [SkinLoadout.BASE_M, SkinLoadout.BASE_F]:
+			return
+		if part.base != _body_base:
+			_body_base = part.base
+			for layer: AnimatedSprite2D in _layers.values():
+				layer.hide()
+			_apply_bow_part(null)
+		_body_sprite.sprite_frames = _build_frames_for(part.texture, ANIM_LAYOUT)
+		return
+	if not SkinLoadout.part_fits_slot(part, slot, _body_base):
 		return
 	if slot == &"bow":
 		_apply_bow_part(part)

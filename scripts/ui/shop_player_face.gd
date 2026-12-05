@@ -40,12 +40,15 @@ func _ready() -> void:
 # o loadout salvo; a tela Player chama a cada troca de peça com o loadout em edição
 # (preview ao vivo de como a skin fica no shop).
 func apply_loadout(loadout: Dictionary) -> void:
+	var base := SkinLoadout.loadout_base(loadout)
 	for layer in _LAYERS:
 		var node_name: String = String(layer["node"])
 		var sprite: AnimatedSprite2D = get_node_or_null(node_name) as AnimatedSprite2D
 		if sprite == null:
 			continue
 		var part: SkinPart = loadout.get(layer["slot"])
+		if not SkinLoadout.part_fits_slot(part, layer["slot"], base):
+			part = null
 		if part == null and layer["slot"] != &"body":
 			sprite.visible = false
 			continue
