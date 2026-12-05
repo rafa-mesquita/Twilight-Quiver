@@ -451,6 +451,7 @@ func _make_kit_card(kit_name: String) -> Control:
 
 	var btn := Button.new()
 	btn.custom_minimum_size = _CARD_SIZE
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.toggle_mode = false
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.disabled = false  # bloqueada continua clicável (preview); só o Salvar trava
@@ -591,6 +592,7 @@ func _make_card(slot: StringName, part: SkinPart) -> Control:
 	var is_unlocked: bool = part == null or SkinLoadout.is_unlocked(part)
 	var btn := Button.new()
 	btn.custom_minimum_size = _CARD_SIZE
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.toggle_mode = false
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.disabled = false  # bloqueada continua clicável (preview); só o Salvar trava

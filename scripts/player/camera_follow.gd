@@ -8,7 +8,7 @@ extends Camera2D
 # O limit_bottom continua sendo a referência dos projéteis e habilidades.
 const BOTTOM_HUD_OVERSCROLL: float = 144.0
 # Altura dos pés do jogador na tela quando a câmera acompanha a borda inferior.
-const BOTTOM_HUD_PLAYER_SCREEN_RATIO: float = 0.737
+const BOTTOM_HUD_PLAYER_SCREEN_RATIO: float = 0.774
 
 @export var follow_offset: Vector2 = Vector2(0, -16)
 # Modo overview: usado durante placement de estruturas pra mostrar mapa inteiro.

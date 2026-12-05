@@ -28,6 +28,7 @@ const ARENA_SHADOW_SCENES: Array = [
 	"res://scenes/world/props/arvore_2.tscn",
 	"res://scenes/world/props/casa.tscn",
 	"res://scenes/world/props/cerca.tscn",
+	"res://scenes/world/props/portao_duskrose.tscn",
 	"res://scenes/world/props/poco.tscn",
 	"res://scenes/world/props/poste.tscn",
 ]

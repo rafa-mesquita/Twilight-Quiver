@@ -24,6 +24,8 @@ var exclude: Node = null
 # Posição do estouro. Setada pelo spawner ANTES do add_child — o _ready aplica
 # o AoE a partir daqui (setar global_position só funciona já dentro da árvore).
 var origin: Vector2 = Vector2.ZERO
+# Para quem aplica o próprio dano e reutiliza a animação de impacto completa.
+var visual_only: bool = false
 
 const STUN_VISUAL_SCRIPT: GDScript = preload("res://scripts/effects/stun_visual.gd")
 const ROCK_IMPACT_TEXTURE: Texture2D = preload("res://assets/effects/Rock Arrow/Rock Arrow Impact.png")
@@ -45,7 +47,8 @@ const SEISMIC_REPEAT: int = 6
 
 func _ready() -> void:
 	global_position = origin
-	_apply_aoe()
+	if not visual_only:
+		_apply_aoe()
 	_spawn_visual()
 
 
@@ -122,11 +125,10 @@ func _spawn_visual() -> void:
 	# y_sort_enabled) — ficam ATRÁS de árvores/objetos quando o impacto está
 	# "acima" deles, e na frente quando abaixo. Forçar z jogava sempre pra frente.
 	var seismic_dur: float = float(SEISMIC_FRAMES * SEISMIC_REPEAT) / SEISMIC_FPS
-	# Onda sísmica no chão = indicador da ÁREA do STUN. Só aparece quando ESTE
-	# estouro realmente stuna (1ª flecha do ataque). Estouros sem stun (extras do
-	# Multi / ricochete) mostram só os detritos — sem a onda, pra não enganar.
-	var has_stun: bool = stun_duration > 0.0
-	if has_stun:
+	# Na flecha, a onda sísmica marca o raio do stun. No modo visual, ela marca
+	# o raio de impacto definido por quem criou o efeito.
+	var show_seismic: bool = visual_only or stun_duration > 0.0
+	if show_seismic:
 		# Escalada pro diâmetro do AoE (frame de 31px = raio → scale = raio*2/31),
 		# centrada na origem. Cada frame repetido SEISMIC_REPEAT× pra ficar mais
 		# lenta/cadenciada + fade de opacidade.
@@ -149,10 +151,9 @@ func _spawn_visual() -> void:
 	add_child(anim)
 	anim.play(&"default")
 	anim.animation_finished.connect(anim.queue_free)
-	# Libera o AoE quando o visual mais longo termina: com onda, ela segura o node;
-	# sem onda (sem stun), os detritos curtos. Timer cobre os dois casos.
+	# Libera o AoE quando a animação mais longa termina.
 	var impact_dur: float = float(IMPACT_FRAMES) / IMPACT_FPS
-	var life: float = (seismic_dur if has_stun else impact_dur) + 0.3
+	var life: float = (seismic_dur if show_seismic else impact_dur) + 0.3
 	get_tree().create_timer(life).timeout.connect(_die)
 
 
