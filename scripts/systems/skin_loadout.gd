@@ -1128,7 +1128,9 @@ static func get_parts_by_skin_name(skin_name: String, base: StringName = &"") ->
 	return _kit_parts(skin_name, base, scan_available_parts(base))
 
 
-static func skin_label(id: String) -> String:
+static func skin_label(id: String, base: StringName = &"") -> String:
+	if id == "Default" and base == BASE_F:
+		id = "Forest_Archer"
 	match id:
 		"Maid": return TranslationServer.translate("SKIN_NAME_LACEWING")
 		"Forest_Archer": return TranslationServer.translate("SKIN_NAME_FOREST_ARCHER")

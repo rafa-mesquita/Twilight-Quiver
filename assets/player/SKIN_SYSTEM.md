@@ -49,7 +49,7 @@ No retrato, as duas sobrancelhas fazem parte da camada `Rosto + Olho` e acompanh
 
 `body`, `shirt`, `legs` e `alfaja` usam pastas por base. As peças masculinas ficam nas pastas originais e as femininas em `assets/player/fem/<slot>/`. No retrato, as cabeças e camisas femininas ficam em `assets/Hud/playerHud/fem/head/` e `fem/shirt/`. Os slots `hair`, `cape`, `quiver` e `bow` são compartilhados.
 
-O `Default` feminino é a Arqueira da Floresta, liberada desde o início. Usa camisa, calça, cabelo e capa `Forest_Archer`, corpo feminino e arco, aljava e máscara de retrato do Default. O gerador é `_dev/ferramentas-skin/gerar_skin_arqueira.gd`. Para montar os dois arquivos Aseprite, rode `montar_aseprite_skin.gd -- Forest_Archer Default default fem`.
+O `Default` feminino aparece como Archer no inventário e vem liberado desde o início. Usa camisa, calça, cabelo e capa `Forest_Archer`, corpo feminino e arco, aljava e máscara de retrato do Default. O gerador é `_dev/ferramentas-skin/gerar_skin_arqueira.gd`. Para montar os dois arquivos Aseprite, rode `montar_aseprite_skin.gd -- Forest_Archer Default default fem`.
 
 Ao trocar de base com o kit inicial equipado, o seletor equipa o kit inicial da outra base. Com um visual personalizado, ele repõe as peças do corpo e mantém as compartilhadas. O save guarda `[skin] base` (`m` ou `f`), com `m` como padrão em saves antigos. A Lacewing usa o identificador `Maid` nos saves e custa 350 pétalas.
 

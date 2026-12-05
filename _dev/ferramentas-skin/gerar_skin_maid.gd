@@ -302,14 +302,6 @@ func hud_hair(head: Image) -> Image:
 	polygon(art, [3,19, 4,13, 8,9, 15,5, 24,2, 31,1, 36,2, 30,5,
 		19,8, 10,14, 6,21], HAIR_MID)
 	polygon(art, [5,14, 9,9, 16,6, 23,4, 19,6, 12,9, 8,12], HAIR_LIGHT)
-	# Esta peça é compartilhada: cobre os vazados mesmo sobre a cabeça masculina.
-	var shared_head := png(H + "head/default.png")
-	for x in range(23, 55):
-		for y in range(23, 30):
-			if shared_head.get_pixel(x, y).a == 0 and shared_head.get_pixel(x, y-5).a > 0 and shared_head.get_pixel(x, y+5).a > 0:
-				art.set_pixel(x, y, Color("f6cdba"))
-	polygon(art, [24,26, 29,24, 36,26, 37,28, 30,26], HAIR_MID)
-	polygon(art, [43,28, 47,26, 53,24, 53,26, 47,28], HAIR_MID)
 	hud_braid(art)
 	# A risca fica à direita. A mecha maior cruza a testa até a trança.
 	polygon(art, [5,34, 4,21, 6,13, 14,7, 26,3, 42,2, 52,5, 58,11, 61,19, 59,29, 56,34,
@@ -328,7 +320,28 @@ func hud_hair(head: Image) -> Image:
 		29,4, 33,1, 37,3, 42,2, 46,5, 36,5, 28,6, 18,10, 11,15, 8,22], LINEN)
 	for p in [Vector2i(8,13), Vector2i(13,9), Vector2i(19,6), Vector2i(27,4), Vector2i(35,3)]:
 		art.fill_rect(Rect2i(p,Vector2i(1,2)), LINEN_SHADE)
-	return animate_portrait(art, head)
+	var sheet := animate_portrait(art, head)
+	var male := png(H + "head/default.png")
+	var first := head.get_region(Rect2i(0, 0, PORTRAIT, PORTRAIT)).get_used_rect().position
+	var brow_colors := {Color("996f65"): HAIR_MID, Color("80594f"): Color("613b3e")}
+	# Tinge o arco do próprio rosto, abaixo da franja. Nos recortes da cabeça
+	# masculina, a peça compartilhada também precisa da pele e da pálpebra da pose.
+	var cutouts := Rect2i(25, 24, 29, 6)
+	for frame in 13:
+		var cell := Rect2i(frame * PORTRAIT, 0, PORTRAIT, PORTRAIT)
+		var origin := cell.position + head.get_region(cell).get_used_rect().position - first
+		for y in range(22, 30):
+			for x in range(22, 54):
+				var point := Vector2i(x, y)
+				var pixel := origin + point
+				if sheet.get_pixelv(pixel).a > 0:
+					continue
+				var tint := head.get_pixelv(pixel)
+				if brow_colors.has(tint):
+					sheet.set_pixelv(pixel, brow_colors[tint])
+				elif cutouts.has_point(point) and male.get_pixelv(pixel).a == 0:
+					sheet.set_pixelv(pixel, tint)
+	return sheet
 
 
 func hud_shirt(head: Image) -> Image:

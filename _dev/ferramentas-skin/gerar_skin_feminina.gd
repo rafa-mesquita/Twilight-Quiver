@@ -360,9 +360,28 @@ const H_PUPIL := "2a2d48"
 const LASH := "4a2a36"  # cílio/delineado: subtom bem escuro da pele
 const BLUSH := "f1b2aa" # rubor nas bochechas (traço curto, sem pontilhado)
 const H_BROW := "996f65"
-# Pares de extremos inclusivos de cada sobrancelha, de cima para baixo.
-const BROW_ROWS := [
-	[28, 30, 51, 52], [25, 33, 48, 52], [32, 35, 46, 51], [35, 36, 44, 48],
+const H_BROW_DARK := "80594f"
+# Silhueta descoberta, da coroa às têmporas. Cada linha indica a borda
+# esquerda, o início da pele iluminada e a borda direita, inclusive.
+const SCALP_ROWS := [
+	[29, 33, 36], [25, 29, 40], [23, 27, 42], [21, 25, 44],
+	[19, 24, 46], [18, 23, 47], [17, 22, 48], [16, 22, 49],
+	[15, 21, 50], [15, 21, 51], [14, 21, 51], [14, 20, 52],
+	[13, 20, 52], [13, 20, 53], [13, 20, 53], [12, 20, 53],
+	[12, 20, 53], [12, 21, 53], [12, 21, 53], [12, 22, 53],
+	[12, 23, 53], [12, 23, 53], [12, 23, 53], [13, 23, 53],
+	[13, 22, 53], [14, 21, 53],
+]
+# A cauda é fina, o arco ganha espessura perto do nariz. A sombra da pele
+# continua sob cada arco; a pálpebra e os cílios são animados por cima.
+const BROW_TONES := {"b": H_BROW, "d": H_BROW_DARK, "a": H_SHADE, "c": H_LID}
+const BROW_LEFT := [
+	".....bbba.......", "...bbdddbba.....", ".bbbaaaabddba...",
+	"baaa....aabddba.", "..c.aa.a..aabbda", "...caacaaaaa.aaa",
+]
+const BROW_RIGHT := [
+	".........bb.", ".......bbddb", ".....bbddabb",
+	"...bbdda..aa", ".bdda...aaca", ".aa..aaacaac",
 ]
 
 # O ciclo tem três poses dos olhos: abertos, fechados e reabrindo no quadro 8.
@@ -475,25 +494,37 @@ func stamp_eye(out: Image, src: Image, f: int, t: int, o: Vector2i, art: Array, 
 				continue
 			var a := origin + Vector2i(ax, ay)  # px no modelo
 			var b := a + o                       # px no quadro f
-			if not hud_cell_opaque(src, t, a) or not hud_cell_opaque(src, f, b):
+			if not hud_cell_opaque(out, f, b):
 				continue
 			if hud_px(src, t, a) != hud_px(src, f, b):
 				continue
 			out.set_pixel(f * HUD_W + b.x, b.y, U.col(EYE_COLORS[line[ax]]))
 
 
-func draw_brows(head: Image, origin: Vector2i) -> void:
-	# O original deixa dois recortes que eram preenchidos pelo cabelo equipado.
-	for y in range(24, 30):
-		for x in range(25, 54):
+func draw_forehead(head: Image, origin: Vector2i) -> void:
+	for row in SCALP_ROWS.size():
+		var span: Array = SCALP_ROWS[row]
+		var y := row + 4
+		for x in range(span[0], span[2] + 1):
 			var at := origin + Vector2i(x, y)
-			if head.get_pixelv(at).a == 0:
-				head.set_pixelv(at, U.col(H_SKIN))
-	for row in BROW_ROWS.size():
-		var spans: Array = BROW_ROWS[row]
-		for side in [0, 2]:
-			var start := origin + Vector2i(spans[side], 24 + row)
-			head.fill_rect(Rect2i(start, Vector2i(spans[side + 1] - spans[side] + 1, 1)), U.col(H_BROW))
+			# Conserva a orelha e os pixels da pose original dos olhos.
+			if y >= 26 and head.get_pixelv(at).a > 0:
+				continue
+			var shade: bool = x < span[1] or (y >= 13 and x == span[2])
+			# Transição de um pixel entre a têmpora em sombra e a testa iluminada.
+			if y >= 9 and y <= 24 and x >= span[1] - 1 and x <= span[1] + 1:
+				shade = (x + y) % 2 == 0
+			head.set_pixelv(at, U.col(H_SHADE if shade else H_SKIN))
+	draw_brow(head, origin + Vector2i(22, 22), BROW_LEFT)
+	draw_brow(head, origin + Vector2i(42, 22), BROW_RIGHT)
+
+
+func draw_brow(head: Image, start: Vector2i, rows: Array) -> void:
+	for y in rows.size():
+		var line: String = rows[y]
+		for x in line.length():
+			if line[x] != ".":
+				head.set_pixelv(start + Vector2i(x, y), U.col(BROW_TONES[line[x]]))
 
 
 func make_hud_head() -> Image:
@@ -503,6 +534,7 @@ func make_hud_head() -> Image:
 		var m := hud_match(src, f)
 		var t: int = m[0]
 		var o: Vector2i = m[1]
+		draw_forehead(im, Vector2i(f * HUD_W, 0) + o)
 		if f == 8:
 			# Usa a própria pose como referência: aqui a pálpebra do atlas
 			# original difere tanto do modelo aberto quanto do fechado.
@@ -514,9 +546,8 @@ func make_hud_head() -> Image:
 		else:
 			stamp_eye(im, src, f, t, o, CLOSED_LEFT, OPEN_LEFT_ORIGIN)
 			stamp_eye(im, src, f, t, o, CLOSED_RIGHT, OPEN_RIGHT_ORIGIN)
-		draw_brows(im, Vector2i(f * HUD_W, 0) + o)
 		print("  retrato quadro %d: modelo %d offset %s" % [f, t, o])
-	fail_unmapped("hud head", im, palette(src) + [LASH, BLUSH, H_BROW])
+	fail_unmapped("hud head", im, palette(src) + [LASH, BLUSH, H_BROW, H_BROW_DARK])
 	return im
 
 

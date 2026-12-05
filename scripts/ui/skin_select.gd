@@ -472,7 +472,7 @@ func _make_kit_card(kit_name: String) -> Control:
 	vbox.add_child(thumb)
 
 	var label := Label.new()
-	label.text = SkinLoadout.skin_label(kit_name)
+	label.text = SkinLoadout.skin_label(kit_name, _base)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

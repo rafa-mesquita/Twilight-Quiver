@@ -3,7 +3,7 @@ extends SceneTree
 # Arte da base feminina padrão, gerada por _dev/ferramentas-skin/gerar_skin_feminina.gd:
 # o corpo feminino só muda no tronco (cabeça/braços/pés iguais ao masculino), a camisa
 # feminina cobre todo pixel novo do corpo, nenhuma roupa deixa pele aparecer onde a
-# masculina cobria, e o rosto do retrato mantém o contorno da cabeça masculina.
+# masculina cobria, e a cabeça feminina tem testa e sobrancelhas próprias.
 # Rodar: Godot_console --headless --path . -s _dev/tests/test_skin_feminina_arte.gd
 const P := "res://assets/player/"
 const H := "res://assets/Hud/playerHud/"
@@ -166,31 +166,39 @@ func test_fem_head_contour_and_brows() -> void:
 	var male := png(H + "head/default.png")
 	var fem := png(H + "fem/head/default.png")
 	var origin := male.get_region(Rect2i(0, 0, 66, 66)).get_used_rect().position
-	var outside := 0
+	var lower_contour := 0
+	var scalp_gaps := 0
 	var gaps := 0
 	var missing_strokes := 0
+	var clipped_lashes := 0
 	for frame in 13:
 		var cell := Rect2i(frame * 66, 0, 66, 66)
 		var offset := male.get_region(cell).get_used_rect().position - origin
 		var brow_area := Rect2i(cell.position + offset + Vector2i(25, 24), Vector2i(29, 6))
+		for point in [Vector2i(32, 6), Vector2i(23, 12), Vector2i(16, 21), Vector2i(15, 26)]:
+			scalp_gaps += int(fem.get_pixelv(cell.position + offset + point).a == 0)
+		if frame in [0, 1, 3, 4, 6, 9, 11, 12]:
+			for point in [Vector2i(34, 28), Vector2i(53, 26), Vector2i(46, 28)]:
+				clipped_lashes += int(fem.get_pixelv(cell.position + offset + point) != Color("4a2a36"))
 		for y in 66:
 			for x in range(cell.position.x, cell.end.x):
 				if brow_area.has_point(Vector2i(x, y)):
 					gaps += int(not opaque(fem, x, y))
-				else:
-					outside += int(opaque(fem, x, y) != opaque(male, x, y))
-		for brow in [Vector2i(25, 36), Vector2i(44, 52)]:
+				elif y >= 30 + offset.y:
+					lower_contour += int(opaque(fem, x, y) != opaque(male, x, y))
+		for brow in [Vector2i(23, 36), Vector2i(43, 53)]:
 			var previous_y := -1
 			for x in range(brow.x, brow.y + 1):
 				var stroke_y := -1
-				for y in range(24, 28):
-					if fem.get_pixelv(cell.position + offset + Vector2i(x, y)) == Color("996f65"):
+				for y in range(22, 28):
+					if fem.get_pixelv(cell.position + offset + Vector2i(x, y)) in [Color("996f65"), Color("80594f")]:
 						stroke_y = y
 						break
 				missing_strokes += int(stroke_y < 0 or (previous_y >= 0 and absi(stroke_y - previous_y) > 1))
 				previous_y = stroke_y
-	check(outside == 0, "retrato: contorno original fora das sobrancelhas nos 13 quadros")
+	check(scalp_gaps == 0 and lower_contour == 0, "retrato sem cabelo: testa e têmporas completas e contorno inferior preservado")
 	check(gaps == 0, "retrato: base feminina sem frestas sob as sobrancelhas nos 13 quadros")
+	check(clipped_lashes == 0, "retrato: os cílios abertos atravessam os recortes do molde original")
 	check(missing_strokes == 0, "retrato: ambas as sobrancelhas são contínuas com o cabelo oculto nos 13 quadros")
 
 

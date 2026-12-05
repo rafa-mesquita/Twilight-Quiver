@@ -54,6 +54,9 @@ func check_screen(screen: Node) -> void:
 	var kits: Array = screen._list_available_kits()
 	check(kits.has("Default") and not kits.has("Forest_Archer") and not kits.has("Pirata"), "a arqueira ocupa apenas o cartão Default feminino")
 	var cards_scroll: ScrollContainer = screen.cards_scroll
+	var starter_card: Control = screen.cards_grid.get_child(0)
+	check(starter_card.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Archer"),
+		"o cartão equipado da base feminina exibe Archer")
 	check(cards_scroll.visible and cards_scroll.size.y >= 200, "há espaço para uma fileira inteira de cards")
 	screen._set_active_slot(&"body")
 	var bodies: Array = screen._available[&"body"]
@@ -64,6 +67,8 @@ func check_screen(screen: Node) -> void:
 		"o kit Default feminino pode ser equipado desde o início")
 	var male_button: Button = screen._base_buttons[SkinLoadout.BASE_M]
 	male_button.pressed.emit()
+	check(SkinLoadout.skin_label("Default", SkinLoadout.BASE_M) == "Default" and SkinLoadout.skin_label("Forest_Archer") == "Archer",
+		"as peças da Archer têm o mesmo nome do kit e o kit masculino exibe Default")
 	check(screen._current[&"body"].base == SkinLoadout.BASE_M and screen._current[&"cape"].display_name == "Default"
 		and screen._current[&"hair"].display_name == "Default" and screen._list_available_kits().has("Pirata"),
 		"a volta à base masculina recupera o corpo e a lista de kits")
