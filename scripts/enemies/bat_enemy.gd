@@ -72,13 +72,13 @@ func emerge_from_well() -> void:
 	sprite.modulate.a = 0.0
 	sprite.play(&"idle")
 
-	var emergence := create_tween()
+	var emergence := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	emergence.tween_interval(EMERGE_DELAY)
 	emergence.tween_callback(emergence_started.emit)
 	emergence.tween_property(sprite, "position:y", sprite_y - 12.0, LIFT_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	emergence.parallel().tween_property(sprite, "modulate:a", 1.0, 0.09)
 	emergence.parallel().tween_property(sprite, "scale", sprite_scale, LIFT_TIME)
-	emergence.parallel().tween_property(self, "global_position", global_position + _approach_dir * 16.0, LIFT_TIME + SETTLE_TIME)
+	emergence.parallel().tween_method(_move_during_emergence, global_position, global_position + _approach_dir * 16.0, LIFT_TIME + SETTLE_TIME)
 	emergence.tween_property(sprite, "position:y", sprite_y, SETTLE_TIME)
 	emergence.tween_callback(func() -> void:
 		collision_layer = active_layer
@@ -88,6 +88,10 @@ func emerge_from_well() -> void:
 	)
 
 
+func _move_during_emergence(next_position: Vector2) -> void:
+	move_and_collide(next_position - global_position)
+
+
 func _exit_tree() -> void:
 	if _emerging:
 		_emerging = false
@@ -95,9 +99,10 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _emerging:
-		_flight_time += delta
-		super._physics_process(delta)
+	if _emerging:
+		return
+	_flight_time += delta
+	super._physics_process(delta)
 
 
 func _on_frame_changed() -> void:

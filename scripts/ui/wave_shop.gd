@@ -1655,6 +1655,8 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 	var desc_label: Label = card.get_node_or_null("DescLabel") as Label
 	if desc_label != null:
 		var desc_text: String = tr(slot.get("desc", "—"))
+		if slot_id_str == "spectral_arrow" and target_level == 1:
+			desc_text = tr("SHOP_SPECTRAL_CARD_1") + "\n" + desc_text
 		# Prefixa com categoria (Elemental / Tipo de flecha) pros upgrades de
 		# par exclusivo, pra explicar pro jogador que escolher um bloqueia o outro.
 		if not is_placeholder and category == "upgrade" and UPGRADE_CATEGORIES.has(slot_id_str):
@@ -1664,8 +1666,12 @@ func _build_card(card: Control, slot: Dictionary, target_level: int, category: S
 		var _pl_d := _get_player()
 		if _pl_d != null and _pl_d.has_method("get_diamond_upgrade_id") \
 				and slot_id_str != "" and slot_id_str == _pl_d.get_diamond_upgrade_id():
-			var eff: String = tr(_diamond_desc_key(slot_id_str)).trim_prefix("💎 ")
-			desc_text = (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff) + "\n" + desc_text
+			if slot_id_str == "spectral_arrow":
+				var diamond_key := "SHOP_SPECTRAL_CARD_DIAMOND_1" if target_level == 1 else "SHOP_SPECTRAL_CARD_DIAMOND_2"
+				desc_text += "\n" + tr(diamond_key)
+			else:
+				var eff: String = tr(_diamond_desc_key(slot_id_str)).trim_prefix("💎 ")
+				desc_text = (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff) + "\n" + desc_text
 		desc_label.text = desc_text
 		desc_label.add_theme_color_override("font_color", desc_color)
 		desc_label.modulate = Color.WHITE
@@ -3460,6 +3466,12 @@ func _build_augment_chip(id: String, lvl: int, hud: Node) -> Control:
 	return chip
 
 
+func _spectral_tooltip_intro(id: String) -> String:
+	if id != "spectral_arrow":
+		return ""
+	return tr("SHOP_SPECTRAL_TRIGGER") + "\n\n" + tr("SHOP_SPECTRAL_HOW") + "\n\n"
+
+
 func _on_augment_hovered(id: String, lvl: int, chip: Control) -> void:
 	_ensure_augment_tooltip()
 	var title: String = tr(_augment_title_for(id))
@@ -3486,7 +3498,7 @@ func _on_augment_hovered(id: String, lvl: int, chip: Control) -> void:
 			lines.append("[color=#6a5870]LV %d · %s[/color]" % [n, desc_text])
 		else:
 			lines.append("[color=#bfd4e8]LV %d · %s[/color]" % [n, desc_text])
-	var body: String = header + "\n" + cat_line + "\n" + "\n".join(lines)
+	var body: String = header + "\n" + cat_line + "\n" + _spectral_tooltip_intro(id) + "\n".join(lines)
 	_augment_tooltip_label.text = body
 	_augment_tooltip.visible = true
 	# Posiciona à esquerda do chip (a coluna fica colada na borda direita).
@@ -3561,7 +3573,7 @@ func _show_card_tooltip(card: Control) -> void:
 	if p_dia != null and p_dia.has_method("get_diamond_upgrade_id") and card_id == p_dia.get_diamond_upgrade_id():
 		var eff_d: String = tr(_diamond_desc_key(card_id)).trim_prefix("💎 ")
 		diamond_line = "[color=#9ad7ff]%s[/color]\n" % (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff_d)
-	var body: String = header + "\n" + cat_line + diamond_line + "\n" + "\n".join(lines)
+	var body: String = header + "\n" + cat_line + diamond_line + "\n" + _spectral_tooltip_intro(card_id) + "\n".join(lines)
 	_augment_tooltip_label.text = body
 	_augment_tooltip.visible = true
 	_position_card_tooltip(card)
@@ -3912,7 +3924,7 @@ func _show_joker_chip_tooltip(id: String, lvl: int, chip: Control) -> void:
 	if p != null and p.has_method("get_diamond_upgrade_id") and id == p.get_diamond_upgrade_id():
 		var eff_d: String = tr(_diamond_desc_key(id)).trim_prefix("💎 ")
 		diamond_line = "[color=#9ad7ff]%s[/color]\n" % (tr("SHOP_DIAMANTE_BUFF_THIS_RUN") % eff_d)
-	_augment_tooltip_label.text = header + "\n" + diamond_line + "\n" + "\n".join(lines)
+	_augment_tooltip_label.text = header + "\n" + diamond_line + "\n" + _spectral_tooltip_intro(id) + "\n".join(lines)
 	_augment_tooltip.visible = true
 	_position_card_tooltip(chip)
 

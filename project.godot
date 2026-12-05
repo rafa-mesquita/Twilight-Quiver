@@ -96,6 +96,10 @@ damage_panel={
 locale/translations=PackedStringArray("res://assets/i18n/translations.pt_BR.translation", "res://assets/i18n/translations.en.translation", "res://assets/i18n/translations.es.translation", "res://assets/i18n/translations.fr.translation")
 locale/fallback="pt_BR"
 
+[layer_names]
+
+2d_physics/layer_5="Bat obstacles"
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0

@@ -26,6 +26,7 @@ signal tower_destroyed(tower: Node2D)
 
 const BODY_CENTER_OFFSET: Vector2 = Vector2(0, -38)
 const SPRITE_SCALE: Vector2 = Vector2(1.15, 1.15)
+const BAT_OBSTACLE_LAYER: int = 5
 
 # Contrato da cena: toda estrutura precisa de um filho AnimatedSprite2D com as
 # animações `idle` e `broken` (HpBar é opcional).
@@ -40,7 +41,7 @@ const REVIVE_ANIM_TIME: float = 0.5
 var _anim_tween: Tween
 var _shake_tween: Tween
 # Estado "quebrada": ao morrer, a estrutura NÃO some — vira escombro (sprite
-# quebrado) mantendo a colisão, até o wave_manager chamar revive() após o delay.
+# quebrado) até o wave_manager chamar revive() após o delay.
 var is_dead: bool = false
 var _last_hit_sound_msec: int = -100000
 # Nível 1..MAX_LEVEL. Pode ser setado antes do add_child (o _ready aplica a tabela).
@@ -53,6 +54,7 @@ var _sprite_scale: Vector2 = SPRITE_SCALE
 
 func _ready() -> void:
 	_join_target_groups()
+	_set_bat_blocking(true)
 	if sprite != null:
 		_sprite_scale = sprite.scale
 	level = clampi(level, 1, MAX_LEVEL)
@@ -168,8 +170,8 @@ func _destroy() -> void:
 	is_dead = true
 	tower_destroyed.emit(self)
 	_play_sound(destroy_sound, destroy_sound_volume_db)
-	# NÃO some: vira escombro. Mantém a colisão (Body) — continua bloqueando o
-	# espaço. Só para de agir e de ser alvo dos inimigos.
+	# Mantém a colisão terrestre do escombro; morcegos passam por cima.
+	_set_bat_blocking(false)
 	if hp_bar != null:
 		hp_bar.visible = false
 	_leave_target_groups()
@@ -250,7 +252,14 @@ func revive() -> void:
 		hp_bar.set_ratio(1.0)
 		hp_bar.visible = true
 	_join_target_groups()
+	_set_bat_blocking(true)
 	_on_revived()
+
+
+func _set_bat_blocking(blocking: bool) -> void:
+	var body := get_node_or_null("Body") as StaticBody2D
+	if body != null:
+		body.set_collision_layer_value.call_deferred(BAT_OBSTACLE_LAYER, blocking)
 
 
 func _join_target_groups() -> void:

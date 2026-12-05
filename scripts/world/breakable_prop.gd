@@ -11,6 +11,7 @@ extends Node2D
 # Subclasses implementam o visual: _play_hit_feedback, _on_break, _on_regrow.
 
 const GROUP: StringName = &"breakable_prop"
+const BAT_OBSTACLE_LAYER: int = 5
 const HITS_TO_BREAK: int = 5
 # Duração da sequência de quebra inteira (parte de cima tombando + base assentando).
 const BREAK_ANIM_TIME: float = 0.55
@@ -47,6 +48,7 @@ func _ready() -> void:
 	if cs != null:
 		_body_shape = cs.shape
 		_body_pos = cs.position
+		_set_bat_blocking(cs, true)
 
 
 # Chamado pelos projéteis com o corpo que eles acertaram. Sobe alguns pais
@@ -270,6 +272,7 @@ func _set_broken_body(broken: bool) -> void:
 	var cs := get_node_or_null(body_shape_path) as CollisionShape2D
 	if cs == null:
 		return
+	_set_bat_blocking(cs, not broken)
 	if broken:
 		var r := RectangleShape2D.new()
 		r.size = broken_body_size
@@ -278,6 +281,12 @@ func _set_broken_body(broken: bool) -> void:
 	elif _body_shape != null:
 		cs.set_deferred("shape", _body_shape)
 		cs.set_deferred("position", _body_pos)
+
+
+func _set_bat_blocking(shape: CollisionShape2D, blocking: bool) -> void:
+	var body := shape.get_parent() as StaticBody2D
+	if body != null:
+		body.set_collision_layer_value.call_deferred(BAT_OBSTACLE_LAYER, blocking)
 
 
 func _play_sound(stream: AudioStream, volume_db: float) -> void:
