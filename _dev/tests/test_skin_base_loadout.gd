@@ -34,8 +34,9 @@ func run_checks() -> void:
 	check(bodies.any(func(part: SkinPart) -> bool: return part.display_name == "Default" and part.base == f),
 		"varredura encontra o corpo feminino Default")
 	var female_hair := names(female.get(&"hair", []))
-	check(female_hair.has("Long_Hair") and not names(male[&"hair"]).has("Long_Hair")
-		and not female_hair.has("Pirata"), "cada base oferece os próprios cabelos")
+	check(female_hair.has("Forest_Archer") and not female_hair.has("Pirata"), "a base feminina oferece o cabelo da Archer")
+	check(not female_hair.has("Long_Hair") and not names(male[&"hair"]).has("Long_Hair"),
+		"o cabelo de protótipo não aparece em nenhuma base")
 	for kit in ["Gingerale", "Red_Velvet"]:
 		var her := SkinLoadout.get_parts_by_skin_name(kit, f)
 		var his := SkinLoadout.get_parts_by_skin_name(kit, m)
@@ -49,6 +50,12 @@ func run_checks() -> void:
 	var mixed := SkinLoadout.load_loadout()
 	check(part_matches(mixed, &"hair", "Forest_Archer", f) and part_matches(mixed, &"cape", "Forest_Archer", f),
 		"save feminino antigo substitui acessórios incompatíveis")
+	for legacy_hair in ["Long_Hair", "res://assets/player/hair/Long_Hair.png"]:
+		set_test_settings({"base": "f", "hair": legacy_hair, "cape": "Maid"})
+		SkinLoadout.mark_skin_purchased("Maid")
+		var migrated := SkinLoadout.load_loadout()
+		check(part_matches(migrated, &"hair", "Forest_Archer", f) and part_matches(migrated, &"cape", "Maid", f),
+			"save com %s recebe o cabelo da Archer e mantém a capa da Lacewing" % legacy_hair)
 
 	set_test_settings({"shirt": "Pirata"})
 	var old := SkinLoadout.load_loadout()
@@ -75,8 +82,6 @@ func run_checks() -> void:
 		and part_matches(male_with_pirate, &"shirt", "Pirata", m), "troca equipa a base de destino e preserva o loadout de origem")
 	switched = SkinLoadout.with_base(switched, m)
 	check(part_matches(switched, &"shirt", "Default", m), "volta à camisa Default masculina")
-	check(not SkinLoadout.SKIN_QUESTS.has("Default") and not SkinLoadout.SKIN_QUESTS.has("Long_Hair")
-		and SkinLoadout._kits_using_shared_part("Long_Hair").is_empty(), "base e cabelo femininos já estão liberados")
 	check(SkinLoadout.kit_base("Pirata") == m and SkinLoadout.kit_base("Default") == m, "kits legados são masculinos")
 	set_test_settings({"base":"f"})
 	var starter := SkinLoadout.load_loadout()

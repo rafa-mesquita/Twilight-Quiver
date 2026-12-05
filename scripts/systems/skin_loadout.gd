@@ -59,7 +59,7 @@ const KIT_PART_OVERRIDE_F: Dictionary = {
 	"Red_Velvet": {&"body": "Default"},
 }
 # Estas peças femininas já têm caminhos usados por cenas, saves e fontes Aseprite.
-const FEMALE_LEGACY_PARTS := ["Forest_Archer", "Long_Hair", "Maid"]
+const FEMALE_LEGACY_PARTS := ["Forest_Archer", "Maid"]
 const REUSED_GEAR := ["Default", "Gingerale", "Red_Velvet"]
 # As texturas e os saves usam os nomes antigos. Cada kit feminino tem sua própria conquista.
 const FEMALE_VARIANT_IDS := {"Gingerale": "Honey", "Red_Velvet": "Cheesecake"}
@@ -609,6 +609,9 @@ static func _scan_slot(slot: StringName, base: StringName, directory_base: Strin
 		if not png.to_lower().ends_with(".png") or (slot == &"bow" and png.to_lower().ends_with("_back.png")):
 			continue
 		var stem := png.get_basename()
+		# Fonte do gerador da base feminina, fora do catálogo de peças equipáveis.
+		if slot == &"hair" and stem == "Long_Hair":
+			continue
 		if slot == &"bow" and stem.to_lower().ends_with("_front"):
 			stem = stem.left(-6)
 		if by_name.has(stem):
