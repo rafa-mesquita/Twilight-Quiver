@@ -230,6 +230,7 @@ var telemetry_source_id: String = "arrow_base"
 var telemetry_source_id_extra: String = ""
 var is_primary_arrow: bool = true
 var _hit_bodies: Array[Node] = []
+var _hit_object: bool = false
 var _pierce_hits: int = 0  # quantos targets a flecha perfurante já atravessou
 # Quantos ricochetes essa flecha já fez. Primeiro hit = 0 (conta como base).
 # Subsequentes (hops > 0) atribuem dano à fonte "ricochet". Clones de split
@@ -722,7 +723,7 @@ func _apply_chain_visuals() -> void:
 		trail.default_color = Color(1.0, 0.85, 0.2, 1.0)
 
 
-func _apply_tide_on_hit(center: Vector2, exclude: Node = null) -> void:
+func _apply_tide_on_hit(center: Vector2, exclude: Node = null, play_sound: bool = true) -> void:
 	# Debuff de Vulnerabilidade em ÁREA (raio = stun da Pedra L1) em todos os enemies.
 	# Splash: além do debuff, dano leve (`tide_splash_damage`, escala com Dano) nos
 	# inimigos do raio EXCETO o alvo direto (`exclude`, que já levou o hit cheio).
@@ -743,7 +744,7 @@ func _apply_tide_on_hit(center: Vector2, exclude: Node = null) -> void:
 	# Som do impacto bem baixo (a bolha estoura — não é um baque forte). Throttle
 	# global: multi-arrow estoura várias bolhas juntas → toca só 1 splash por janela.
 	var now_ms: int = Time.get_ticks_msec()
-	if now_ms - _last_tide_sound_msec >= TIDE_SOUND_THROTTLE_MS:
+	if play_sound and now_ms - _last_tide_sound_msec >= TIDE_SOUND_THROTTLE_MS:
 		_last_tide_sound_msec = now_ms
 		_play_oneshot(TIDE_HIT_SOUND, center, -24.0, 1.5)
 
@@ -1169,14 +1170,7 @@ func _on_hit(body: Node) -> void:
 	# Estrutura estática aliada (torre tem "structure" + "ally" mas NÃO tank_ally):
 	# bloqueia flecha como parede (não causa dano).
 	if target != null and target.is_in_group("structure"):
-		if is_stone:
-			_play_stone_impact(global_position)
-		else:
-			_play_oneshot(object_impact_sound, global_position, sound_volume_db, 0.7)
-		# Fúria da Maré: a bolha estoura ao bater na estrutura igual numa parede
-		# (debuff de Vulnerabilidade + splash + VFX). Sem isso ela grudava na torre.
-		if is_tide:
-			_apply_tide_on_hit(global_position)
+		_apply_object_impact()
 		# Graviton: pulso ao bater na estrutura. Com perfuração também procca em
 		# cada estrutura atravessada (a flecha continua e pode bater em outra).
 		if is_graviton:
@@ -1333,12 +1327,7 @@ func _on_hit(body: Node) -> void:
 		# Superfície sólida sem take_damage (parede, tronco).
 		# Tronco de árvore / poste: conta 1 tiro (quebra no 5º).
 		BreakableProp.notify_hit(body, global_position)
-		if is_stone:
-			_play_stone_impact(global_position)
-		else:
-			_play_oneshot(object_impact_sound, global_position, sound_volume_db, 0.7)
-		if is_tide:
-			_apply_tide_on_hit(global_position)
+		_apply_object_impact()
 		# Graviton: pulso ao bater na parede. Com perfuração, procca em CADA
 		# objeto atravessado (flecha continua viva).
 		if is_graviton:
@@ -1361,6 +1350,18 @@ func _on_hit(body: Node) -> void:
 			_die()
 			return
 		_stick_in_place(stick_surface_duration, body)
+
+
+func _apply_object_impact() -> void:
+	var play_sound := not is_piercing or not _hit_object
+	_hit_object = true
+	if play_sound:
+		if is_stone:
+			_play_stone_impact(global_position)
+		else:
+			_play_oneshot(object_impact_sound, global_position, sound_volume_db, 0.7)
+	if is_tide:
+		_apply_tide_on_hit(global_position, null, play_sound)
 
 
 func _stick_in_place(visible_duration: float, surface: Node = null) -> void:

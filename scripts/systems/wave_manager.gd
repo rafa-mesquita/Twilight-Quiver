@@ -515,27 +515,28 @@ func _calc_total_to_spawn() -> int:
 # Contador de mobs: manda pra HUD quantos faltam pra wave fechar e o total
 # (cresce com invocações). Antes era "spawnados da cota − vivos no grupo enemy",
 # que ia negativo com insetos/rosas/hordas de boss (barra andava pra trás).
-func _emit_progress() -> void:
+func _emit_progress(completed: bool = false) -> void:
 	var unspawned: int = _unspawned_quota() + BreakableWell.pending_bat_count(get_tree())
 	# Gorilla vivo com escudo: o contador acompanha a leva de magos que o
 	# protege (cheio = escudo caiu; leva nova = volta pro fundo).
 	var horde: bool = false
 	var p: Dictionary = {}
-	var shield_n: int = _gorilla_shield_counter()
+	var shield_n: int = -1 if completed else _gorilla_shield_counter()
 	if shield_n >= 0:
 		p = _wave_progress.observe_horde(shield_n)
 		horde = true
 	else:
 		p = _wave_progress.observe(get_tree(), unspawned)
-	var remaining: int = int(p["remaining"])
+	var remaining: int = 0 if completed else int(p["remaining"])
 	var total: int = int(p["total"])
-	var key: int = ((remaining * 100000 + total) * 2 + (1 if unspawned == 0 else 0)) * 2 + (1 if horde else 0)
+	var all_spawned := completed or unspawned == 0
+	var key: int = ((remaining * 100000 + total) * 2 + int(all_spawned)) * 2 + int(horde)
 	if key == last_progress_killed:
 		return
 	last_progress_killed = key
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud != null and hud.has_method("update_wave_progress"):
-		hud.update_wave_progress(remaining, total, wave_number, unspawned == 0, horde)
+		hud.update_wave_progress(remaining, total, wave_number, all_spawned, horde)
 
 
 # Minions segurando o escudo do Gorilla (−1 = sem Gorilla vivo / antes da 1ª leva).
@@ -1042,7 +1043,7 @@ func _finish_wave() -> void:
 	wave_active = false
 	_update_last_enemies_indicator()
 	# Garante que a barra mostra 100% antes da tela de "Wave Limpa".
-	_emit_progress()
+	_emit_progress(true)
 	# Unlocks de skin amarrados à conclusão de wave:
 	#  - Hawk: passar das waves 1-3 SEM dano → no fim da wave 3, se o dano
 	#    acumulado da run for 0, marca a flag (record_run persiste no death).

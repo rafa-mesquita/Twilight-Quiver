@@ -130,13 +130,23 @@ func _initialize() -> void:
 
 
 	# 7) HUD real: número de mobs no balão, tubo fixo no quadro 0 e esvazia no fim.
-	var fwm := Node.new()
-	fwm.add_to_group("wave_manager")
-	world.add_child(fwm)
-	var hud: Node = load("res://scenes/ui/hud.tscn").instantiate()
-	world.add_child(hud)
+	var manager: Node = WM.new()
+	manager.stopped = true
+	manager.wave1_min_guaranteed_drops = 0
+	manager.pre_cleared_hold = 0
+	manager.inter_wave_delay = 0
+	world.add_child(manager)
+	manager.set_process(false)
+	var hud: Node = get_first_node_in_group("hud")
 	await process_frame
+	check(hud.wave_number_label.is_visible_in_tree() and hud.wave_number_label.text == "0",
+		"HUD começa com zero antes dos primeiros mobs")
+	var frame: Control = hud.hud_frame
+	hud.hp_bar.hide()
 	hud.update_wave_progress(9, 12, 4, false)
+	check(not frame.is_visible_in_tree(), "atualizar o número com o HP oculto mantém o contador oculto")
+	hud.hp_bar.show()
+	check(frame.is_visible_in_tree(), "mostrar o HP traz o contador junto")
 	await process_frame
 	var mc: Node = hud.get_node_or_null("HudFrame/MobCounter")
 	check(mc != null, "HUD criou o MobCounter no HudFrame")
@@ -149,7 +159,41 @@ func _initialize() -> void:
 	check(mc._shown_ratio > 0.9, "wave limpa: segura cheio antes de esvaziar (%.2f)" % mc._shown_ratio)
 	await create_timer(1.6).timeout
 	check(mc._shown_ratio == 0.0, "depois esvazia tudo (%.2f)" % mc._shown_ratio)
-	hud.update_wave_progress(20, 20, 5, false)
-	check(mc._shown_ratio == 0.0 and hud.wave_number_label.text == "20", "wave nova começa vazia com a cota cheia no balão")
+	manager.wave_number = 4
+	manager.wave_config = manager._build_wave_config(4)
+	manager.wave_active = true
+	manager.stopped = false
+	manager._emit_progress()
+	manager.dev_finish_wave()
+	check(hud.cleared_overlay.visible and hud.wave_number_label.is_visible_in_tree() and hud.wave_number_label.text == "0",
+		"encerrar a raid zera o contador mesmo com cota pendente")
+	check(frame.z_index == hud.hp_bar.z_index and hud.wave_number_label.z_index == 0
+		and frame.get_index() < hud.cleared_overlay.get_index(), "o fundo de conclusão cobre o contador e o HP juntos")
+	hud.continue_button.pressed.emit()
+	await create_timer(0.55).timeout
+	var shop: Node = world.get_node("WaveShop")
+	for bottom: bool in [true, false]:
+		hud._apply_left_hud_position(bottom)
+		check(frame.get_canvas_layer_node() == hud.hp_bar.get_canvas_layer_node()
+			and shop.layer > frame.get_canvas_layer_node().layer, "a loja cobre o contador na mesma camada do HP")
+		check(frame.anchor_top == hud.hp_bar.anchor_top and frame.scale == hud.HUD_RUNTIME_SCALE
+			and hud.wave_number_label.text == "0", "o zero continua no bloco de vida, no canto escolhido")
+	shop._enter_placement_mode({"scene": "res://scenes/world/structures/arrow_tower.tscn"})
+	check(not shop.root_panel.visible and frame.is_visible_in_tree() and frame.get_canvas_layer_node() == hud
+		and hud.wave_number_label.text == "0", "posicionamento mostra o zero no bloco de vida e recarga")
+	shop._cancel_placement()
+	shop.closed.emit()
+	await create_timer(2.3).timeout
+	check(manager.wave_active and manager.wave_number == 5 and frame.get_canvas_layer_node() == hud
+		and mc._shown_ratio == 0.0 and hud.wave_number_label.text == str(manager.total_to_spawn_this_wave),
+		"a próxima raid abre com a cota real no mesmo contador")
+	hud.update_wave_progress(0, 1, 21, true)
+	hud.play_victory()
+	var victory: Control = hud.get_node("VictoryOverlay")
+	check(hud.wave_number_label.text == "0" and frame.z_index == hud.hp_bar.z_index
+		and frame.z_index <= victory.z_index and frame.get_index() < victory.get_index(),
+		"a tela de vitória cobre o contador junto com o HP")
+	victory.chosen.emit(false)
+	await process_frame
 	check(tr("HUD_RAID_INTRO") != "HUD_RAID_INTRO", "key do Raid N traduzida")
 	quit(1 if failures > 0 else 0)

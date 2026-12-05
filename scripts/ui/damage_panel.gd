@@ -38,6 +38,7 @@ const SOURCE_LABELS: Dictionary = {
 	"ice_arrow": "DMG_PANEL_ICE_DOT",
 	"ice_shatter": "DMG_PANEL_ICE_SHATTER",
 	"stone_arrow": "DMG_PANEL_STONE_BLAST",
+	"dash": "SHOP_UPG_DASH",
 	"fenda": "DMG_PANEL_FENDA",
 	"chain_lightning": "DMG_PANEL_CHAIN",
 	"chain_auto_bolt": "DMG_PANEL_CHAIN_AUTO",

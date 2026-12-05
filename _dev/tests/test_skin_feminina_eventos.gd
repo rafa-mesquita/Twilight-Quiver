@@ -43,6 +43,7 @@ func _run() -> void:
 	hud.remove_from_group("hud")
 	_test_start_items()
 	_test_round_four()
+	_test_picked()
 	raids.stopped = true
 	await create_timer(raids.pre_cleared_hold + 0.2).timeout
 	world.free()
@@ -184,3 +185,64 @@ func _test_round_four() -> void:
 		check(player.gold == 6 and hud._collect_run_stats(4).get("cleared_w4_without_upgrades") == false,
 			"compra confirmada de %s impede o desbloqueio" % slot.id)
 		shop.free()
+
+
+func _picked_live() -> bool:
+	return SkinLoadout.evaluate_live_unlocks(hud._collect_run_stats(raids.wave_number)).has("Picked")
+
+
+func _kill_boss(id: String) -> void:
+	var boss: Node = load("res://scenes/enemies/%s.tscn" % id).instantiate()
+	world.add_child(boss)
+	boss.take_damage(1_000_000.0)
+	check(boss.is_queued_for_deletion(), "derrota de %s na arena" % id)
+
+
+func _test_picked() -> void:
+	var female := SkinLoadout.BASE_F
+	var kit := SkinLoadout.get_parts_by_skin_name("Picked", female)
+	check(kit.size() == 7 and SkinLoadout.kit_base("Picked") == female, "Picked tem sete peças femininas")
+	check(SkinLoadout.get_parts_by_skin_name("Picked", SkinLoadout.BASE_M).is_empty(), "Picked só aparece na base feminina")
+	check(not SkinLoadout.is_kit_unlocked("Picked"), "Picked começa bloqueada")
+	for part: SkinPart in kit.values():
+		check(not SkinLoadout.is_unlocked(part), "peça bloqueada antes da conquista: " + part.slot)
+	for layer: Dictionary in [{"slot": &"body", "dir": "head"}, {"slot": &"hair", "dir": "hair"},
+			{"slot": &"shirt", "dir": "shirt"}, {"slot": &"cape", "dir": "cape"}]:
+		check(ShopPlayerFace.resolve_texture_path(layer.dir, kit.get(layer.slot)).ends_with("/fem/%s/picked.png" % layer.dir),
+			"retrato da Picked usa a camada própria " + layer.dir)
+
+	InventoryItems.set_equipped(["midnight_dagger"])
+	_new_player()
+	InventoryItems.set_equipped([])
+	raids.wave_number = 21
+	_kill_boss("duskrose")
+	_kill_boss("mage_monkey")
+	check(not _picked_live(), "retirar do inventário um item aplicado à partida não habilita a conquista")
+
+	_new_player()
+	_kill_boss("mage_monkey")
+	InventoryItems.set_equipped(["midnight_dagger"])
+	_kill_boss("duskrose")
+	check(not _picked_live(), "um espaço ocupado na hora de derrotar o segundo chefe impede a conquista")
+	InventoryItems.set_equipped([])
+	_new_player()
+	raids.wave_number = 7
+	_kill_boss("mage_monkey")
+	raids.wave_number = 14
+	_kill_boss("duskrose")
+	raids.wave_number = 21
+	check(not _picked_live(), "chegar ao round 21 após vencer os chefes nos rounds anteriores não basta")
+	_kill_boss("duskrose")
+	player.notify_boss_killed("duskrose")
+	check(not _picked_live(), "derrotar só Duskrose no round 21 não basta, mesmo com notificação repetida")
+	_new_player()
+	_kill_boss("mage_monkey")
+	check(not _picked_live(), "as duas mortes precisam ocorrer na mesma partida")
+	_kill_boss("duskrose")
+	check(_picked_live(), "a segunda morte no round 21 sem itens libera o aviso da Picked")
+	raids.wave_number = 22
+	hud._save_run_progress_like_death()
+	check(SkinLoadout.is_kit_unlocked("Picked"), "continuar após a vitória e voltar ao menu salva a Picked")
+	for part: SkinPart in kit.values():
+		check(SkinLoadout.is_unlocked(part), "peça liberada após a vitória: " + part.slot)
+	check(not SkinLoadout.record_run({}).has("Picked"), "o desbloqueio da Picked é concedido uma única vez")

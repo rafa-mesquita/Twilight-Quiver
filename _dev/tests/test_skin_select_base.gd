@@ -23,6 +23,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var had_settings := FileAccess.file_exists(SETTINGS)
 	var original := FileAccess.get_file_as_bytes(SETTINGS) if had_settings else PackedByteArray()
+	ConfigFile.new().save(SETTINGS)
 	SkinLoadout.save_loadout(SkinLoadout.default_loadout(SkinLoadout.BASE_M))
 	root.size = Vector2i(1920, 1080)
 	var menu_music: AudioStreamPlayer = root.get_node("MenuAudio").get("_music")
@@ -58,6 +59,20 @@ func check_screen(screen: Node) -> void:
 	check(screen._current[&"hair"].display_name == "Forest_Archer" and screen._current[&"cape"].display_name == "Forest_Archer",
 		"selecionar Feminino pela primeira vez mostra a arqueira com capa")
 	var kits: Array = screen._list_available_kits()
+	check(kits.has("Picked"), "o inventário feminino oferece o kit Picked")
+	screen._on_kit_picked("Picked")
+	check(screen._selection_has_locked(), "a Picked pode ser vista antes da conquista e o botão Salvar fica bloqueado")
+	var picked_quest: String = screen._last_locked_quest_key
+	check(not picked_quest.is_empty() and tr(picked_quest) != picked_quest, "o requisito da Picked aparece traduzido no inventário")
+	SkinLoadout.record_run({"itemless_duo_victory": true})
+	screen._on_kit_picked("Picked")
+	check(not screen._selection_has_locked(), "o inventário permite equipar a Picked após a conquista")
+	SkinLoadout.save_loadout(screen._current)
+	var picked := SkinLoadout.load_loadout()
+	for slot in [&"body", &"legs", &"shirt", &"cape", &"quiver", &"hair", &"bow"]:
+		check(picked[slot].base == SkinLoadout.BASE_F and picked[slot].display_name == "Picked",
+			"equipamento salvo mantém a peça da Picked: " + slot)
+	screen._on_kit_picked("Default")
 	var original_bow: SkinPart = screen._current[&"bow"]
 	var male_bow: SkinPart = SkinLoadout.default_loadout(SkinLoadout.BASE_M)[&"bow"]
 	check(not screen._is_same_part(original_bow, male_bow), "o arco reutilizado tem identidade própria em cada base")
@@ -105,6 +120,7 @@ func check_screen(screen: Node) -> void:
 		"o kit Default feminino pode ser equipado desde o início")
 	var male_button: Button = screen._base_buttons[SkinLoadout.BASE_M]
 	male_button.pressed.emit()
+	check(not screen._list_available_kits().has("Picked"), "o inventário masculino não oferece a Picked")
 	for variant: String in variant_names:
 		check_card_name(screen._make_kit_card(variant), variant)
 	check(SkinLoadout.skin_label("Default", SkinLoadout.BASE_M) == "Default" and SkinLoadout.skin_label("Forest_Archer") == "Archer",

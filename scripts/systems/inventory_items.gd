@@ -535,10 +535,10 @@ static func equip_in_slot(id: String, idx: int) -> bool:
 
 
 # Aplica os efeitos start_status dos itens equipados no INÍCIO da run.
-static func apply_to_player(player: Node) -> void:
+static func apply_to_player(player: Node, equipped: Array = get_equipped()) -> void:
 	if player == null:
 		return
-	for id in get_equipped():
+	for id in equipped:
 		for eff in _item_effects(id):
 			var t: String = String(eff.get("type", ""))
 			if t == "start_status" and player.has_method("apply_upgrade"):
