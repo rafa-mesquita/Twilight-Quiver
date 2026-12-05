@@ -414,6 +414,8 @@ const FENDA_LEVEL_MAX: int = 4
 const FENDA_COOLDOWNS_BY_LEVEL: Array[float] = [20.0, 18.0, 16.0, 14.0]
 const FENDA_CUT_DAMAGE_BY_LEVEL: Array[float] = [0.0, 25.0, 25.0, 50.0]
 const FENDA_CUT_WIDTH: float = 26.0  # distância máx do inimigo à linha do corte
+const FENDA_DIAMOND_LANDING_RADIUS: float = 40.0
+const FENDA_LANDING_IMPACT := preload("res://scripts/effects/fenda_landing_impact.gd")
 const FENDA_TELEPORT_DURATION: float = 0.22  # tempo do "blink dash" até o cursor
 const FENDA_CUT_CAST_TIME: float = 0.5  # o corte fica visível 0.5s; dano entra no fim
 const FENDA_COMBO_WINDOW: float = 1.3  # L3+: janela pra reteleportar (2º cast)
@@ -2610,8 +2612,7 @@ func ice_shatter_at(pos: Vector2) -> void:
 	_spawn_aoe_effect(pos, ICE_SHATTER_RADIUS * 1.5, Color(0.3, 0.95, 1.0))
 
 
-# Sheet do efeito de área (3 frames de 31×31) reaproveitado pros AoE do diamante
-# (explosão de gelo / corte da fenda). `tint` dá o tom (azul no gelo, roxo na fenda).
+# Sheet de 3 frames de 31×31 usado na explosão de gelo do diamante.
 const AOE_EFFECT_SHEET: Texture2D = preload("res://assets/effects/water/area_debuff.png")
 
 
@@ -2982,21 +2983,21 @@ func _fenda_cut(a: Vector2, b: Vector2) -> void:
 	var dd: float = dmg
 	var diamond: bool = is_diamond("fenda")
 	get_tree().create_timer(FENDA_CUT_CAST_TIME).timeout.connect(func() -> void:
-		_fenda_apply_cut_damage(aa, bb, dd)
-		# Diamante: dano em ÁREA no ponto de destino do teleporte (mesmo dano do
-		# corte). Reusa a hitbox do corte com um "segmento" degenerado (b→b), que
-		# vira um círculo de raio FENDA_CUT_WIDTH centrado no destino.
+		_fenda_apply_damage(aa, bb, dd, FENDA_CUT_WIDTH)
+		# Com os dois extremos no destino, a distância ao segmento vira o raio do impacto.
 		if diamond:
-			_fenda_apply_cut_damage(bb, bb, dd)
-			# Splash roxo escuro no ponto de destino (filtro roxo no efeito de água).
-			_spawn_aoe_effect(bb, FENDA_CUT_WIDTH * 2.6, Color(0.5, 0.14, 0.78))
+			_fenda_apply_damage(bb, bb, dd, FENDA_DIAMOND_LANDING_RADIUS)
+			var impact := FENDA_LANDING_IMPACT.new()
+			impact.radius = FENDA_DIAMOND_LANDING_RADIUS
+			_get_world().add_child(impact)
+			impact.global_position = bb
 	)
 
 
-func _fenda_apply_cut_damage(a: Vector2, b: Vector2, dmg: float) -> void:
+func _fenda_apply_damage(a: Vector2, b: Vector2, dmg: float, radius: float) -> void:
 	if is_dead or not is_inside_tree():
 		return
-	var wsq: float = FENDA_CUT_WIDTH * FENDA_CUT_WIDTH
+	var radius_sq: float = radius * radius
 	var hit_any: bool = false
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
@@ -3006,7 +3007,7 @@ func _fenda_apply_cut_damage(a: Vector2, b: Vector2, dmg: float) -> void:
 		if not e.has_method("take_damage"):
 			continue
 		var p: Vector2 = (e as Node2D).global_position + Vector2(0, -12)
-		if _point_seg_dist_sq(p, a, b) > wsq:
+		if _point_seg_dist_sq(p, a, b) > radius_sq:
 			continue
 		var final_dmg: float = dmg
 		var crit: Dictionary = roll_crit()
