@@ -12,6 +12,7 @@ const HUD := ["fem/head/default.png", "fem/shirt/default.png", "hair/long_hair.p
 const GRID_COLS := 6
 const GRID_ROWS := 8
 const CELL := 32
+const TORSO_FRAMES := [3, 4, 5, 6, 3, 2, 4, 2]
 var failures: int = 0
 
 
@@ -101,6 +102,51 @@ func test_bust_covered_by_fem_shirt() -> void:
 	check(bare == 0, "camisa feminina cobre todo px novo do corpo (descobertos=%d)" % bare)
 
 
+func test_white_bra() -> void:
+	var male := png(P + "skin/Default.png")
+	var fem := png(P + "fem/skin/Default.png")
+	var shirt := png(P + "fem/shirt/Default.png")
+	var male_white := 0
+	var fem_white := 0
+	for y in range(17, 22):
+		for x in CELL:
+			male_white += int(male.get_pixel(x, y) == Color.WHITE)
+			fem_white += int(fem.get_pixel(x, y) == Color.WHITE)
+	check(fem_white >= 4 and male_white == 0,
+		"sutiã branco nas linhas 17–21 do idle 0 (feminino=%d, masculino=%d)" % [fem_white, male_white])
+
+	var missing: Array[Vector2i] = []
+	var uncovered := 0
+	for r in TORSO_FRAMES.size():
+		for c in TORSO_FRAMES[r]:
+			var added_white := 0
+			for y in range(r * CELL, (r + 1) * CELL):
+				for x in range(c * CELL, (c + 1) * CELL):
+					if fem.get_pixel(x, y) == Color.WHITE and male.get_pixel(x, y) != Color.WHITE:
+						added_white += 1
+						uncovered += int(not opaque(shirt, x, y))
+			if added_white == 0:
+				missing.append(Vector2i(r, c))
+	check(missing.is_empty(), "sutiã nos quadros com tronco, incluindo morte e dash (faltam=%s)" % [missing])
+	check(uncovered == 0, "camisa feminina cobre o sutiã (descobertos=%d)" % uncovered)
+
+
+func test_long_hair_in_death_and_dash() -> void:
+	var short_hair := png(P + "hair/Default.png")
+	var long_hair := png(P + "hair/Long_Hair.png")
+	var frames := [Vector2i(6, 3), Vector2i(7, 0), Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3)]
+	var missing: Array[Vector2i] = []
+	for frame in frames:
+		var added := 0
+		for y in range(frame.x * CELL, (frame.x + 1) * CELL):
+			for x in range(frame.y * CELL, (frame.y + 1) * CELL):
+				if opaque(long_hair, x, y) and not opaque(short_hair, x, y):
+					added += 1
+		if added == 0:
+			missing.append(frame)
+	check(missing.is_empty(), "Long_Hair tem mechas na morte deitada e nos quatro quadros do dash (faltam=%s)" % [missing])
+
+
 # Anti-meta do design: nada de pele vazando. Onde a roupa masculina cobria o corpo,
 # a feminina continua cobrindo (se o corpo feminino ainda tem px ali).
 func test_fem_clothes_cover_like_male() -> void:
@@ -143,6 +189,8 @@ func _initialize() -> void:
 		test_fem_body_only_torso_differs()
 		test_fem_body_has_shape()
 		test_bust_covered_by_fem_shirt()
+		test_white_bra()
+		test_long_hair_in_death_and_dash()
 		test_fem_clothes_cover_like_male()
 		test_fem_head_same_contour()
 		test_fem_head_has_changes()

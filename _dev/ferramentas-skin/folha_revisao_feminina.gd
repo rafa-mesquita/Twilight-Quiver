@@ -1,9 +1,8 @@
 extends SceneTree
 
 # Folhas de revisão da base feminina padrão (saída em _dev/conceitos-skin/, não versionar):
-#  (a) mundo ×8: masculino vs feminina V1 (silhueta) vs V2 (volume), vestidos e só o
-#      corpo, em Idle/Walk/Attack; + V1 com o Long_Hair.
-#  (a2) mundo ×6: as outras linhas (parado, morte, dash) do masculino e da V1.
+#  (a) mundo ×8: corpo masculino, corpo feminino com sutiã e kit com Long_Hair em idle/walk.
+#  (a2) mundo ×6: corpo feminino, cabelo Default e Long_Hair na morte e no dash.
 #  (b) retrato ×6: rosto feminino sozinho e com cabelo/máscara Default, Pirata, Conde,
 #      Bluey_Ghostly e long_hair, com o masculino em cima pra comparar; + quadros de
 #      piscada e cabeça baixa do feminino.
@@ -11,6 +10,7 @@ extends SceneTree
 #   Godot_console --headless --path . -s _dev/ferramentas-skin/folha_revisao_feminina.gd
 const OUT := "res://_dev/conceitos-skin/2026-12-05-feminina-"
 const ROWS := [3, 4, 5, 6, 3, 2, 4, 4]
+const ANIMATION_LABELS := {0: "IDLE", 1: "WALK", 6: "MORTE", 7: "DASH"}
 const BG := Color(0.102, 0.063, 0.188)
 const FG := Color(0.9, 0.85, 1.0)
 const TAG := Color(1, 0.8, 0.3)
@@ -108,10 +108,14 @@ func sheet(entries: Array, rows: Array, sc: int, path: String) -> void:
 		strips.append(s)
 		wmax = maxi(wmax, s.get_width())
 	var hstep: int = LBL + 32 * sc + GAP
-	var out := Image.create(wmax + 2 * GAP, GAP + entries.size() * hstep, false, Image.FORMAT_RGBA8)
+	var out := Image.create(wmax + 2 * GAP, GAP + LBL + entries.size() * hstep, false, Image.FORMAT_RGBA8)
 	out.fill(BG)
+	var x := GAP
+	for r in rows:
+		text(out, ANIMATION_LABELS[r], x, GAP, 4, FG)
+		x += (ROWS[r] * 32 + 4) * sc
 	for i in entries.size():
-		var y := GAP + i * hstep
+		var y := GAP + LBL + i * hstep
 		text(out, entries[i][0], GAP, y, 4, TAG if String(entries[i][0]).contains("FEM") else FG)
 		out.blend_rect(strips[i], Rect2i(Vector2i.ZERO, strips[i].get_size()), Vector2i(GAP, y + LBL))
 	out.save_png(ProjectSettings.globalize_path(path))
@@ -166,22 +170,16 @@ func portraits(path: String) -> void:
 
 
 func _init() -> void:
-	var c := "res://_dev/conceitos-skin/2026-12-05-feminina-"
 	var male := dressed(P + "skin/Default.png", P + "shirt/Default.png", P + "legs/Default.png")
-	var v1 := dressed(P + "fem/skin/Default.png", P + "fem/shirt/Default.png", P + "fem/legs/Default.png")
-	var v2 := dressed(c + "corpo-v2.png", c + "camisa-v2.png", P + "fem/legs/Default.png")
-	var v1_long := dressed(P + "fem/skin/Default.png", P + "fem/shirt/Default.png", P + "fem/legs/Default.png", "Long_Hair")
+	var fem_skin := P + "fem/skin/Default.png"
+	var fem_long := dressed(fem_skin, P + "fem/shirt/Default.png", P + "fem/legs/Default.png", "Long_Hair")
 	var body_m := kit({"skin": P + "skin/Default.png"})
-	var body_1 := kit({"skin": P + "fem/skin/Default.png"})
-	var body_2 := kit({"skin": c + "corpo-v2.png"})
+	var body_f := kit({"skin": fem_skin})
 	sheet([
-		["MASCULINO", male], ["FEM V1 SILHUETA", v1], ["FEM V2 VOLUME", v2],
-		["FEM V1 + LONG_HAIR", v1_long],
-		["CORPO MASCULINO", body_m], ["CORPO FEM V1", body_1], ["CORPO FEM V2", body_2],
-	], [0, 1, 2], 8, OUT + "mundo.png")
+		["CORPO MASCULINO", body_m], ["CORPO FEMININO", body_f], ["FEMININO + LONG_HAIR", fem_long],
+	], [0, 1], 8, OUT + "mundo.png")
 	sheet([
-		["MASCULINO", male], ["FEM V1 SILHUETA", v1], ["FEM V2 VOLUME", v2],
-		["CORPO MASCULINO", body_m], ["CORPO FEM V1", body_1],
-	], [3, 4, 5, 6, 7], 6, OUT + "mundo-outras-linhas.png")
+		["MASCULINO + CABELO DEFAULT", male], ["FEMININO + LONG_HAIR", fem_long], ["CORPO FEMININO", body_f],
+	], [6, 7], 6, OUT + "mundo-outras-linhas.png")
 	portraits(OUT + "retrato.png")
 	quit()

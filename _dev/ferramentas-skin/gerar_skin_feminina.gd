@@ -267,9 +267,8 @@ func bust_silhouette(body: Image, shirt: Image, male_shirt: Image, cell: Rect2i,
 	return grown
 
 
-# Sutiã: branco como a tanga nas 2 camadas do busto + a de baixo do busto (faixa),
-# só no peito (sem braço/sombra lateral) e só onde a camisa masculina cobre — some
-# embaixo de qualquer camisa. O px do meio da camada de baixo dos bojos vai no subtom.
+# Sutiã: branco como a tanga nas 2 camadas do busto e na faixa logo abaixo,
+# dentro do peito coberto pela camisa. Um subtom claro separa os bojos.
 func bra(body: Image, male_shirt: Image, cell: Rect2i, ax: Dictionary) -> int:
 	var painted := 0
 	for k in [3, 2, 1]:
@@ -280,7 +279,7 @@ func bra(body: Image, male_shirt: Image, cell: Rect2i, ax: Dictionary) -> int:
 			var p: Vector2i = run[i]
 			if not opaque(male_shirt, p):
 				continue
-			var gap := k == 2 and run.size() >= 4 and i == run.size() / 2
+			var gap: bool = k == 2 and run.size() >= 4 and i == run.size() / 2
 			body.set_pixel(p.x, p.y, U.col(BRA_SH if gap else WHITE))
 			painted += 1
 	return painted
@@ -303,7 +302,7 @@ func make_body() -> Dictionary:
 				continue
 			frames += 1
 			# morte/dash (linhas 6-7): o tronco é de lado/borrado e o px a mais vira
-			# calombo nas costas ou barra no rastro; lá só a cintura muda
+			# calombo nas costas ou barra no rastro; ali o sutiã segue o contorno existente
 			if r < 6:
 				grown += bust_silhouette(fem["skin"], fem["shirt"], male_shirt, cell, ax)
 			bra_px += bra(fem["skin"], male_shirt, cell, ax)
@@ -315,24 +314,34 @@ func make_body() -> Dictionary:
 	return fem
 
 
-func make_world_hair(body: Image) -> Image:
-	var im := load_png(P + "hair/Default.png")
-	var shirt := load_png(P + "shirt/Default.png")
-	var base := im.duplicate()
+func paint_hair_pixel(hair: Image, body: Image, shirt: Image, cell: Rect2i, q: Vector2i, color: Color) -> void:
+	var p := cell.position + q
+	if cell.has_point(p) and not opaque(body, p) and not opaque(shirt, p) and not opaque(hair, p):
+		hair.set_pixel(p.x, p.y, color)
+
+
+func make_world_hair(body: Image, fem: Dictionary) -> Image:
+	var base := load_png(P + "hair/Default.png")
+	var im := base.duplicate()
 	for r in 8:
 		for c in ROWS[r]:
-			var off: Variant = U.eye_offset(body, r, c, EYE, EYE_REF)
+			var cell := Rect2i(c * CELL, r * CELL, CELL, CELL)
+			var pose: Dictionary = WORLD_STRANDS_BY_FRAME.get(Vector2i(r, c), {})
+			if pose.has("segs"):
+				for s in pose["segs"]:
+					var color := U.col(s[3])
+					for x in range(int(s[0]), int(s[1]) + 1):
+						paint_hair_pixel(im, fem["skin"], fem["shirt"], cell, Vector2i(x, int(s[2])), color)
+				continue
+			var off: Variant = pose["offset"] if pose.has("offset") else U.eye_offset(body, r, c, EYE, EYE_REF)
 			if off == null:
 				continue
+			var every: int = pose.get("every", 1)
 			for s in WORLD_STRANDS:
-				for y in range(int(s[1]), int(s[2]) + 1):
+				var color := U.col(s[3])
+				for y in range(int(s[1]), int(s[2]) + 1, every):
 					var q: Vector2i = Vector2i(int(s[0]), y) + (off as Vector2i)
-					if q.x < 0 or q.y < 0 or q.x >= CELL or q.y >= CELL:
-						continue
-					var p := Vector2i(c * CELL + q.x, r * CELL + q.y)
-					if opaque(body, p) or opaque(shirt, p) or opaque(base, p):
-						continue
-					im.set_pixel(p.x, p.y, U.col(s[3]))
+					paint_hair_pixel(im, fem["skin"], fem["shirt"], cell, q, color)
 	fail_unmapped("hair", im, palette(base) + [HAIR_MID, HAIR_DK])
 	return im
 
@@ -607,7 +616,7 @@ func _init() -> void:
 	save(fem["skin"], P + "fem/skin/Default.png")
 	save(fem["shirt"], P + "fem/shirt/Default.png")
 	save(fem["legs"], P + "fem/legs/Default.png")
-	save(make_world_hair(load_png(P + "skin/Default.png")), P + "hair/Long_Hair.png")
+	save(make_world_hair(load_png(P + "skin/Default.png"), fem), P + "hair/Long_Hair.png")
 	print("== HUD ==")
 	var head := load_png(H + "head/default.png")
 	save(make_hud_head(), H + "fem/head/default.png")
