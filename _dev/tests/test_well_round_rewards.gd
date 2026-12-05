@@ -68,7 +68,7 @@ func _check_round_hp(raid: Node, well: BreakableProp, world: Node2D) -> void:
 	for hit in starting_hp - 1:
 		BreakableProp.notify_hit(body, well.global_position)
 	_check(well.hits_left == 1 and not well.is_broken, "a normal well lasts until its rolled hit count")
-	well._reward_rng.seed = _reward_seed(4)
+	well._reward_rng.seed = _seed_for_roll(0.08, 1.0)
 	BreakableProp.notify_hit(body, well.global_position)
 	_check(well.is_broken, "the final hit breaks a normal well")
 	BreakableProp.regrow_all(self)
@@ -76,8 +76,6 @@ func _check_round_hp(raid: Node, well: BreakableProp, world: Node2D) -> void:
 
 
 func _check_reward_rolls(raid: Node, well: BreakableProp, world: Node2D) -> void:
-	# A duração do som dá tempo para morcegos atacarem. Este teste mede as recompensas.
-	root.get_node("GameState").dev_godmode = true
 	var player: Node = load("res://scenes/player/player.tscn").instantiate()
 	world.add_child(player)
 	player.set_physics_process(false)
@@ -88,20 +86,41 @@ func _check_reward_rolls(raid: Node, well: BreakableProp, world: Node2D) -> void
 		enemy.position = Vector2(distance, 0)
 		world.add_child(enemy)
 		enemies.append(enemy)
-	raid.wave_number = 1
 	raid.well_is_fragile_this_wave = true
 	var body := well.get_node("StaticBody2D")
 	var reward_rng := well.get("_reward_rng") as RandomNumberGenerator
 	var reference_rng := RandomNumberGenerator.new()
 	var reward_names := ["gold", "full heal with Sanguinário", "petals", "area damage", "no reward"]
-	var cases := [Vector2i(0, 3), Vector2i(0, 4), Vector2i(0, 5), Vector2i(0, 6), Vector2i(1, 0),
-		Vector2i(2, 1), Vector2i(2, 2), Vector2i(2, 3), Vector2i(3, 0), Vector2i(4, 0)]
-	for reward_case: Vector2i in cases:
-		var outcome := reward_case.x
-		var amount := reward_case.y
+	# Round, resultado, quantidade e intervalo do primeiro roll.
+	var cases := [
+		[1, 4, 0, 0.0, 0.00375],
+		[5, 4, 0, 0.0, 0.00375],
+		[6, 0, 2, 0.0, 0.00375],
+		[6, 0, 3, 0.00375, 0.0075],
+		[6, 0, 4, 0.0075, 0.01125],
+		[6, 0, 5, 0.0149, 0.015],
+		[6, 4, 0, 0.015, 0.0151],
+		[8, 0, 2, 0.0, 0.00375],
+		[5, 1, 0, 0.02, 0.04],
+		[6, 1, 0, 0.02, 0.04],
+		[5, 2, 1, 0.04, 0.04 + 0.02 / 3.0],
+		[5, 2, 2, 0.04 + 0.02 / 3.0, 0.04 + 0.04 / 3.0],
+		[6, 2, 3, 0.04 + 0.04 / 3.0, 0.06],
+		[5, 3, 0, 0.06, 0.08],
+		[6, 3, 0, 0.06, 0.08],
+		[6, 4, 0, 0.08, 1.0],
+	]
+	for reward_case: Array in cases:
+		raid.wave_number = reward_case[0]
+		var outcome: int = reward_case[1]
+		var amount: int = reward_case[2]
 		var reward_name: String = reward_names[outcome] if amount == 0 else "%d %s" % [amount, reward_names[outcome]]
+		reward_name += " in round %d (roll in [%s, %s))" % [raid.wave_number, reward_case[3], reward_case[4]]
+		var chosen_seed := _seed_for_roll(reward_case[3], reward_case[4])
+		if chosen_seed < 0:
+			_check(false, "could not find a seed for %s" % reward_name)
+			continue
 		BreakableProp.regrow_all(self)
-		var chosen_seed := _reward_seed(outcome, amount)
 		reference_rng.seed = chosen_seed
 		if reward_rng != null:
 			reward_rng.seed = chosen_seed
@@ -124,6 +143,8 @@ func _check_reward_rolls(raid: Node, well: BreakableProp, world: Node2D) -> void
 		for duplicate_hit in 5:
 			BreakableProp.notify_hit(body, well.global_position)
 		well.break_prop()
+		# Evita drops de abate de morcegos ao testar a recompensa direta.
+		well._cancel_bat_release()
 		await process_frame
 		_check(one_roll and reward_rng.state == reference_rng.state,
 			"exactly one roll per break despite repeat hits (%s)" % reward_name)
@@ -179,20 +200,11 @@ func _check_reward_rolls(raid: Node, well: BreakableProp, world: Node2D) -> void
 	player.hp = player.max_hp - 20.0
 	player.heal(10.0)
 	_check(player.hp == player.max_hp - 13.0, "normal healing keeps the Sanguinário penalty")
-	root.get_node("GameState").dev_godmode = false
 
 
-func _reward_seed(outcome: int, amount: int = 0) -> int:
+func _seed_for_roll(lower: float, upper: float) -> int:
 	var rng := RandomNumberGenerator.new()
-	var lower: float = [0.0, 0.02, 0.04, 0.06, 0.08][outcome]
-	var upper: float = [0.02, 0.04, 0.06, 0.08, 1.01][outcome]
-	if outcome == 0:
-		lower = 0.005 * (amount - 3)
-		upper = lower + 0.005
-	elif outcome == 2:
-		lower = 0.04 + 0.02 * (amount - 1) / 3.0
-		upper = lower + 0.02 / 3.0
-	for candidate in range(1000):
+	for candidate in range(100000):
 		rng.seed = candidate
 		var roll := rng.randf()
 		if roll >= lower and roll < upper:

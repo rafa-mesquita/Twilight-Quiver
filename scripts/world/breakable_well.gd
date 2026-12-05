@@ -12,8 +12,10 @@ const FRAGILE_WAVE_CHANCE: float = 0.15
 const NORMAL_HITS_MIN: int = 5
 const NORMAL_HITS_MAX: int = 15
 const CRACKED_HITS_LEFT: int = 4
-const REWARD_CHANCE: float = 0.08
-const REWARD_GOLD := Vector2i(3, 6)
+const REWARD_SLOT_CHANCE: float = 0.02
+const REWARD_GOLD_MIN_WAVE: int = 6
+const REWARD_GOLD_CHANCE: float = 0.015
+const REWARD_GOLD := Vector2i(2, 5)
 const REWARD_PETALS := Vector2i(1, 3)
 const REWARD_DAMAGE: float = 25.0
 const REWARD_RADIUS: float = 80.0
@@ -77,22 +79,26 @@ func _on_break() -> void:
 		var wave_number: int = maxi(1, wave.wave_number) if wave != null and "wave_number" in wave else 1
 		_bats_pending = BATS_ON_FIRST_WAVE + wave_number - 1
 		add_to_group(BAT_RELEASE_GROUP)
-		_roll_break_reward()
+		_roll_break_reward(wave_number)
 		_schedule_bats.call_deferred(_break_serial)
 
 
-func _roll_break_reward() -> void:
+func _roll_break_reward(wave_number: int) -> void:
 	var roll := _reward_rng.randf()
-	if roll >= REWARD_CHANCE:
+	# A parte não usada da faixa de moedas fica sem recompensa.
+	if roll < REWARD_SLOT_CHANCE:
+		if wave_number >= REWARD_GOLD_MIN_WAVE and roll < REWARD_GOLD_CHANCE:
+			var amount := _drop_amount(REWARD_GOLD, roll / REWARD_GOLD_CHANCE)
+			_drop_pickups.call_deferred(GOLD_PICKUP, amount, global_position)
+		return
+	if roll >= REWARD_SLOT_CHANCE * 4.0:
 		return
 	# A parte inteira escolhe o prêmio e a fração escolhe a quantidade.
-	var reward_roll := roll * 4.0 / REWARD_CHANCE
+	var reward_roll := roll / REWARD_SLOT_CHANCE
 	var reward := floori(reward_roll)
 	var amount_roll := reward_roll - reward
 	var player := get_tree().get_first_node_in_group("player")
 	match reward:
-		0:
-			_drop_pickups.call_deferred(GOLD_PICKUP, _drop_amount(REWARD_GOLD, amount_roll), global_position)
 		1 when player != null and player.has_method("heal_to_full"):
 			player.heal_to_full()
 		2:
