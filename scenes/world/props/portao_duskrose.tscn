@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/props/portao_fechado.tscn" id="1_portao"]
+[ext_resource type="Texture2D" path="res://assets/props/portao-duskrose.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="RectShape_portao"]
+size = Vector2(160, 6)
+
+[sub_resource type="RectangleShape2D" id="RectShape_fade"]
+size = Vector2(160, 24)
+
+[node name="PortaoDuskrose" instance=ExtResource("1_portao")]
+
+[node name="Shadow" parent="." index="0"]
+scale = Vector2(5, 1)
+
+[node name="Sprite2D" parent="." index="1"]
+texture = ExtResource("2_sprite")
+offset = Vector2(-80, -28)
+
+[node name="CollisionShape2D" parent="StaticBody2D" index="0"]
+shape = SubResource("RectShape_portao")
+
+[node name="CollisionShape2D" parent="FadeArea" index="0"]
+shape = SubResource("RectShape_fade")
