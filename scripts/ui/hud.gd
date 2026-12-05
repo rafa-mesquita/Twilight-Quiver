@@ -2107,7 +2107,7 @@ func _show_unlock_notification(skin_name: String) -> void:
 		var part: SkinPart = parts.get(slot)
 		if preview_skin.has_method("set_part"):
 			preview_skin.set_part(slot, part)
-	unlock_name_label.text = skin_name
+	unlock_name_label.text = SkinLoadout.skin_label(skin_name)
 	# Label da quest (ex: "Alcance a raid 10") — extraída do SKIN_QUESTS pra
 	# o jogador entender o que fez pra liberar. quest.label é translation key.
 	var quest: Dictionary = SkinLoadout.get_quest_for(skin_name)

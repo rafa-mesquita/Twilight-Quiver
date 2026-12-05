@@ -1109,6 +1109,10 @@ static func get_parts_by_skin_name(skin_name: String, base: StringName = &"") ->
 	return _kit_parts(skin_name, base, scan_available_parts(base))
 
 
+static func skin_label(id: String) -> String:
+	return TranslationServer.translate("SKIN_NAME_LACEWING") if id == "Maid" else id
+
+
 static func kit_base(kit_name: String) -> StringName:
 	if kit_name != "Default":
 		for slot in PER_BASE_SLOTS:

@@ -409,7 +409,7 @@ func _kit_sort_lt(a: String, b: String) -> bool:
 		return true
 	if b == "Default" and a != "Default":
 		return false
-	return a.to_lower() < b.to_lower()
+	return SkinLoadout.skin_label(a).to_lower() < SkinLoadout.skin_label(b).to_lower()
 
 
 func _part_sort_lt(a: SkinPart, b: SkinPart) -> bool:
@@ -423,7 +423,7 @@ func _part_sort_lt(a: SkinPart, b: SkinPart) -> bool:
 		return true
 	if bn == "Default" and an != "Default":
 		return false
-	return an.to_lower() < bn.to_lower()
+	return SkinLoadout.skin_label(an).to_lower() < SkinLoadout.skin_label(bn).to_lower()
 
 
 func _build_kit_cards() -> void:
@@ -472,7 +472,7 @@ func _make_kit_card(kit_name: String) -> Control:
 	vbox.add_child(thumb)
 
 	var label := Label.new()
-	label.text = kit_name
+	label.text = SkinLoadout.skin_label(kit_name)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -629,7 +629,7 @@ func _make_card(slot: StringName, part: SkinPart) -> Control:
 	if part == null:
 		label.text = _NONE_LABEL
 	else:
-		label.text = part.display_name
+		label.text = SkinLoadout.skin_label(part.display_name)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

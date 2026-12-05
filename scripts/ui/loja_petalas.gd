@@ -413,7 +413,7 @@ func _display_name(entry: Dictionary) -> String:
 		return tr(String(entry["name_key"]))
 	if String(entry["kind"]) == "item":
 		return tr(String(InventoryItems.ITEMS.get(String(entry["id"]), {}).get("name", entry["id"])))
-	return String(entry["id"]).replace("_", " ")
+	return SkinLoadout.skin_label(String(entry["id"])).replace("_", " ")
 
 
 func _description(entry: Dictionary) -> String:

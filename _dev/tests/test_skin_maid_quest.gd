@@ -50,6 +50,7 @@ func _run() -> void:
 			"cabelo disponível para prévia antes da compra na base %s" % base)
 	if ix >= 0:
 		var entry: Dictionary = entries[ix]
+		check(shop._display_name(entry) == "Lacewing", "a oferta e a confirmação usam o nome Lacewing")
 		check(entry.price == 350 and entry.price == entries[ids.find("World_Cup")].price, "kit custa 350 pétalas")
 		var preview: Dictionary = shop._parts_for(entry)
 		var body: SkinPart = preview.get(&"body")
