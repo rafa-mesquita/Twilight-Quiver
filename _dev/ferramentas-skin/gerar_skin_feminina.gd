@@ -362,9 +362,8 @@ const H_PUPIL := "2a2d48"
 const LASH := "4a2a36"  # cílio/delineado: subtom bem escuro da pele
 const BLUSH := "f1b2aa" # rubor nas bochechas (traço curto, sem pontilhado)
 
-# Olhos femininos, desenhados no quadro 0 (aberto) e no 2 (piscando). Os demais
-# quadros são esses dois transladados; o carimbo só pinta onde a cabeça tem px
-# (contorno intocado) e onde o px de baixo é igual ao do modelo.
+# O ciclo tem três poses dos olhos: abertos, fechados e reabrindo no quadro 8.
+# As origens abaixo são relativas ao rosto na posição alta.
 # Chaves: L cílio, l pálpebra escura, c pálpebra, W branco, w branco sombra,
 # I íris, P pupila, * brilho, s pele, a sombra leve, k rubor. '.' = não mexe.
 const EYE_COLORS := {
@@ -421,6 +420,18 @@ const CLOSED_RIGHT := [
 	"..cssskkksss..",  # 34
 ]
 
+# Na reabertura cada olho mostra uma faixa contínua da íris abaixo dos cílios.
+const REOPEN_LEFT := [
+	"..............", "..............", ".Lccccc.......",
+	"..LLLLLLLLc...", "...cwWIPIwwcc.", "....ccaaacccs.",
+	"...ssacccaass.", "...sssssssss..", "....sskkksss..",
+]
+const REOPEN_RIGHT := [
+	"..............", "..............", "...........cL.",
+	".....ccccLLc..", "..cccLLLLLLL..", "..cwWIPIwwcc..",
+	"..ccaaaacccs..", "..cssaccass...", "..cssskkksss..",
+]
+
 
 func hud_cell_opaque(img: Image, f: int, p: Vector2i) -> bool:
 	return p.x >= 0 and p.y >= 0 and p.x < HUD_W and p.y < HUD_W and img.get_pixel(f * HUD_W + p.x, p.y).a > 0
@@ -475,7 +486,12 @@ func make_hud_head() -> Image:
 		var m := hud_match(src, f)
 		var t: int = m[0]
 		var o: Vector2i = m[1]
-		if t == 0:
+		if f == 8:
+			# Usa a própria pose como referência: aqui a pálpebra do atlas
+			# original difere tanto do modelo aberto quanto do fechado.
+			stamp_eye(im, src, f, f, Vector2i.ZERO, REOPEN_LEFT, OPEN_LEFT_ORIGIN + o)
+			stamp_eye(im, src, f, f, Vector2i.ZERO, REOPEN_RIGHT, OPEN_RIGHT_ORIGIN + o)
+		elif t == 0:
 			stamp_eye(im, src, f, t, o, OPEN_LEFT, OPEN_LEFT_ORIGIN)
 			stamp_eye(im, src, f, t, o, OPEN_RIGHT, OPEN_RIGHT_ORIGIN)
 		else:

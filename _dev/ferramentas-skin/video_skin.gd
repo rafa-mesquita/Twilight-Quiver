@@ -23,7 +23,7 @@ func _ready() -> void:
 	if args.size() > 1:
 		mode = args[1]
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	SkinLoadout.save_loadout(SkinLoadout.get_parts_by_skin_name(kit))
+	SkinLoadout.save_loadout(SkinLoadout.kit_preview_parts(kit))
 	if mode == "select":
 		add_child(load("res://scenes/ui/skin_select.tscn").instantiate())
 		return

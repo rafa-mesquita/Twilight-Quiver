@@ -9,8 +9,11 @@ extends SceneTree
 # Rodar depois do gerar_skin_feminina.gd:
 #   Godot_console --headless --path . -s _dev/ferramentas-skin/folha_revisao_feminina.gd
 const OUT := "res://_dev/conceitos-skin/2026-12-05-feminina-"
+const MAID_OUT := "res://_dev/conceitos-skin/2026-12-05-maid-v3-"
 const ROWS := [3, 4, 5, 6, 3, 2, 4, 4]
 const ANIMATION_LABELS := {0: "IDLE", 1: "WALK", 6: "MORTE", 7: "DASH"}
+const MAID_ANIMATIONS := ["IDLE", "WALK", "ATAQUE", "DANO", "ARROW HIT", "INDICADOR", "MORTE", "DASH"]
+const MAID_STAGE := Color("62596e")
 const BG := Color(0.102, 0.063, 0.188)
 const FG := Color(0.9, 0.85, 1.0)
 const TAG := Color(1, 0.8, 0.3)
@@ -84,12 +87,12 @@ func cell(s: Dictionary, row: int, col: int) -> Image:
 
 
 # Uma faixa: quadros das linhas `rows` lado a lado, escala sc.
-func strip(k: Dictionary, rows: Array, sc: int) -> Image:
+func strip(k: Dictionary, rows: Array, sc: int, background: Color = BG) -> Image:
 	var n := 0
 	for r in rows:
 		n += ROWS[r]
 	var w := Image.create(n * 32 + (rows.size() - 1) * 4, 32, false, Image.FORMAT_RGBA8)
-	w.fill(BG)
+	w.fill(background)
 	var x := 0
 	for r in rows:
 		for c in ROWS[r]:
@@ -169,7 +172,72 @@ func portraits(path: String) -> void:
 	print("ok ", path, " ", out.get_size())
 
 
+func maid_kit() -> Dictionary:
+	return kit({
+		"skin": P + "fem/skin/Default.png", "shirt": P + "fem/shirt/Maid.png",
+		"legs": P + "fem/legs/Maid.png", "hair": P + "hair/Maid.png",
+		"cape": P + "cape/Maid.png", "quiver": P + "quiver/Maid.png",
+		"bowb": P + "bow/Maid_back.png", "bowf": P + "bow/Maid_front.png",
+	})
+
+
+func maid_world(maid: Dictionary) -> Image:
+	const SCALE := 8
+	const FRAME := 32 * SCALE
+	var row_height := LBL + FRAME + GAP
+	var out := Image.create(6 * FRAME + 2 * GAP, ROWS.size() * row_height + GAP, false, Image.FORMAT_RGBA8)
+	out.fill(BG)
+	for r in ROWS.size():
+		var y := GAP + r * row_height
+		text(out, MAID_ANIMATIONS[r], GAP, y, 4, TAG)
+		var sprites := strip(maid, [r], SCALE, MAID_STAGE)
+		out.blit_rect(sprites, Rect2i(Vector2i.ZERO, sprites.get_size()), Vector2i(GAP, y + LBL))
+	return out
+
+
+func maid_portraits() -> Image:
+	const SCALE := 6
+	const FRAME := 66 * SCALE
+	var portraits := [["OLHOS ABERTOS", 0], ["PISCADA", 2], ["CABECA BAIXA", 8]]
+	var out := Image.create(GAP + portraits.size() * (FRAME + GAP), FRAME + LBL + 2 * GAP, false, Image.FORMAT_RGBA8)
+	out.fill(BG)
+	for i in portraits.size():
+		var x := GAP + i * (FRAME + GAP)
+		text(out, portraits[i][0], x, GAP, 4, TAG)
+		var sprite := portrait(H + "fem/head/default.png", H + "fem/shirt/maid.png", H + "cape/maid.png",
+			H + "hair/maid.png", portraits[i][1], SCALE)
+		out.blit_rect(sprite, Rect2i(0, 0, FRAME, FRAME), Vector2i(x, GAP + LBL))
+	return out
+
+
+func maid_overview(maid: Dictionary) -> Image:
+	const SIDE := 320
+	var out := Image.create(3 * SIDE + 4 * GAP, SIDE + LBL + 2 * GAP, false, Image.FORMAT_RGBA8)
+	out.fill(BG)
+	var portrait_img := portrait(H + "fem/head/default.png", H + "fem/shirt/maid.png", H + "cape/maid.png",
+		H + "hair/maid.png", 0, 5)
+	var panel := Vector2i(GAP, GAP + LBL)
+	text(out, "RETRATO", GAP, GAP, 4, TAG)
+	out.blit_rect(portrait_img, Rect2i(5, 5, SIDE, SIDE), panel)
+	for pose in [["PARADA", 0, 0], ["ATAQUE", 2, 2]]:
+		panel.x += SIDE + GAP
+		text(out, pose[0], panel.x, GAP, 4, TAG)
+		var sprite := cell(maid, pose[1], pose[2])
+		sprite.resize(SIDE, SIDE, Image.INTERPOLATE_NEAREST)
+		out.fill_rect(Rect2i(panel, sprite.get_size()), MAID_STAGE)
+		out.blend_rect(sprite, Rect2i(Vector2i.ZERO, sprite.get_size()), panel)
+	return out
+
+
 func _init() -> void:
+	if OS.get_cmdline_user_args().has("maid"):
+		var maid := maid_kit()
+		var overview := maid_overview(maid).save_png(ProjectSettings.globalize_path(MAID_OUT + "previa.png"))
+		var world := maid_world(maid).save_png(ProjectSettings.globalize_path(MAID_OUT + "mundo.png"))
+		var hud := maid_portraits().save_png(ProjectSettings.globalize_path(MAID_OUT + "retrato.png"))
+		print("Maid mundo: ", error_string(world), "  retrato: ", error_string(hud))
+		quit(0 if overview == OK and world == OK and hud == OK else 1)
+		return
 	var male := dressed(P + "skin/Default.png", P + "shirt/Default.png", P + "legs/Default.png")
 	var fem_skin := P + "fem/skin/Default.png"
 	var fem_long := dressed(fem_skin, P + "fem/shirt/Default.png", P + "fem/legs/Default.png", "Long_Hair")

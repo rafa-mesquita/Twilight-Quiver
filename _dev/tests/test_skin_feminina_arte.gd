@@ -184,6 +184,26 @@ func test_fem_head_has_changes() -> void:
 	check(diff > 0, "retrato: rosto feminino tem traços próprios (px diferentes=%d)" % diff)
 
 
+func test_fem_head_blink() -> void:
+	var head := png(H + "fem/head/default.png")
+	for eye in [Rect2i(25, 27, 12, 8), Rect2i(43, 27, 12, 8)]:
+		var heights: Array[int] = []
+		var continuous := true
+		for frame in [7, 8, 9]:
+			var rows: Array[int] = []
+			for y in range(eye.position.y, eye.end.y):
+				for x in range(eye.position.x, eye.end.x):
+					var pixel := head.get_pixel(frame * 66 + x, y)
+					if pixel in [Color("646a9a"), Color("2a2d48")]:
+						rows.append(y)
+						break
+			heights.append(rows.size())
+			if not rows.is_empty():
+				continuous = continuous and rows.back() - rows.front() + 1 == rows.size()
+		check(continuous and heights[0] == 0 and heights[1] > 0 and heights[1] < heights[2],
+			"retrato: a íris em x=%d reabre sem linha cortando a pupila (alturas=%s)" % [eye.position.x, heights])
+
+
 func _initialize() -> void:
 	if test_files():
 		test_fem_body_only_torso_differs()
@@ -194,4 +214,5 @@ func _initialize() -> void:
 		test_fem_clothes_cover_like_male()
 		test_fem_head_same_contour()
 		test_fem_head_has_changes()
+		test_fem_head_blink()
 	quit(1 if failures > 0 else 0)

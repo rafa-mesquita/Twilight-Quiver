@@ -53,3 +53,11 @@ Leia nesta ordem:
 6 Maid na loja de pétalas (350, igual World_Cup) → 7 verificação + playtest do Rafa. Cada tarefa já tem testes, nomes e
 assinaturas no plano. Pequenos ajustes pendentes do revisor da Task 1 (não bloqueiam): o gerador tem ~615 linhas
 misturando mundo e retrato; não há teste específico do Long_Hair.
+
+## Revisão da Maid após a primeira prévia
+
+O Rafa pediu máscara branca no mundo e no retrato, retirada dos óculos e novo desenho de cabelo e roupa. A segunda prévia usa a máscara da Ghostly_Branca no slot de capa, uma trança lateral castanha e vestido com mangas bufantes e avental na cintura. Nos testes das Tarefas 5 e 6, a peça Maid de capa deve mostrar a máscara branca. A arte aguarda aprovação visual.
+
+Na terceira prévia, o cabelo preenche o alto da cabeça atrás da renda no retrato. A alternativa de paleta suaviza o castanho e reduz os tons da roupa no mundo. Em `_dev/conceitos-skin/`, as prévias `2026-12-05-maid-v3-paletas.png`, `2026-12-05-maid-v3-jogo.mp4` e `2026-12-05-maid-v3-hud.gif` mostram a comparação, as ações no mapa e o ciclo do rosto na loja. A Tarefa 5 aguarda a escolha do Rafa.
+
+O Rafa aprovou a versão de paleta reduzida após a correção da piscada no 9º quadro. A loja vende o kit completo por 350 pétalas.
