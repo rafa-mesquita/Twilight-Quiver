@@ -44,7 +44,7 @@ func run_checks() -> void:
 	SkinLoadout.save_loadout(SkinLoadout.default_loadout(f))
 	var saved := SkinLoadout.load_loadout()
 	check(SkinLoadout.load_base() == f and part_matches(saved, &"body", "Default", f)
-		and part_matches(saved, &"hair", "Long_Hair", &""), "save feminino recarrega corpo e cabelo")
+		and part_matches(saved, &"hair", "Forest_Archer", &""), "save feminino recarrega a arqueira")
 	set_test_settings({"base": "x"})
 	check(SkinLoadout.load_base() == m, "base inválida cai no masculino")
 
@@ -52,15 +52,24 @@ func run_checks() -> void:
 	male_with_pirate[&"hair"] = SkinLoadout.find_part(&"hair", "Pirata")
 	male_with_pirate[&"shirt"] = old.get(&"shirt")
 	var switched := SkinLoadout.with_base(male_with_pirate, f)
-	check(part_matches(switched, &"hair", "Pirata", &"") and part_matches(switched, &"shirt", "Default", f)
+	check(part_matches(switched, &"hair", "Pirata", &"") and part_matches(switched, &"shirt", "Forest_Archer", f)
 		and part_matches(male_with_pirate, &"shirt", "Pirata", m), "troca mantém cabelo e copia o loadout")
 	switched = SkinLoadout.with_base(switched, m)
 	check(part_matches(switched, &"shirt", "Default", m), "volta à camisa Default masculina")
 	check(not SkinLoadout.SKIN_QUESTS.has("Default") and not SkinLoadout.SKIN_QUESTS.has("Long_Hair")
 		and SkinLoadout._kits_using_shared_part("Long_Hair").is_empty(), "base e cabelo femininos já estão liberados")
 	check(SkinLoadout.kit_base("Pirata") == m and SkinLoadout.kit_base("Default") == m, "kits legados são masculinos")
-	check(part_matches(SkinLoadout.kit_preview_parts("Default", f), &"hair", "Long_Hair", &""),
-		"prévia do kit Default feminino usa Long_Hair")
+	set_test_settings({"base":"f"})
+	var starter := SkinLoadout.load_loadout()
+	var preview := SkinLoadout.get_parts_by_skin_name("Default", f)
+	for slot in [&"shirt", &"legs", &"hair", &"cape"]:
+		var part: SkinPart = starter.get(slot)
+		check(part != null and part.display_name == "Forest_Archer" and SkinLoadout.is_unlocked(part)
+			and preview[slot].texture == part.texture, "a arqueira inicial equipa %s também no kit Default" % slot)
+	for slot in [&"body", &"bow", &"quiver"]:
+		check(starter[slot].display_name == "Default", "a arqueira reaproveita %s do Default" % slot)
+	check(not SkinLoadout.SKIN_QUESTS.has("Forest_Archer") and SkinLoadout._kits_using_shared_part("Forest_Archer").is_empty(),
+		"peças iniciais disponíveis sem quest ou compra")
 
 
 func _initialize() -> void:

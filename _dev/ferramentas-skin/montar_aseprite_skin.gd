@@ -5,6 +5,7 @@ extends SceneTree
 # Rodar: Godot_console --headless --path . -s _dev/ferramentas-skin/montar_aseprite_skin.gd -- <Nome> <CorpoMundo> <cabeca_hud> [fem] [force]
 #   ex.: -- Noturno Urban_Noturno urban_noturno
 #   ex.: -- Feminina Default default fem
+#   ex.: -- Forest_Archer Default default fem
 # Não sobrescreve um .aseprite existente sem "force" (pode ter retoque à mão).
 const W = preload("res://_dev/ferramentas-estruturas/aseprite_writer.gd")
 const P := "res://assets/player/"
@@ -34,17 +35,18 @@ func world(nm: String, body: String, feminine: bool) -> Error:
 	var default_fem := feminine and nm == "Feminina"
 	var part := "Default" if default_fem else nm
 	var hair := "Long_Hair" if default_fem else nm
+	var gear := "Default" if feminine and nm == "Forest_Archer" else part
 	var layers := ["Arco", "Player Skin", "Legs", "Aljava", "Shirt", "Cape", "Hair", "Arco Front"]
 	var src := {
-		"Arco": png(P + "bow/" + part + "_back.png"),
+		"Arco": png(P + "bow/" + gear + "_back.png"),
 		"Player Skin": png(base_path + "skin/" + body + ".png"),
 		"Legs": png(base_path + "legs/" + part + ".png"),
-		"Aljava": png(P + "quiver/" + part + ".png"),
+		"Aljava": png(P + "quiver/" + gear + ".png"),
 		"Shirt": png(base_path + "shirt/" + part + ".png"),
 		"Cape": png(P + "cape/" + part + ".png"),
 		"Hair": png(P + "hair/" + hair + ".png"),
 	}
-	var front := png(P + "bow/" + part + "_front.png")
+	var front := png(P + "bow/" + gear + "_front.png")
 	var frames: Array = []
 	var tags: Array = []
 	for r in 8:
@@ -66,13 +68,14 @@ func hud(nm: String, head: String, feminine: bool) -> Error:
 	var default_fem := feminine and nm == "Feminina"
 	var part := "default" if default_fem else nm.to_lower()
 	var hair := "long_hair" if default_fem else part
+	var mask := "default" if feminine and nm == "Forest_Archer" else part
 	var layers := ["FUNDO", "Rosto + Olho", "Roupa", "Mask", "Cabelo", "Borda"]
 	var bg := Image.create(66, 66, false, Image.FORMAT_RGBA8)
 	bg.fill(BG)
 	var src := {
 		"Rosto + Olho": png(base_path + "head/" + head + ".png"),
 		"Roupa": png(base_path + "shirt/" + part + ".png"),
-		"Mask": png(H + "cape/" + part + ".png"),
+		"Mask": png(H + "cape/" + mask + ".png"),
 		"Cabelo": png(H + "hair/" + hair + ".png"),
 	}
 	var border := png(H + "border.png")  # linha de baixo (y 66..131) = moldura da frente

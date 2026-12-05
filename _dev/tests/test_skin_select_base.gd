@@ -42,7 +42,6 @@ func _run() -> void:
 
 func check_screen(screen: Node) -> void:
 	check(screen._base == SkinLoadout.load_base(), "abre na base salva")
-	var hair: SkinPart = screen._current[&"hair"]
 	check(not screen._base_bar.visible, "o seletor pertence ao modo Skins")
 	screen._set_inv_mode("skins")
 	var female_button: Button = screen._base_buttons[SkinLoadout.BASE_F]
@@ -50,9 +49,10 @@ func check_screen(screen: Node) -> void:
 	await process_frame
 	check(screen._current[&"body"].base == SkinLoadout.BASE_F and screen._current[&"shirt"].base == SkinLoadout.BASE_F,
 		"troca corpo e camisa para a base feminina")
-	check(screen._current[&"hair"] == hair, "troca de base mantém o cabelo equipado")
+	check(screen._current[&"hair"].display_name == "Forest_Archer" and screen._current[&"cape"].display_name == "Forest_Archer",
+		"selecionar Feminino pela primeira vez mostra a arqueira com capa")
 	var kits: Array = screen._list_available_kits()
-	check(kits.has("Default") and not kits.has("Pirata"), "só oferece kits da base feminina")
+	check(kits.has("Default") and not kits.has("Forest_Archer") and not kits.has("Pirata"), "a arqueira ocupa apenas o cartão Default feminino")
 	var cards_scroll: ScrollContainer = screen.cards_scroll
 	check(cards_scroll.visible and cards_scroll.size.y >= 200, "há espaço para uma fileira inteira de cards")
 	screen._set_active_slot(&"body")
@@ -60,8 +60,10 @@ func check_screen(screen: Node) -> void:
 	check(not bodies.is_empty() and bodies.all(func(part: SkinPart) -> bool: return part.base == SkinLoadout.BASE_F),
 		"a aba Corpo contém apenas corpos femininos")
 	screen._on_kit_picked("Default")
-	check(screen._current[&"hair"].display_name == "Long_Hair", "o kit Default feminino equipa Long_Hair")
+	check(screen._current[&"hair"].display_name == "Forest_Archer" and not screen._selection_has_locked(),
+		"o kit Default feminino pode ser equipado desde o início")
 	var male_button: Button = screen._base_buttons[SkinLoadout.BASE_M]
 	male_button.pressed.emit()
-	check(screen._current[&"body"].base == SkinLoadout.BASE_M and screen._list_available_kits().has("Pirata"),
+	check(screen._current[&"body"].base == SkinLoadout.BASE_M and screen._current[&"cape"].display_name == "Default"
+		and screen._current[&"hair"].display_name == "Default" and screen._list_available_kits().has("Pirata"),
 		"a volta à base masculina recupera o corpo e a lista de kits")

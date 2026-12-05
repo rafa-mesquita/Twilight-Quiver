@@ -48,8 +48,12 @@ const DEFAULT_PREFERENCES: Dictionary = {
 	&"hair":   "Default",
 	&"bow":    "Default",
 }
-const DEFAULT_PREFERENCES_BY_BASE: Dictionary = {BASE_M: {}, BASE_F: {&"hair": "Long_Hair"}}
-const KIT_PART_OVERRIDE_F: Dictionary = {"Default": {&"hair": "Long_Hair"}}
+const FOREST_ARCHER_PARTS := {
+	&"hair": "Forest_Archer", &"cape": "Forest_Archer",
+	&"shirt": "Forest_Archer", &"legs": "Forest_Archer",
+}
+const DEFAULT_PREFERENCES_BY_BASE: Dictionary = {BASE_M: {}, BASE_F: FOREST_ARCHER_PARTS}
+const KIT_PART_OVERRIDE_F: Dictionary = {"Default": FOREST_ARCHER_PARTS}
 
 # Override de peça por kit + slot. Permite kits partilharem peças idênticas sem
 # duplicar PNGs. Formato: { kit_display_name: { slot: part_display_name } }.
@@ -94,7 +98,7 @@ const KIT_PART_OVERRIDE: Dictionary = {
 
 # Peças PARTILHADAS entre kits (resolvidas via KIT_PART_OVERRIDE), NÃO kits
 # próprios. Mesmo ocupando >= _KIT_MIN_SLOTS slots, não listam como card de kit.
-const SHARED_PART_NAMES: Array[String] = ["Hawk_Skeleton", "Hawk_Destiny", "Sputnik_Warrior"]
+const SHARED_PART_NAMES: Array[String] = ["Hawk_Skeleton", "Hawk_Destiny", "Sputnik_Warrior", "Forest_Archer"]
 
 # Peças que são VARIAÇÃO de um kit (ex: máscaras alternativas do Ghostly). Não têm
 # quest própria (senão o toast de unlock dispararia uma vez por variação): liberam
@@ -535,14 +539,29 @@ static func _defaults_for_parts(base: StringName, by_slot: Dictionary) -> Dictio
 
 
 static func with_base(loadout: Dictionary, base: StringName) -> Dictionary:
-	var result := loadout.duplicate()
 	var defaults := default_loadout(base)
+	# O visual inicial troca por inteiro. Uma combinação personalizada conserva
+	# as peças compartilhadas escolhidas pelo jogador.
+	var previous_base := loadout_base(loadout)
+	if previous_base != base and _is_default_loadout(loadout, previous_base):
+		return defaults
+	var result := loadout.duplicate()
 	for slot in PER_BASE_SLOTS:
 		if defaults.has(slot):
 			result[slot] = defaults[slot]
 		else:
 			result.erase(slot)
 	return result
+
+
+static func _is_default_loadout(loadout: Dictionary, base: StringName) -> bool:
+	var preferences: Dictionary = DEFAULT_PREFERENCES_BY_BASE[base]
+	for slot in SLOTS:
+		var part: SkinPart = loadout.get(slot)
+		var equipped := part.display_name if part != null else ""
+		if equipped != preferences.get(slot, DEFAULT_PREFERENCES[slot]):
+			return false
+	return true
 
 
 # ---------- Scan available parts ----------
@@ -1110,7 +1129,10 @@ static func get_parts_by_skin_name(skin_name: String, base: StringName = &"") ->
 
 
 static func skin_label(id: String) -> String:
-	return TranslationServer.translate("SKIN_NAME_LACEWING") if id == "Maid" else id
+	match id:
+		"Maid": return TranslationServer.translate("SKIN_NAME_LACEWING")
+		"Forest_Archer": return TranslationServer.translate("SKIN_NAME_FOREST_ARCHER")
+	return id
 
 
 static func kit_base(kit_name: String) -> StringName:
