@@ -338,6 +338,7 @@ func _ready() -> void:
 	_build_hp_vine()
 	_apply_left_hud_position(GameState.hud_left_block_at_bottom)
 	GameState.hud_left_position_changed.connect(_apply_left_hud_position)
+	get_viewport().size_changed.connect(_position_dual_boss_bars)
 	for bar in [boss_hp_bar, boss_hp_bar2]:
 		_install_boss_art(bar)
 	for icon: Control in _icon_row():
@@ -712,8 +713,8 @@ func _boss_bar_alpha_for(player_overlapping: bool) -> float:
 # à direita (por grupo). Boss morto → barra dele some, a do outro permanece.
 func _update_dual_boss_bars(bosses: Array) -> void:
 	if not _dual_bars_laid_out:
-		_apply_dual_bar_layout()
 		_dual_bars_laid_out = true
+		_apply_dual_bar_layout()
 	var gorilla: Node2D = null
 	var dusk: Node2D = null
 	for b in bosses:
@@ -725,17 +726,10 @@ func _update_dual_boss_bars(bosses: Array) -> void:
 	_fill_boss_bar(boss_hp_bar2, boss_hp_fill2, boss_hp_label2, boss_name_label2, dusk, "DUSKROSE")
 
 
-# Posiciona as duas barras menores lado a lado na base (1× ao entrar no modo
-# duplo). Larguras/escala/offsets tunáveis.
+# Configura as duas barras lado a lado na base ao entrar no modo duplo.
 func _apply_dual_bar_layout() -> void:
-	# Duas barras MAIORES, centralizadas como par (ancoradas no centro horizontal),
-	# simétricas em volta do meio da tela, na base. Tunáveis: BAR_SCALE / GAP.
-	var BAR_SCALE: float = 0.85   # tamanho das barras (era 0.62)
-	var BAR_W: float = boss_hp_bar.custom_minimum_size.x
-	var GAP: float = 50.0         # espaço entre as duas barras
-	var scaled_w: float = BAR_W * BAR_SCALE
 	for bar in [boss_hp_bar, boss_hp_bar2]:
-		bar.scale = Vector2(BAR_SCALE, BAR_SCALE)
+		bar.scale = Vector2(0.85, 0.85)
 		bar.anchor_left = 0.5
 		bar.anchor_right = 0.5
 		bar.anchor_top = 1.0
@@ -745,12 +739,29 @@ func _apply_dual_bar_layout() -> void:
 		bar.modulate.a = 1.0
 		bar.visible = true
 	_boss_bar_bottom_anchored = true
-	# Barra esquerda (Gorilla): termina GAP/2 à esquerda do centro.
-	boss_hp_bar.offset_left = -GAP * 0.5 - scaled_w
-	boss_hp_bar.offset_right = boss_hp_bar.offset_left + BAR_W
-	# Barra direita (Duskrose): começa GAP/2 à direita do centro.
-	boss_hp_bar2.offset_left = GAP * 0.5
-	boss_hp_bar2.offset_right = boss_hp_bar2.offset_left + BAR_W
+	_position_dual_boss_bars()
+
+
+func _position_dual_boss_bars() -> void:
+	if not _dual_bars_laid_out:
+		return
+	const HALF_GAP: float = 25.0
+	const MARGIN: float = 24.0  # Inclui o medalhão que passa da borda da barra.
+	var bar_width: float = boss_hp_bar.custom_minimum_size.x
+	var pair_half_width: float = bar_width * boss_hp_bar.scale.x + HALF_GAP
+	var shift: float = 0.0
+	if _left_hud_at_bottom:
+		var screen_center: float = boss_hp_bar.get_viewport_rect().size.x * 0.5
+		var centered_left: float = screen_center - pair_half_width
+		# A arte da vinha se estende além do Control que guarda o texto do HP.
+		var vine_edge := Vector2(HpVineBar.TEX_FRONT.get_width(), 0)
+		var hp_right: float = (_hp_vine.get_global_transform() * vine_edge).x
+		var max_shift: float = maxf(centered_left - MARGIN, 0.0)
+		shift = clampf(hp_right + MARGIN - centered_left, 0.0, max_shift)
+	boss_hp_bar.offset_left = shift - pair_half_width
+	boss_hp_bar.offset_right = boss_hp_bar.offset_left + bar_width
+	boss_hp_bar2.offset_left = shift + HALF_GAP
+	boss_hp_bar2.offset_right = boss_hp_bar2.offset_left + bar_width
 
 
 # Preenche uma barra de boss (fill ratio + nome + label). null → esconde a barra.
@@ -1077,6 +1088,7 @@ func _apply_left_hud_position(at_bottom: bool) -> void:
 	_dash_vine.attaches_below = at_bottom
 	_apply_mob_counter_layout()
 	_position_raid_badge()
+	_position_dual_boss_bars()
 
 
 func _shift_left_hud_control(control: Control, anchor: float, shift: float) -> void:
