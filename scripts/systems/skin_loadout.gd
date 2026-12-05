@@ -17,6 +17,9 @@ const _PROGRESS_SECTION: String = "progress"
 
 const BASE_M := &"m"
 const BASE_F := &"f"
+const GOLDEN_GIRL := "Golden_Girl"
+const GOLDEN_GIRL_BODY := "Default"
+const GOLDEN_GIRL_GOLD_TARGET := 1000
 const PER_BASE_SLOTS: Array[StringName] = [&"body", &"shirt", &"legs", &"alfaja"]
 
 # Slots existentes. Ordem importa só na UI (de cima pra baixo).
@@ -57,6 +60,7 @@ const KIT_PART_OVERRIDE_F: Dictionary = {
 	"Default": FOREST_ARCHER_PARTS,
 	"Gingerale": {&"body": "Default"},
 	"Red_Velvet": {&"body": "Default"},
+	GOLDEN_GIRL: {&"body": GOLDEN_GIRL_BODY},
 }
 # Estas peças femininas já têm caminhos usados por cenas, saves e fontes Aseprite.
 const FEMALE_LEGACY_PARTS := ["Forest_Archer", "Maid"]
@@ -150,6 +154,7 @@ const PART_NAME_MIGRATIONS: Dictionary = {
 #   bat_kills       — eliminar X morcegos (acumulado entre runs)
 #   bats_cursed     — transformar X morcegos em aliados NUMA MESMA run (stat = recorde/máximo)
 #   gold_hoard      — ter X de ouro em mãos AO MESMO TEMPO numa run (stat = recorde/máximo)
+#   gold_collected  — ganhar X de ouro numa única run, incluindo ouro que já foi gasto
 #   shop_petals    — NÃO desbloqueável por gameplay: comprada na loja por pétalas
 #                     (loja ainda não existe; fica como easter egg locked por enquanto)
 #
@@ -292,6 +297,12 @@ const SKIN_QUESTS: Dictionary = {
 		"label": "PLAYER_QUEST_PIRATA",
 		"hidden": false,
 	},
+	GOLDEN_GIRL: {
+		"type": "gold_collected",
+		"value": GOLDEN_GIRL_GOLD_TARGET,
+		"label": "PLAYER_QUEST_GOLDEN_GIRL",
+		"hidden": false,
+	},
 	"Noturno": {
 		# Eliminar 50 morcegos (saem do poço), por qualquer fonte de kill. Contado em
 		# player.notify_enemy_killed(enemy) (grupo "bat") → run stat "bat_kills" →
@@ -348,7 +359,7 @@ const DEV_UNLOCK_ALL: bool = true
 # DEV: skins que respeitam a quest REAL mesmo com DEV_UNLOCK_ALL=true (o resto
 # continua livre no dev). Use pra testar a liberação de skins específicas sem
 # relockar tudo. Esvaziar ([]) quando terminar de testar.
-const DEV_QUEST_LOCKED: Array[String] = ["Honey", "Cheesecake", "Ashen"]
+const DEV_QUEST_LOCKED: Array[String] = ["Honey", "Cheesecake", "Ashen", GOLDEN_GIRL]
 
 # Stats persistentes em [progress]. Chaves usadas pelo sistema.
 const STAT_MAX_WAVE: StringName = &"max_wave_reached"
@@ -399,6 +410,8 @@ const STAT_BAT_KILLS: StringName = &"bat_kills_total"
 const STAT_BATS_CURSED: StringName = &"max_bats_cursed_run"
 # Recorde de ouro em mãos ao mesmo tempo (MÁXIMO entre runs, não soma) — unlock Pirata.
 const STAT_GOLD_HOARD: StringName = &"max_gold_held"
+# Maior total de ouro ganho numa única run — unlock Golden Girl.
+const STAT_GOLD_COLLECTED: StringName = &"max_gold_collected_run"
 # Vida total curada POR ALIADO (capivara/arbusto). Acumula entre runs — unlock
 # do item Adote Mais Um (junto com STAT_ALLY_KILLS).
 const STAT_ALLY_HEAL: StringName = &"ally_heal_total"
@@ -665,6 +678,15 @@ static func set_stat(key: StringName, value: int) -> void:
 	cfg.save(_SETTINGS_PATH)
 
 
+# Grava só o recorde de ouro. Ao cruzar a meta, o resto da run segue em curso.
+static func record_gold_collected(run_total: int) -> bool:
+	var best := get_stat(STAT_GOLD_COLLECTED)
+	if run_total <= best:
+		return false
+	set_stat(STAT_GOLD_COLLECTED, run_total)
+	return best < GOLDEN_GIRL_GOLD_TARGET and get_stat(STAT_GOLD_COLLECTED) >= GOLDEN_GIRL_GOLD_TARGET
+
+
 # Skins compradas na loja meta (quest tipo shop_petals). [progress] purchased_skins.
 static func is_skin_purchased(name: String) -> bool:
 	var cfg := ConfigFile.new()
@@ -776,6 +798,8 @@ static func _is_quest_satisfied(quest: Dictionary) -> bool:
 			return get_stat(STAT_BATS_CURSED) >= int(raw_value)
 		"gold_hoard":
 			return get_stat(STAT_GOLD_HOARD) >= int(raw_value)
+		"gold_collected":
+			return get_stat(STAT_GOLD_COLLECTED) >= int(raw_value)
 		"shop_petals":
 			return false  # só desbloqueia comprando na loja (ainda não existe).
 	return true  # type desconhecido: assume desbloqueada (não bloqueia o jogo).
@@ -837,6 +861,8 @@ static func _is_quest_satisfied_live(quest: Dictionary, rs: Dictionary) -> bool:
 			return maxi(get_stat(STAT_BATS_CURSED), int(rs.get("bats_cursed", 0))) >= int(raw_value)
 		"gold_hoard":
 			return maxi(get_stat(STAT_GOLD_HOARD), int(rs.get("max_gold_held", 0))) >= int(raw_value)
+		"gold_collected":
+			return maxi(get_stat(STAT_GOLD_COLLECTED), int(rs.get("gold_collected", 0))) >= int(raw_value)
 		# runs_completed / no_damage_run: precisam fechar a run → não disparam toast.
 	return false
 
@@ -898,6 +924,7 @@ static func quest_progress_suffix(quest: Dictionary) -> String:
 		"bats_cursed": STAT_BATS_CURSED,
 		"enemy_hearts_collected": &"enemy_hearts_collected",
 		"gold_hoard": STAT_GOLD_HOARD,
+		"gold_collected": STAT_GOLD_COLLECTED,
 	}
 	var qtype: String = String(quest.get("type", ""))
 	if not stat_by_type.has(qtype):
@@ -1075,6 +1102,7 @@ static func record_run(run_stats: Dictionary) -> Array:
 	var run_max_gold_held: int = int(run_stats.get("max_gold_held", 0))
 	if run_max_gold_held > get_stat(STAT_GOLD_HOARD):
 		set_stat(STAT_GOLD_HOARD, run_max_gold_held)
+	record_gold_collected(int(run_stats.get("gold_collected", 0)))
 	# Itens desbloqueaveis: cura por aliado, kills de aliado, gold gasto.
 	var run_ally_heal: int = int(run_stats.get("ally_heal", 0))
 	if run_ally_heal > 0:
@@ -1175,6 +1203,7 @@ static func part_label(id: String, base: StringName) -> String:
 		"Honey": return TranslationServer.translate("SKIN_NAME_HONEY")
 		"Cheesecake": return TranslationServer.translate("SKIN_NAME_CHEESECAKE")
 		"Maid": return TranslationServer.translate("SKIN_NAME_LACEWING")
+		GOLDEN_GIRL: return TranslationServer.translate("SKIN_NAME_GOLDEN_GIRL")
 		"Forest_Archer": return TranslationServer.translate("SKIN_NAME_FOREST_ARCHER")
 	return id
 

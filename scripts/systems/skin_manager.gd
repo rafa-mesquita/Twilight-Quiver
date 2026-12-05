@@ -60,6 +60,13 @@ const BOW_FRONT_LAYOUT: Dictionary = {
 const BOW_FRONT_ANIMATIONS: Array = [&"attack", &"death"]
 # Anim que ativa o efeito visual de dash.
 const DASH_EFFECT_ANIMATION: StringName = &"dash"
+const GOLDEN_GIRL_GLOW := preload("res://shaders/golden_girl_glow.gdshader")
+const GOLDEN_GIRL_PARTS := {
+	&"body": SkinLoadout.GOLDEN_GIRL_BODY, &"hair": SkinLoadout.GOLDEN_GIRL,
+	&"shirt": SkinLoadout.GOLDEN_GIRL, &"legs": SkinLoadout.GOLDEN_GIRL,
+	&"cape": SkinLoadout.GOLDEN_GIRL, &"quiver": SkinLoadout.GOLDEN_GIRL,
+	&"bow": SkinLoadout.GOLDEN_GIRL,
+}
 
 var _body_sprite: AnimatedSprite2D
 var _bow_back_sprite: AnimatedSprite2D
@@ -70,6 +77,9 @@ var _frames_cache: Dictionary = {}     # texture -> SpriteFrames
 var _bow_has_front: bool = false
 var _bow_has_back: bool = false
 var _last_anim: StringName = &""
+var _equipped_part_names: Dictionary = {}
+var _golden_girl_equipped := false
+var _golden_girl_glow: ColorRect
 
 
 func _ready() -> void:
@@ -124,6 +134,8 @@ func _process(_delta: float) -> void:
 		_sync_sprite(_bow_back_sprite, flip, anim, frame_idx, speed, mod)
 	if _dash_effect_sprite != null:
 		_sync_sprite(_dash_effect_sprite, flip, anim, frame_idx, speed, mod)
+	if _golden_girl_glow != null:
+		_sync_golden_girl_glow()
 
 
 func _sync_sprite(sprite_node: AnimatedSprite2D, flip: bool, anim: StringName, frame_idx: int, speed: float, mod: Color) -> void:
@@ -149,10 +161,18 @@ func set_part(slot: StringName, part: SkinPart) -> void:
 			for layer: AnimatedSprite2D in _layers.values():
 				layer.hide()
 			_apply_bow_part(null)
+			_equipped_part_names.clear()
 		_body_sprite.sprite_frames = _build_frames_for(part.texture, ANIM_LAYOUT)
+		_equipped_part_names[slot] = part.display_name
+		_update_golden_girl_glow()
 		return
 	if not SkinLoadout.part_fits_slot(part, slot, _body_base):
 		return
+	if part != null and part.texture != null:
+		_equipped_part_names[slot] = part.display_name
+	else:
+		_equipped_part_names.erase(slot)
+	_update_golden_girl_glow()
 	if slot == &"bow":
 		_apply_bow_part(part)
 		return
@@ -166,6 +186,34 @@ func set_part(slot: StringName, part: SkinPart) -> void:
 		sprite_node.sprite_frames = _build_frames_for(part.texture, ANIM_LAYOUT)
 		sprite_node.visible = true
 		_init_sprite_state(sprite_node)
+
+
+func _update_golden_girl_glow() -> void:
+	_golden_girl_equipped = _body_base == SkinLoadout.BASE_F and _equipped_part_names == GOLDEN_GIRL_PARTS
+	if _golden_girl_glow == null:
+		if not _golden_girl_equipped or _body_sprite == null:
+			return
+		var glow := ColorRect.new()
+		glow.name = "GoldenGirlGlow"
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glow.size = Vector2(56, 48)
+		glow.position = _body_sprite.position + _body_sprite.offset - glow.size / 2.0
+		var glow_material := ShaderMaterial.new()
+		glow_material.shader = GOLDEN_GIRL_GLOW
+		var parent := get_parent()
+		# O CanvasGroup do preview recorta as bordas de baixa opacidade do halo.
+		glow_material.set_shader_parameter("halo_strength", 0.0 if parent is CanvasGroup else 1.0)
+		glow.material = glow_material
+		# Irmão dos sprites: desenha antes da sombra e das peças, no mesmo plano do player.
+		parent.add_child(glow)
+		parent.move_child(glow, 0)
+		_golden_girl_glow = glow
+	_sync_golden_girl_glow()
+
+
+func _sync_golden_girl_glow() -> void:
+	_golden_girl_glow.visible = _golden_girl_equipped and _body_sprite.visible \
+		and _body_sprite.animation != &"death"
 
 
 func _apply_bow_part(part: SkinPart) -> void:

@@ -5,6 +5,7 @@ signal hp_changed(current: float, maximum: float)
 # A HUD escuta pra ligar/desligar o glow vermelho pulsante no slot do item.
 signal sanguinario_active_changed(active: bool)
 signal gold_changed(total: int)
+signal skin_unlocked(skin_name: String)
 # Pétalas (meta-moeda): carteira por-run. petals_changed atualiza a HUD;
 # petal_gain_fx dispara a animação "pétalas voando pra carteira" (world_pos =
 # origem do voo na tela; Vector2.INF = sem origem específica).
@@ -771,6 +772,8 @@ var bought_upgrade_this_run: bool = false
 var stats_cleared_w4_without_upgrades: bool = false
 # Gold gasto nesta run (spend_gold) -> stat gold_spent.
 var stats_gold_spent: int = 0
+# Ouro ganho nesta run, inclusive o que já foi gasto.
+var stats_gold_collected: int = 0
 # Maior ouro EM MÃOS ao mesmo tempo nesta run (pico; gastar não baixa) ->
 # stat max_gold_held (unlock da skin Pirata, "Baú cheio": 150).
 var stats_max_gold_held: int = 0
@@ -4507,10 +4510,17 @@ func _apply_healing(amount: float, by_ally: bool) -> void:
 		stats_ally_heal += actual
 
 
-func add_gold(amount: int) -> void:
+func add_gold(amount: int, is_refund: bool = false) -> void:
 	if amount <= 0:
 		return
 	gold += amount
+	if not is_refund:
+		stats_gold_collected += amount
+		var target := SkinLoadout.GOLDEN_GIRL_GOLD_TARGET
+		var reached_target := stats_gold_collected >= target and stats_gold_collected - amount < target
+		if reached_target and not (GameState.dev_mode or GameState.dev_godmode):
+			if SkinLoadout.record_gold_collected(stats_gold_collected):
+				skin_unlocked.emit(SkinLoadout.GOLDEN_GIRL)
 	stats_max_gold_held = maxi(stats_max_gold_held, gold)
 	gold_changed.emit(gold)
 

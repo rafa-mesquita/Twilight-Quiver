@@ -1129,7 +1129,7 @@ func _sell_pet(id: String) -> void:
 		return
 	var refund: int = _pet_total_paid(id, lvl) / 2
 	if p.has_method("add_gold"):
-		p.add_gold(refund)
+		p.add_gold(refund, true)
 	if p.has_method("reset_pet"):
 		p.reset_pet(id)
 	# Vender libera comprar outro pet: re-avalia os slots (preco/disponibilidade)

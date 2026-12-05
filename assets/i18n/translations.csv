@@ -33,6 +33,7 @@ SKIN_NAME_LACEWING,Lacewing,Lacewing,Lacewing,Lacewing
 SKIN_NAME_FOREST_ARCHER,Archer,Archer,Archer,Archer
 SKIN_NAME_HONEY,Honey,Honey,Honey,Honey
 SKIN_NAME_CHEESECAKE,Cheesecake,Cheesecake,Cheesecake,Cheesecake
+SKIN_NAME_GOLDEN_GIRL,Golden Girl,Golden Girl,Golden Girl,Golden Girl
 PLAYER_QUEST_HONEY,Inicie uma partida com 3 itens equipados,Start a run with 3 items equipped,Empieza una partida con 3 objetos equipados,Commencez une partie avec 3 objets équipés
 PLAYER_QUEST_CHEESECAKE,Colete 50 corações deixados por inimigos,Collect 50 hearts dropped by enemies,Recoge 50 corazones que suelten los enemigos,Ramassez 50 cœurs laissés par des ennemis
 PLAYER_QUEST_ASHEN,"Conclua o round 4 sem comprar upgrades. Você pode comprar status, pets e estruturas.","Clear round 4 without buying upgrades. You can buy stats, pets and structures.","Completa la ronda 4 sin comprar mejoras. Puedes comprar atributos, mascotas y estructuras.","Terminez la manche 4 sans acheter d’améliorations. Vous pouvez acheter des caractéristiques, des familiers et des structures."
@@ -638,6 +639,7 @@ PLAYER_QUEST_SPUTNIK,Passe de um round sem atirar nenhuma flecha,Clear a round w
 PLAYER_QUEST_NAUTICA,Elimine 500 inimigos vulneráveis pela Fúria da Maré,Eliminate 500 enemies made vulnerable by Tide's Fury,Elimina 500 enemigos vulnerables por la Furia de la Marea,Éliminez 500 ennemis rendus vulnérables par la Fureur de la Marée
 PLAYER_QUEST_GHOSTLY,Elimine 100 Dark Balls,Eliminate 100 Dark Balls,Elimina 100 Dark Balls,Éliminez 100 Dark Balls
 PLAYER_QUEST_PIRATA,Tenha 150 de ouro guardado ao mesmo tempo numa run,Hold 150 gold at the same time in a single run,Ten 150 de oro guardado al mismo tiempo en una partida,Ayez 150 d'or en réserve en même temps dans une partie
+PLAYER_QUEST_GOLDEN_GIRL,"Colete 1.000 de ouro em uma única partida, contando o ouro gasto na loja.","Collect 1,000 gold in a single run, including gold spent at the shop.","Recoge 1.000 de oro en una sola partida, incluido el oro gastado en la tienda.","Collectez 1 000 pièces d'or en une seule partie, y compris l'or dépensé en boutique."
 PLAYER_QUEST_NOTURNO,Elimine 50 morcegos (eles saem do poço),Eliminate 50 bats (they come out of the well),Elimina 50 murciélagos (salen del pozo),Éliminez 50 chauves-souris (elles sortent du puits)
 PLAYER_QUEST_CONDE,Transforme 5 morcegos em aliados numa única partida,Turn 5 bats into allies in a single run,Convierte 5 murciélagos en aliados en una sola partida,Transformez 5 chauves-souris en alliés en une seule partie
 PLAYER_QUEST_WORLD_CUP,Disponível na loja por pétalas,Available in the shop for petals,Disponible en la tienda por pétalos,Disponible dans la boutique contre des pétales

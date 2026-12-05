@@ -59,6 +59,7 @@ var _skin_unlock_poll_accum: float = 0.0
 var _skin_unlock_locked_at_start: Dictionary = {}
 var _skin_unlock_snapshot_done: bool = false
 var _skin_unlock_toasted: Dictionary = {}
+var _skin_unlocks_saved_during_run: Array[String] = []
 # Mesmo esquema pros ITENS desbloqueáveis (toast em tempo real + death screen).
 var _item_unlock_toast: ItemUnlockToast = null
 var _item_unlock_locked_at_start: Dictionary = {}
@@ -391,6 +392,8 @@ func _connect_player_signals() -> void:
 		return
 	if player.has_signal("gold_changed") and not player.gold_changed.is_connected(_on_gold_changed):
 		player.gold_changed.connect(_on_gold_changed)
+	if player.has_signal("skin_unlocked") and not player.skin_unlocked.is_connected(_on_skin_unlocked):
+		player.skin_unlocked.connect(_on_skin_unlocked)
 	if "gold" in player:
 		gold_count_label.text = str(player.gold)
 	if player.has_signal("petals_changed") and not player.petals_changed.is_connected(_on_petals_changed):
@@ -2032,6 +2035,7 @@ func _show_restart_button() -> void:
 			if not InventoryItems.is_unlocked(String(iid)):
 				items_locked_before.append(String(iid))
 		newly_unlocked = SkinLoadout.record_run(run_stats)
+		newly_unlocked.append_array(_skin_unlocks_saved_during_run)
 		# Itens que LIBERARAM com os stats commitados nesta run.
 		for iid in items_locked_before:
 			if InventoryItems.is_unlocked(String(iid)):
@@ -2547,16 +2551,27 @@ func _poll_skin_unlocks(delta: float) -> void:
 	var rs: Dictionary = _collect_run_stats(wave_num)
 	for skin_name in SkinLoadout.evaluate_live_unlocks(rs):
 		var sn: String = String(skin_name)
-		if _skin_unlock_locked_at_start.has(sn) and not _skin_unlock_toasted.has(sn):
-			_skin_unlock_toasted[sn] = true
-			if _skin_unlock_toast != null:
-				_skin_unlock_toast.enqueue(sn)
+		if _skin_unlock_locked_at_start.has(sn):
+			_notify_skin_unlock(sn)
 	for item_id in InventoryItems.evaluate_live_unlocks(rs):
 		var iid2: String = String(item_id)
 		if _item_unlock_locked_at_start.has(iid2) and not _item_unlock_toasted.has(iid2):
 			_item_unlock_toasted[iid2] = true
 			if _item_unlock_toast != null:
 				_item_unlock_toast.enqueue(iid2)
+
+
+func _on_skin_unlocked(skin_name: String) -> void:
+	_skin_unlocks_saved_during_run.append(skin_name)
+	_notify_skin_unlock(skin_name)
+
+
+func _notify_skin_unlock(skin_name: String) -> void:
+	if _skin_unlock_toasted.has(skin_name):
+		return
+	_skin_unlock_toasted[skin_name] = true
+	if _skin_unlock_toast != null:
+		_skin_unlock_toast.enqueue(skin_name)
 
 
 func _collect_run_stats(wave_num: int) -> Dictionary:
@@ -2637,6 +2652,7 @@ func _collect_run_stats(wave_num: int) -> Dictionary:
 		"cleared_w4_without_upgrades": p != null and "stats_cleared_w4_without_upgrades" in p and p.stats_cleared_w4_without_upgrades,
 		"ally_kills": ally_kills,
 		"gold_spent": int(p.get("stats_gold_spent")) if p != null and "stats_gold_spent" in p else 0,
+		"gold_collected": int(p.get("stats_gold_collected")) if p != null and "stats_gold_collected" in p else 0,
 		# Pico de ouro em mãos nesta run (unlock da skin Pirata).
 		"max_gold_held": int(p.get("stats_max_gold_held")) if p != null and "stats_max_gold_held" in p else 0,
 		"waves_cleared": int(p.get("stats_waves_cleared")) if p != null and "stats_waves_cleared" in p else 0,
